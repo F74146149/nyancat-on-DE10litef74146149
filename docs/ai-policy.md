@@ -52,6 +52,7 @@ AI 產生的內容才加一列（見使用規則 5），最新的放最上面。
 
 | 日期 | 組員 | 工具 | 用途 | 相關檔案或 commit |
 | --- | --- | --- | --- | --- |
+| 2026-12-12 | [Brian Duan](https://github.com/iceice666) | Claude Code | 說明全機只用一個加法器的麻煩（每個 state 要選加法器給誰用、同一條指令兩個加法要拆兩拍、FPGA 上共用要加的選擇器可能比加法器大），解釋 V flag（有號數加法溢位）怎麼判斷、為什麼 FIXNUM 用它偵測 OVERFLOW。依 Brian 的決定改 spec v23 和 interfaces.md 的 Q2：加法器不限定數量，barrel shifter 仍是一個 | docs/spec.md、docs/interfaces.md；commit 3058ba3 |
 | 2026-12-12 | [Brian Duan](https://github.com/iceice666) | Claude Code | 依使用規則 10，照 spec 和 interfaces.md（B1–B4）寫 `main_ram` 的模組宣告，只有宣告、沒有內容。埠的名字沿用 `cpu.v`，加上 `clock`、不加 reset、`address` 先全接 32 bit、放在 `rtl/cpu/`，都是 Brian 決定的 | rtl/cpu/main_ram.v；commit 2d76c69 |
 | 2026-12-12 | [Brian Duan](https://github.com/iceice666) | Claude Code | 整理全組進度，起草要在 Discord 發給組員的進度和期限通知（認領工作、P1–P15 沒反對就定案、各檢查點）。依 vcbdj 在 2026-12-10 的口頭認領，由 Brian 代為在 spec 分工表填上組員 4（spec v22），並開 PR #6 | docs/spec.md；commit 2b81c25、PR #6 |
 | 2026-12-12 | [Brian Duan](https://github.com/iceice666) | Claude Code | 依使用規則 10，照 interfaces.md 寫 `nyancat_top`（表 T 的板上腳位，不含 X2 的 `DRAM_*`）和 `cpu` 的模組宣告，只有宣告、沒有內容；`cpu` 的埠名字由 Brian 給，AI 指出 `wait` 是 Verilog 保留字。依 Brian 的決定把 CPU 的線（B1–B5、I2–I4）寫成由組員 1 定案（spec v21），P2、P16 移到 interfaces.md 的「已決定事項」Q12、Q13，並加上 `cpu` 的埠名稱表 | rtl/top/nyancat_top.v、rtl/cpu/cpu.v、docs/spec.md、docs/interfaces.md；commit d47f79d、0c772aa |
