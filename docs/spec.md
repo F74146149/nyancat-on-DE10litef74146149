@@ -6,6 +6,8 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 
 **狀態（2026-12-08）**：新的功能清單還沒經過助教核准，要問助教的事列在最後的「待確認事項」。文中寫「還沒定」或 `[?]` 的地方都還沒決定，不要當成定案的規格來實作。標「提案」的地方是 Brian 在 12/8 選的做法，還沒經過全組同意，全組同意後才算定案。
 
+**變更紀錄（v23，2026-12-12）**：CPU 的加法器不再限定全機一個，需要的地方就放一個。這是 CPU 內部的做法，匯流排和其他模組的線都不變。原因：只用一個加法器時，每個 state 都要選這一拍給誰用，同一條指令要算兩個加法就得拆成兩拍；在 FPGA 上 32 位元加法器有專用的進位線，很小，共用它要加的選擇器反而可能更大。barrel shifter 仍是全機一個。由組員 1 決定，見 [interfaces.md](interfaces.md) 的 Q2。
+
 **變更紀錄（v22，2026-12-12）**：分工表填上組員 4 是 [vcbdj](https://github.com/kevinde4u5wshrs)。他在 2026-12-10 口頭認領，由 Brian 代為記錄。組員 2、3 還沒有人認領。
 
 **變更紀錄（v21，2026-12-12）**：CPU 的線由組員 1 定案：匯流排（B1–B5，包括「等一下」線和匯流排的節奏）、vblank 待處理、已接受中斷、已停機（I2–I4）。原本的提案 P2、P16 移到 [interfaces.md](interfaces.md) 的「已決定事項」Q12、Q13。
@@ -125,7 +127,7 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 | 模組（暫定名稱） | 負責 | 主要輸入 | 主要輸出 | 說明 |
 | --- | --- | --- | --- | --- |
 | `clk_gen` | 組員 3（提案） | `CLOCK_50` | `clk`（25 MHz）、`locked`；X2 再加 SDRAM 用的時脈 `[?]` | 包一個 Intel PLL IP（報告註明） |
-| `cpu` | 組員 1 | 讀回資料、「等一下」、vblank 待處理 | 位址、寫入資料、讀取請求、寫入請求、「已接受中斷」、「已停機」（2026-12-12 由組員 1 定案） | SLM32-min。多週期 FSM，不做 pipeline；一級 TOS cache；trap、`status` 暫存器、中斷進入。全機只有一個 32 位元加法器和一個 barrel shifter，固定量的移位直接用接線。`in`、`out` 不實作，當成 UNIMPL（提案） |
+| `cpu` | 組員 1 | 讀回資料、「等一下」、vblank 待處理 | 位址、寫入資料、讀取請求、寫入請求、「已接受中斷」、「已停機」（2026-12-12 由組員 1 定案） | SLM32-min。多週期 FSM，不做 pipeline；一級 TOS cache；trap、`status` 暫存器、中斷進入。加法器不限定數量，需要的地方就放一個（2026-12-12 由組員 1 決定）；全機一個 barrel shifter，固定量的移位直接用接線。`in`、`out` 不實作，當成 UNIMPL（提案） |
 | `main_ram` | 組員 3（提案） | 位址、寫入資料、寫入請求 | 讀回資料 | M9K。程式碼、stack、heap、全域區共用同一個位址空間。用 `$readmemh` 讀 assembler 產生的 `.hex` 當初始內容。M9K 是同步讀取，資料晚一拍出來 |
 | `reset_gen` | 組員 3（提案） | `KEY0`、`locked`（都是非同步） | reset | 把「`KEY0` 按下或 PLL `locked` 還沒拉高」用 2 級正反器同步成內部的 reset |
 | `bus_decoder` | 組員 4（提案） | CPU 的位址和讀寫請求；各對象的讀回資料；`sdram_bridge` 的「等一下」 | 給各對象的讀寫請求；給 CPU 的讀回資料和「等一下」 | 看位址決定這次讀寫是給主記憶體、frame buffer、SDRAM 還是 I/O，並把被選到的對象的資料送回 CPU。資料晚一拍，所以「選誰」也要記一拍 |
@@ -409,7 +411,7 @@ SDRAM 是 64 MB、16-bit 資料寬度：4 個 bank × 8,192 row × 1,024 column�
 
 | 人 | Verilog | 軟體 | 對應功能 | Q&A 準備範圍 |
 | --- | --- | --- | --- | --- |
-| 組員 1：[Brian Duan](https://github.com/iceice666) | CPU 核心：FSM、解碼器、ALU、TOS cache、trap、`status`、中斷進入；頂層整合 | Lisp compiler、assembler、SLM32 模擬器、OS 核心（N5：開機、trap 和中斷的進出；X1：排程器、GC） | N1、N5、X1、X3 | 堆疊機和多週期 FSM、TOS cache、trap 和中斷怎麼進出、為什麼只用一個加法器、task 切換保存什麼 |
+| 組員 1：[Brian Duan](https://github.com/iceice666) | CPU 核心：FSM、解碼器、ALU、TOS cache、trap、`status`、中斷進入；頂層整合 | Lisp compiler、assembler、SLM32 模擬器、OS 核心（N5：開機、trap 和中斷的進出；X1：排程器、GC） | N1、N5、X1、X3 | 堆疊機和多週期 FSM、TOS cache、trap 和中斷怎麼進出、加法器為什麼不共用、task 切換保存什麼 |
 | 組員 2（姓名） | 顯示：`vga_timing`、8 張 ping-pong frame buffer 和交換、4×4 放大、調色盤 | 彩虹貓、TinyLM | N2、N4、X3 | VGA 時序、為什麼一定要 frame buffer 和 ping-pong、交換的時機、座標放大、調色盤索引 |
 | 組員 3（姓名） | 主記憶體、`clk_gen`、reset 產生（提案）；SDRAM：Intel SDRAM IP 整合、CPU 讀取 SDRAM 的路徑 | Bad Apple 壓縮工具和播放程式 | N1 的記憶體和時脈、X2 | M9K 是怎麼推斷出來的、為什麼資料晚一拍、PLL 和 `locked`、reset 為什麼要同步；SDRAM 的讀取流程、CPU 為什麼要停下來等、不做 cache 的代價、影片怎麼壓縮 |
 | 組員 4：[vcbdj](https://github.com/kevinde4u5wshrs) | 匯流排解碼器（提案）；I/O 周邊：SW 和 KEY 的兩級同步、HEX 和 LED 暫存器、和畫面有關的三個暫存器、vblank 待處理位元 | OS 的 I/O 程式：讀按鈕、七段的二進位轉十進位、切換顯示的 task | N3、N5、X1 | 為什麼要兩級同步、記憶體配置為什麼這樣排、匯流排的節奏、待處理位元怎麼設和清、軟體的邊緣偵測、二進位轉 BCD |
@@ -479,7 +481,7 @@ SDRAM 是 64 MB、16-bit 資料寬度：4 個 bank × 8,192 row × 1,024 column�
 各項的理由：
 
 - **效能提升**：SLM32 本來就設計成 min 和完整 profile 跑同一份程式，v1 是規格裡本來就有的 profile，比較不會被判定成不合理的寫法（最後仍由助教判斷），程式也不用改；只動 CPU，不動任何介面。沒選的做法：一次寫 1 個像素改成 8 個（frame buffer 和彩虹貓程式都要寫兩次，兩版位址排法不同）；CPU 改成 50 MHz（時序過不了就整個沒有）。
-- **降低資源**：三項加起來上限 20%，另外兩項最多 15%，這一項實際上是補差額。現在的設計沒有現成的題目，frame buffer 和主記憶體佔的 M9K 看不出明顯能縮的地方。沒選的做法：CPU 先用多個加法器再改成共用一個，但「全機一個加法器」是已決定事項，而且核心完成後要重寫 CPU 的 FSM。
+- **降低資源**：三項加起來上限 20%，另外兩項最多 15%，這一項實際上是補差額。現在的設計沒有現成的題目，frame buffer 和主記憶體佔的 M9K 看不出明顯能縮的地方。沒選的做法：核心完成後把 CPU 的加法器改成共用一個。要重寫 CPU 的 FSM，而且在 FPGA 上共用加法器要加的選擇器可能比省下的加法器還大，不一定會變小。
 
 ## 時程與里程碑
 
