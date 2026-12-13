@@ -6,8 +6,8 @@ module pc (
     output reg  [31:0] out
 );
 
-    always @(posedge clk) begin
-        if (rst)
+    always @(posedge clock) begin
+        if (reset)
             out <= 32'd0;
         else if (write_enable)
             out <= write_data;

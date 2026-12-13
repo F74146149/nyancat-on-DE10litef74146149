@@ -17,7 +17,7 @@ module fsm (
         S_START      = 4'd1,                  
         S_IRQ        = 4'd2,                    
         S_FETCH      = 4'd3,
-        S_FETCHWAIT  = 4'd4,             
+        S_FETCH_WAIT = 4'd4,             
         S_DECODE     = 4'd5,                 
         S_RUN        = 4'd6,                    
         S_EXECUTE    = 4'd7,               
@@ -34,9 +34,9 @@ module fsm (
 
 
     // Reset
-    always @(posedge clk) begin
-        if (rst) begin
-            state <= S_Reset;
+    always @(posedge clock) begin
+        if (reset) begin
+            state <= S_RESET;
             mem_n <= 4'd0;
         end else begin
             state <= next_state;
