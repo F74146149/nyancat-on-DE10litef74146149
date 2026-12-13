@@ -18,7 +18,7 @@ nyancat-on-DE10lite/
 │   ├── lib/             全組共用的 testbench 工具（.ppm 輸出這類）
 │   ├── models/          只給模擬用的替身：取代 ip/ 裡的模組，模組名稱和 IP 一樣
 │   ├── ip-models.f      （需要時才建）要拿來模擬的 Quartus 產生模型清單
-│   ├── golden/          標準答案圖（.ppm），進版控，改程式後拿來比對
+│   ├── golden/          標準答案：答案圖（.ppm）和 testbench 讀的測資檔（.csv），進版控
 │   └── out/             模擬輸出（.vvp、.vcd、.ppm），不進版控
 ├── tools/               組員 1：電腦上跑的 Rust 工具，一個 Cargo workspace（Cargo.toml 在這一層）
 │   ├── isa/             SLM32 指令集的共用定義（opcode、指令編解碼、tag），下面三個工具都用
