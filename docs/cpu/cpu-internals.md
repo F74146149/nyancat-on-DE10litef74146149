@@ -531,6 +531,7 @@ stack 動作分不出這五種（`call` 和 `enter` 都是 `FLUSH_SET`，`callc`
 - **把 strobe 變成各模組的寫入訊號。** `rd_data_load` 時決定放進 cache 還是 `Rk`。`inst_commit` 時讓 stack 動作、系統暫存器的寫入生效。`ir_load` 是例外，從 `fsm` 直接接到 IR，不經過 control unit：它是 1 時 IR 一定要存，不用再加條件（2026-12-14 定）。
 - **`PC` 和 trap 模組的時機。** 見「一條指令裡，哪一拍改什麼」。
 - **匯流排這一拍聽誰的。** 取指令用 `PC`；補和寫回用 `SP − 4`／`SP − 8` 和 `T`／`N`，哪一格看 stack unit；其他照 `decode`。`read_enable`、`write_enable` 直接接 `fsm` 的 `mem_rd`、`mem_wr`。
+- **沒有人看的拍是不在乎。** `bus_select` 只在取指令、讀、寫的拍有意義；指令自己的第幾次讀、寫只在指令自己的讀寫拍有意義；第幾次寫回只在寫回的拍有意義。其他拍這四條線給什麼都可以，cpu-codes.md 的原則 2 不管它們（2026-12-14，組員 1 定）。
 
 讀的順序沒得選：指令自己的讀取可能要用補進來的值當位址，例如 `load_32`。寫的順序對 `enter` 有差別：萬一 cache 裡的值對應的位址落在新的 local 範圍裡，先寫回、後寫 NIL，最後那一格是 NIL，和模擬器一樣。
 
