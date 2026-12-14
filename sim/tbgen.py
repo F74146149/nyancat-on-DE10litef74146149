@@ -168,7 +168,7 @@ def _split_top(s: str, sep: str) -> list[str]:
 
 _DECL = re.compile(
     r"^\s*(input|output|inout)\b"
-    r"((?:\s+(?:wire|reg|logic|signed|unsigned|var))*)\s*"
+    r"((?:\s+(?:wire|reg|logic|signed|unsigned|var)\b)*)\s*"
     r"(\[[^\]]+\])?\s*(.*)$", re.S)
 
 
