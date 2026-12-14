@@ -1,0 +1,2060 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1385 2395" width="1385" height="2395" role="img" aria-label="CPU 內部接線圖（詳細版）：每個模組的每個埠接到哪一條線" font-size="11.5" font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif">
+<title>CPU 內部接線圖（詳細版）</title>
+<style>.n .hit{stroke:#000;stroke-opacity:0;stroke-width:7;fill:none}.n:hover .w{stroke-width:2.8}.n:hover circle{r:3.4}.n:hover text{font-weight:700}svg:has(.n:hover) .n:not(:hover){opacity:.13}</style>
+<rect x="0" y="0" width="1385" height="2395" fill="#FFFFFF"/>
+<text x="20" y="30" font-size="15" font-weight="600" fill="#1A1A19">圖 2　CPU 內部接線（詳細版）：每個埠接到哪一條線</text>
+<text x="20" y="50" font-size="11.5" fill="#5F5E5A">中間每一條直線是一條線，上面寫編號、名字和寬度；兩邊每一列是一個埠。圓點是接上，沒有圓點的交叉只是跨過去。</text>
+<text x="20" y="68" font-size="11.5" fill="#5F5E5A">三角形朝外是這個埠輸出到線上，朝內是從線上讀。粗線是 32 bit。埠名和線名不同時寫成「埠 ▸ 線」。直接打開這個檔案時，游標移到線上會標出整條線。</text>
+<path d="M20 84 h18" stroke="#2F2F2D" stroke-width="2.2"/>
+<text x="43" y="88" fill="#5F5E5A"><tspan fill="#2F2F2D" font-weight="600">E</tspan> cpu 對外的埠</text>
+<path d="M154 84 h18" stroke="#1B6FB8" stroke-width="2.2"/>
+<text x="177" y="88" fill="#5F5E5A"><tspan fill="#1B6FB8" font-weight="600">F</tspan> fsm 的輸出</text>
+<path d="M272 84 h18" stroke="#B85C00" stroke-width="2.2"/>
+<text x="295" y="88" fill="#5F5E5A"><tspan fill="#B85C00" font-weight="600">K</tspan> decode 的輸出</text>
+<path d="M410 84 h18" stroke="#1E8449" stroke-width="2.2"/>
+<text x="433" y="88" fill="#5F5E5A"><tspan fill="#1E8449" font-weight="600">C</tspan> control unit 的輸出</text>
+<path d="M582 84 h18" stroke="#6B4FBB" stroke-width="2.2"/>
+<text x="605" y="88" fill="#5F5E5A"><tspan fill="#6B4FBB" font-weight="600">V</tspan> 資料路徑上的值</text>
+<path d="M736 84 h18" stroke="#C0304A" stroke-width="2.2"/>
+<text x="759" y="88" fill="#5F5E5A"><tspan fill="#C0304A" font-weight="600">H</tspan> 檢查和 trap</text>
+<rect x="866" y="78" width="12" height="12" rx="2" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="884" y="88" fill="#5F5E5A">有暫存器</text>
+<rect x="946" y="78" width="12" height="12" rx="2" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="964" y="88" fill="#5F5E5A">純組合邏輯</text>
+<path d="M1038 84 h14 m3 -3.5 l7 7 m0 -7 l-7 7" fill="none" stroke="#8C8B85" stroke-width="1.2"/>
+<text x="1068" y="88" fill="#5F5E5A">沒有接</text>
+<g id="modules">
+<rect x="20" y="320" width="232" height="165" rx="6" fill="#FAFAF8" stroke="#8C8B85" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="30" y="336" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#5F5E5A">cpu<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　對外的埠</tspan></text>
+<path d="M28 404.0 h216" stroke="#8C8B85" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="347.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="359.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">reset<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="371.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">readback<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="383.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">wait_request<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="395.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">vblank<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="419.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">address<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="431.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="443.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">read_enable<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="455.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">write_enable<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="467.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">irq_accepted<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="479.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">halted<tspan fill="#8C8B85"> [1]</tspan></text>
+<rect x="20" y="500" width="232" height="417" rx="6" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="516" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">fsm</text>
+<path d="M28 716.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="527.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="539.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">reset<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="551.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">irq_pending<tspan fill="#6B4FBB"> ▸ vblank</tspan><tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="563.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">ie<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="575.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">in_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="587.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">wait_request<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="599.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_undefined<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="611.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_halt<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="623.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="635.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">rd_cnt_init<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="647.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">rd_cnt_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="659.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">wr_cnt_init<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="671.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">wr_cnt_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="683.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">loop_init<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="695.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">run_fault<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="707.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">exec_fault<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="731.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">mem_rd<tspan fill="#6B4FBB"> ▸ read_enable</tspan><tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="743.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">mem_wr<tspan fill="#6B4FBB"> ▸ write_enable</tspan><tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="755.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">mem_ready<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="767.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">state<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="241" y="779.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">read_need_ram<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="791.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">write_need_ram<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="803.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">loop_n<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="815.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">iter_first<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="827.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">first_visit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="839.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">ir_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="851.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">rd_data_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="863.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">iter_commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="875.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="887.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">trap_src<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="899.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">irq_ack<tspan fill="#6B4FBB"> ▸ irq_accepted</tspan><tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="911.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">halted<tspan fill="#8C8B85"> [1]</tspan></text>
+<rect x="20" y="932" width="232" height="321" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="948" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">control_unit</text>
+<path d="M28 1076.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="959.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">state<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="241" y="971.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">read_need_ram<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="983.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">write_need_ram<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="995.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">rd_data_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1007.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1019.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_rd_per_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1031.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_wr_per_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1043.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">stack_cache_refill_count<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1055.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">stack_cache_writeback_count<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1067.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">in_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1091.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">rd_cnt_init<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1103.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">rd_cnt_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1115.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">wr_cnt_init<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1127.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">wr_cnt_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1139.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_nth_rd<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1151.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_nth_wr<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1163.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">bus_select<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1175.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">stack_cache_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1187.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">reg_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1199.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1211.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">pc_write_enable<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1223.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">goto_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1235.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">goto_irq<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1247.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">nth_writeback<tspan fill="#8C8B85"> [1]</tspan></text>
+<rect x="20" y="1268" width="232" height="333" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="1284" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">decode</text>
+<path d="M28 1328.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="1295.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst<tspan fill="#6B4FBB"> ▸ ir</tspan><tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1307.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_nth_rd<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1319.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_nth_wr<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1343.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_undefined<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1355.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_halt<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1367.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1379.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">loop_init<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="1391.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">required_stack_cache_count<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="1403.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_rd_per_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1415.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">inst_wr_per_loop<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1427.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">stack_op<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="241" y="1439.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">address_select<tspan fill="#8C8B85"> [5]</tspan></text>
+<text x="241" y="1451.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">write_data_select<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="241" y="1463.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">result_select<tspan fill="#8C8B85"> [5]</tspan></text>
+<text x="241" y="1475.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">result_const<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1487.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">pc_select<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1499.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">sysreg_op<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="241" y="1511.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">run_check<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1523.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">exec_check<tspan fill="#8C8B85"> [5]</tspan></text>
+<text x="241" y="1535.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">alu_two_args<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1547.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">opcode<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="1559.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="1571.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">imm16<tspan fill="#8C8B85"> [16]</tspan></text>
+<text x="241" y="1583.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">new_sp_select<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1595.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">alloc_size_select<tspan fill="#8C8B85"> [2]</tspan></text>
+<rect x="20" y="1616" width="232" height="237" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="1632" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">runtime_check<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　檢查模組</tspan></text>
+<path d="M28 1796.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="1643.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">run_check<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="241" y="1655.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">exec_check<tspan fill="#8C8B85"> [5]</tspan></text>
+<text x="241" y="1667.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="1679.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">imm16<tspan fill="#8C8B85"> [16]</tspan></text>
+<text x="241" y="1691.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1703.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">nos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1715.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">r0<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1727.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">r1<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1739.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">fp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1751.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">hl<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1763.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">env<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1775.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">new_hp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1787.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">alu_overflow<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1811.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">run_fault<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1823.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">exec_fault<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1835.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">run_cause<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="1847.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">exec_cause<tspan fill="#8C8B85"> [8]</tspan></text>
+<rect x="20" y="1868" width="232" height="117" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="1897" font-size="11" fill="#5F5E5A">alu 輸入選擇</text>
+<text x="30" y="1884" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">alu_input_selector</text>
+<path d="M28 1952.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="1907.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">alu_two_args<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="1919.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1931.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">nos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1943.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="1967.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">alu_in1<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="1979.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">alu_in2<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="20" y="2000" width="232" height="93" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="2016" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">alu</text>
+<path d="M28 2060.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="2027.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">opcode<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="2039.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">in1<tspan fill="#6B4FBB"> ▸ alu_in1</tspan><tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2051.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">in2<tspan fill="#6B4FBB"> ▸ alu_in2</tspan><tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2075.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">out<tspan fill="#6B4FBB"> ▸ alu_out</tspan><tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2087.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">overflow<tspan fill="#6B4FBB"> ▸ alu_overflow</tspan><tspan fill="#8C8B85"> [1]</tspan></text>
+<rect x="20" y="2108" width="232" height="249" rx="6" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="30" y="2124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">trap_unit<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　trap 模組</tspan></text>
+<path d="M28 2276.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="241" y="2135.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2147.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">reset<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2159.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">sysreg_op<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="241" y="2171.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2183.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">goto_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">goto_irq<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2207.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">trap_src<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="241" y="2219.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">pc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2231.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2243.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="2255.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">run_cause<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="2267.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">exec_cause<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="241" y="2291.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">epc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2303.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">cause<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2315.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">status<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="241" y="2327.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">ie<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2339.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">in_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="241" y="2351.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="end">trap_entrypoint<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="326" width="232" height="93" rx="6" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">pc</text>
+<path d="M1141 398.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="353.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="365.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">reset<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="377.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">write_enable<tspan fill="#6B4FBB"> ▸ pc_write_enable</tspan><tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="389.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">write_data<tspan fill="#6B4FBB"> ▸ new_pc</tspan><tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="413.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">out<tspan fill="#6B4FBB"> ▸ pc</tspan><tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="434" width="232" height="165" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="450" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">pc_selector<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　下一個 PC 選擇</tspan></text>
+<path d="M1141 578.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="461.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">pc_select<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="1144" y="473.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">goto_trap<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="485.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">goto_irq<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="497.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">pc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="509.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">imm16<tspan fill="#8C8B85"> [16]</tspan></text>
+<text x="1144" y="521.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="533.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r0<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="545.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r2<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="557.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">epc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="569.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">trap_entrypoint<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="593.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_pc<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="614" width="232" height="165" rx="6" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="630" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">ir_and_reg<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　指令和讀取暫存器</tspan></text>
+<path d="M1141 710.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="641.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="653.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">readback<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="665.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">ir_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="677.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">forwarded_readback<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="689.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">reg_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="701.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">inst_nth_rd<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="725.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">ir<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="737.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r0<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="749.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r1<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="761.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r2<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="773.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r3<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="794" width="232" height="273" rx="6" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="810" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">stack_unit</text>
+<path d="M1141 974.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="821.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="833.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">reset<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="845.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">required_stack_cache_count<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="857.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_op<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="1144" y="869.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="881.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="893.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_cache_load<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="905.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">nth_writeback<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="917.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="929.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">readback<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="941.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">address<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="953.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="965.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">write_enable<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="989.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1001.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1013.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">nos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1025.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_cache_refill_count<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="1037.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_cache_writeback_count<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="1049.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_cache_slot<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="1061.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">forwarded_readback<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="1082" width="232" height="237" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="1098" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">result_selector<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　結果選擇</tspan></text>
+<path d="M1141 1298.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="1109.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">result_select<tspan fill="#8C8B85"> [5]</tspan></text>
+<text x="1144" y="1121.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">result_const<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1133.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">alu_out<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1145.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1157.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">nos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1169.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r0<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1181.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r1<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1193.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1205.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1217.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1229.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hl<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1241.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">env<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1253.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">gb<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1265.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">epc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1277.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">cause<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1289.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">status<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1313.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="1334" width="232" height="117" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="1350" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">new_sp_selector<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　新的 SP 選擇</tspan></text>
+<path d="M1141 1430.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="1361.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_sp_select<tspan fill="#8C8B85"> [3]</tspan></text>
+<text x="1144" y="1373.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1385.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1397.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1409.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r3<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1421.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="1144" y="1445.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="1466" width="232" height="225" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="1482" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">address_selector<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　位址選擇</tspan></text>
+<path d="M1141 1670.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="1493.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">address_select<tspan fill="#8C8B85"> [5]</tspan></text>
+<text x="1144" y="1505.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">bus_select<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="1517.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_cache_slot<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="1529.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">pc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1541.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1553.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1565.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1577.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">gb<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1589.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">env<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1601.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1613.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">nos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1625.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r0<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1637.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">loop_n<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="1144" y="1649.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="1144" y="1661.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">imm16<tspan fill="#8C8B85"> [16]</tspan></text>
+<text x="1144" y="1685.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">address<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="1706" width="232" height="177" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="1735" font-size="11" fill="#5F5E5A">寫入資料選擇</text>
+<text x="1143" y="1722" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">write_data_selector</text>
+<path d="M1141 1862.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="1745.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">write_data_select<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="1144" y="1757.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">bus_select<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="1769.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">stack_cache_slot<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="1781.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1793.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">nos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1805.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1817.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">env<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1829.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">pc<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1841.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="1144" y="1853.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">imm16<tspan fill="#8C8B85"> [16]</tspan></text>
+<text x="1144" y="1877.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="1898" width="232" height="189" rx="6" fill="#FCEAF4" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="1914" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">sysreg<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　系統暫存器</tspan></text>
+<path d="M1141 2018.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="1925.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">clock<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="1937.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">reset<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="1949.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sysreg_op<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="1144" y="1961.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">commit<tspan fill="#8C8B85"> [1]</tspan></text>
+<text x="1144" y="1973.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp_write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1985.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">env_write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="1997.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hp_write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2009.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2033.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2045.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2057.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hl<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2069.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">env<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2081.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">gb<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="2102" width="232" height="153" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="2131" font-size="11" fill="#5F5E5A">系統暫存器的新值選擇</text>
+<text x="1143" y="2118" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">sysreg_new_data_selector</text>
+<path d="M1141 2210.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="2141.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sysreg_op<tspan fill="#8C8B85"> [4]</tspan></text>
+<text x="1144" y="2153.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2165.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">sp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2177.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r0<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2189.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">r1<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2201.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_hp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2225.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">fp_write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2237.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">env_write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2249.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hp_write_data<tspan fill="#8C8B85"> [32]</tspan></text>
+<rect x="1133" y="2270" width="232" height="105" rx="6" fill="#FFFFFF" stroke="#D6489A" stroke-width="1.5"/>
+<text x="1143" y="2286" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#A8236F">new_hp_calculator<tspan font-family="-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif" font-size="11" font-weight="400" fill="#5F5E5A">　新的 HP</tspan></text>
+<path d="M1141 2354.0 h216" stroke="#D6489A" stroke-width="0.7" stroke-dasharray="2 3"/>
+<text x="1144" y="2297.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">alloc_size_select<tspan fill="#8C8B85"> [2]</tspan></text>
+<text x="1144" y="2309.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">hp<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2321.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">tos<tspan fill="#8C8B85"> [32]</tspan></text>
+<text x="1144" y="2333.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">byte2<tspan fill="#8C8B85"> [8]</tspan></text>
+<text x="1144" y="2345.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">imm16<tspan fill="#8C8B85"> [16]</tspan></text>
+<text x="1144" y="2369.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#1A1A19" text-anchor="start">new_hp<tspan fill="#8C8B85"> [32]</tspan></text>
+</g>
+<g id="wires" fill="none">
+<g class="n">
+<title>E4 wait_request [1]：cpu → fsm</title>
+<path class="w" d="M274 308 V380" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M274 380 V584" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M274 96 V584"/>
+<polygon points="252,376.4 258.5,380 252,383.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 380 H274" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 380 H274"/>
+<circle cx="274" cy="380" r="2.3" fill="#2F2F2D"/>
+<polygon points="258.5,580.4 252,584 258.5,587.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 584 H274" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 584 H274"/>
+<circle cx="274" cy="584" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(277 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E4</tspan> wait_request [1]</text>
+</g>
+<g class="n">
+<title>E5 vblank [1]：cpu → fsm.irq_pending</title>
+<path class="w" d="M283 308 V392" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M283 392 V548" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M283 96 V548"/>
+<polygon points="252,388.4 258.5,392 252,395.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 392 H283" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 392 H283"/>
+<circle cx="283" cy="392" r="2.3" fill="#2F2F2D"/>
+<polygon points="258.5,544.4 252,548 258.5,551.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 548 H283" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 548 H283"/>
+<circle cx="283" cy="548" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(286 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E5</tspan> vblank [1]</text>
+</g>
+<g class="n">
+<title>E8 read_enable [1]：fsm.mem_rd → cpu</title>
+<path class="w" d="M292 308 V440" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M292 440 V728" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M292 96 V728"/>
+<polygon points="258.5,436.4 252,440 258.5,443.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 440 H292" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 440 H292"/>
+<circle cx="292" cy="440" r="2.3" fill="#2F2F2D"/>
+<polygon points="252,724.4 258.5,728 252,731.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 728 H292" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 728 H292"/>
+<circle cx="292" cy="728" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(295 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E8</tspan> read_enable [1]</text>
+</g>
+<g class="n">
+<title>E10 irq_accepted [1]：fsm.irq_ack → cpu</title>
+<path class="w" d="M301 308 V464" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M301 464 V896" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M301 96 V896"/>
+<polygon points="258.5,460.4 252,464 258.5,467.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 464 H301" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 464 H301"/>
+<circle cx="301" cy="464" r="2.3" fill="#2F2F2D"/>
+<polygon points="252,892.4 258.5,896 252,899.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 896 H301" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 896 H301"/>
+<circle cx="301" cy="896" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(304 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E10</tspan> irq_accepted [1]</text>
+</g>
+<g class="n">
+<title>E11 halted [1]：fsm → cpu</title>
+<path class="w" d="M310 308 V476" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M310 476 V908" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M310 96 V908"/>
+<polygon points="258.5,472.4 252,476 258.5,479.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 476 H310" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 476 H310"/>
+<circle cx="310" cy="476" r="2.3" fill="#2F2F2D"/>
+<polygon points="252,904.4 258.5,908 252,911.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 908 H310" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 908 H310"/>
+<circle cx="310" cy="908" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(313 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E11</tspan> halted [1]</text>
+</g>
+<g class="n">
+<title>F1 state [4]：fsm → control_unit</title>
+<path class="w" d="M319 308 V764" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M319 764 V956" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M319 96 V956"/>
+<polygon points="252,760.4 258.5,764 252,767.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 764 H319" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 764 H319"/>
+<circle cx="319" cy="764" r="2.3" fill="#1B6FB8"/>
+<polygon points="258.5,952.4 252,956 258.5,959.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 956 H319" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 956 H319"/>
+<circle cx="319" cy="956" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(322 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F1</tspan> state [4]</text>
+</g>
+<g class="n">
+<title>F2 read_need_ram [3]：fsm → control_unit</title>
+<path class="w" d="M328 308 V776" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M328 776 V968" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M328 96 V968"/>
+<polygon points="252,772.4 258.5,776 252,779.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 776 H328" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 776 H328"/>
+<circle cx="328" cy="776" r="2.3" fill="#1B6FB8"/>
+<polygon points="258.5,964.4 252,968 258.5,971.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 968 H328" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 968 H328"/>
+<circle cx="328" cy="968" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(331 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F2</tspan> read_need_ram [3]</text>
+</g>
+<g class="n">
+<title>F2 write_need_ram [3]：fsm → control_unit</title>
+<path class="w" d="M337 308 V788" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M337 788 V980" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M337 96 V980"/>
+<polygon points="252,784.4 258.5,788 252,791.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 788 H337" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 788 H337"/>
+<circle cx="337" cy="788" r="2.3" fill="#1B6FB8"/>
+<polygon points="258.5,976.4 252,980 258.5,983.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 980 H337" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 980 H337"/>
+<circle cx="337" cy="980" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(340 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F2</tspan> write_need_ram [3]</text>
+</g>
+<g class="n">
+<title>F5 rd_data_load [1]：fsm → control_unit</title>
+<path class="w" d="M346 308 V848" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M346 848 V992" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M346 96 V992"/>
+<polygon points="252,844.4 258.5,848 252,851.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 848 H346" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 848 H346"/>
+<circle cx="346" cy="848" r="2.3" fill="#1B6FB8"/>
+<polygon points="258.5,988.4 252,992 258.5,995.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 992 H346" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 992 H346"/>
+<circle cx="346" cy="992" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(349 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F5</tspan> rd_data_load [1]</text>
+</g>
+<g class="n">
+<title>F6 inst_commit [1]：fsm → control_unit</title>
+<path class="w" d="M355 308 V872" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M355 872 V1004" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M355 96 V1004"/>
+<polygon points="252,868.4 258.5,872 252,875.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 872 H355" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 872 H355"/>
+<circle cx="355" cy="872" r="2.3" fill="#1B6FB8"/>
+<polygon points="258.5,1000.4 252,1004 258.5,1007.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 1004 H355" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1004 H355"/>
+<circle cx="355" cy="1004" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(358 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F6</tspan> inst_commit [1]</text>
+</g>
+<g class="n">
+<title>F7 trap_src [2]：fsm → trap_unit</title>
+<path class="w" d="M364 308 V884" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M364 884 V2204" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M364 96 V2204"/>
+<polygon points="252,880.4 258.5,884 252,887.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 884 H364" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 884 H364"/>
+<circle cx="364" cy="884" r="2.3" fill="#1B6FB8"/>
+<polygon points="258.5,2200.4 252,2204 258.5,2207.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 2204 H364" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2204 H364"/>
+<circle cx="364" cy="2204" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(367 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F7</tspan> trap_src [2]</text>
+</g>
+<g class="n">
+<title>K1 inst_undefined [1]：decode → fsm</title>
+<path class="w" d="M373 308 V596" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M373 596 V1340" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M373 96 V1340"/>
+<polygon points="258.5,592.4 252,596 258.5,599.6" fill="#B85C00"/>
+<path class="w" d="M258.5 596 H373" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 596 H373"/>
+<circle cx="373" cy="596" r="2.3" fill="#B85C00"/>
+<polygon points="252,1336.4 258.5,1340 252,1343.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1340 H373" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1340 H373"/>
+<circle cx="373" cy="1340" r="2.3" fill="#B85C00"/>
+<text transform="translate(376 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K1</tspan> inst_undefined [1]</text>
+</g>
+<g class="n">
+<title>K1 inst_halt [1]：decode → fsm</title>
+<path class="w" d="M382 308 V608" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M382 608 V1352" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M382 96 V1352"/>
+<polygon points="258.5,604.4 252,608 258.5,611.6" fill="#B85C00"/>
+<path class="w" d="M258.5 608 H382" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 608 H382"/>
+<circle cx="382" cy="608" r="2.3" fill="#B85C00"/>
+<polygon points="252,1348.4 258.5,1352 252,1355.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1352 H382" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1352 H382"/>
+<circle cx="382" cy="1352" r="2.3" fill="#B85C00"/>
+<text transform="translate(385 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K1</tspan> inst_halt [1]</text>
+</g>
+<g class="n">
+<title>K1 inst_trap [1]：decode → fsm</title>
+<path class="w" d="M391 308 V620" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M391 620 V1364" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M391 96 V1364"/>
+<polygon points="258.5,616.4 252,620 258.5,623.6" fill="#B85C00"/>
+<path class="w" d="M258.5 620 H391" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 620 H391"/>
+<circle cx="391" cy="620" r="2.3" fill="#B85C00"/>
+<polygon points="252,1360.4 258.5,1364 252,1367.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1364 H391" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1364 H391"/>
+<circle cx="391" cy="1364" r="2.3" fill="#B85C00"/>
+<text transform="translate(394 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K1</tspan> inst_trap [1]</text>
+</g>
+<g class="n">
+<title>K2 loop_init [8]：decode → fsm</title>
+<path class="w" d="M400 308 V680" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M400 680 V1376" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M400 96 V1376"/>
+<polygon points="258.5,676.4 252,680 258.5,683.6" fill="#B85C00"/>
+<path class="w" d="M258.5 680 H400" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 680 H400"/>
+<circle cx="400" cy="680" r="2.3" fill="#B85C00"/>
+<polygon points="252,1372.4 258.5,1376 252,1379.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1376 H400" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1376 H400"/>
+<circle cx="400" cy="1376" r="2.3" fill="#B85C00"/>
+<text transform="translate(403 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K2</tspan> loop_init [8]</text>
+</g>
+<g class="n">
+<title>K4 inst_rd_per_loop [3]：decode → control_unit</title>
+<path class="w" d="M409 308 V1016" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M409 1016 V1400" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M409 96 V1400"/>
+<polygon points="258.5,1012.4 252,1016 258.5,1019.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1016 H409" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1016 H409"/>
+<circle cx="409" cy="1016" r="2.3" fill="#B85C00"/>
+<polygon points="252,1396.4 258.5,1400 252,1403.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1400 H409" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1400 H409"/>
+<circle cx="409" cy="1400" r="2.3" fill="#B85C00"/>
+<text transform="translate(412 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K4</tspan> inst_rd_per_loop [3]</text>
+</g>
+<g class="n">
+<title>K4 inst_wr_per_loop [3]：decode → control_unit</title>
+<path class="w" d="M418 308 V1028" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M418 1028 V1412" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M418 96 V1412"/>
+<polygon points="258.5,1024.4 252,1028 258.5,1031.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1028 H418" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1028 H418"/>
+<circle cx="418" cy="1028" r="2.3" fill="#B85C00"/>
+<polygon points="252,1408.4 258.5,1412 252,1415.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1412 H418" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1412 H418"/>
+<circle cx="418" cy="1412" r="2.3" fill="#B85C00"/>
+<text transform="translate(421 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K4</tspan> inst_wr_per_loop [3]</text>
+</g>
+<g class="n">
+<title>K11 run_check [3]：decode → runtime_check</title>
+<path class="w" d="M427 308 V1508" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M427 1508 V1640" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M427 96 V1640"/>
+<polygon points="252,1504.4 258.5,1508 252,1511.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1508 H427" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1508 H427"/>
+<circle cx="427" cy="1508" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,1636.4 252,1640 258.5,1643.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1640 H427" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1640 H427"/>
+<circle cx="427" cy="1640" r="2.3" fill="#B85C00"/>
+<text transform="translate(430 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K11</tspan> run_check [3]</text>
+</g>
+<g class="n">
+<title>K11 exec_check [5]：decode → runtime_check</title>
+<path class="w" d="M436 308 V1520" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M436 1520 V1652" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M436 96 V1652"/>
+<polygon points="252,1516.4 258.5,1520 252,1523.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1520 H436" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1520 H436"/>
+<circle cx="436" cy="1520" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,1648.4 252,1652 258.5,1655.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1652 H436" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1652 H436"/>
+<circle cx="436" cy="1652" r="2.3" fill="#B85C00"/>
+<text transform="translate(439 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K11</tspan> exec_check [5]</text>
+</g>
+<g class="n">
+<title>K12 alu_two_args [1]：decode → alu_input_selector</title>
+<path class="w" d="M445 308 V1532" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M445 1532 V1904" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M445 96 V1904"/>
+<polygon points="252,1528.4 258.5,1532 252,1535.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1532 H445" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1532 H445"/>
+<circle cx="445" cy="1532" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,1900.4 252,1904 258.5,1907.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1904 H445" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1904 H445"/>
+<circle cx="445" cy="1904" r="2.3" fill="#B85C00"/>
+<text transform="translate(448 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K12</tspan> alu_two_args [1]</text>
+</g>
+<g class="n">
+<title>K13 opcode [8]：decode → alu</title>
+<path class="w" d="M454 308 V1544" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M454 1544 V2024" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M454 96 V2024"/>
+<polygon points="252,1540.4 258.5,1544 252,1547.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1544 H454" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1544 H454"/>
+<circle cx="454" cy="1544" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,2020.4 252,2024 258.5,2027.6" fill="#B85C00"/>
+<path class="w" d="M258.5 2024 H454" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2024 H454"/>
+<circle cx="454" cy="2024" r="2.3" fill="#B85C00"/>
+<text transform="translate(457 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K13</tspan> opcode [8]</text>
+</g>
+<g class="n">
+<title>C1 rd_cnt_init [3]：control_unit → fsm</title>
+<path class="w" d="M463 308 V632" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M463 632 V1088" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M463 96 V1088"/>
+<polygon points="258.5,628.4 252,632 258.5,635.6" fill="#1E8449"/>
+<path class="w" d="M258.5 632 H463" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 632 H463"/>
+<circle cx="463" cy="632" r="2.3" fill="#1E8449"/>
+<polygon points="252,1084.4 258.5,1088 252,1091.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1088 H463" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1088 H463"/>
+<circle cx="463" cy="1088" r="2.3" fill="#1E8449"/>
+<text transform="translate(466 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C1</tspan> rd_cnt_init [3]</text>
+</g>
+<g class="n">
+<title>C1 rd_cnt_loop [3]：control_unit → fsm</title>
+<path class="w" d="M472 308 V644" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M472 644 V1100" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M472 96 V1100"/>
+<polygon points="258.5,640.4 252,644 258.5,647.6" fill="#1E8449"/>
+<path class="w" d="M258.5 644 H472" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 644 H472"/>
+<circle cx="472" cy="644" r="2.3" fill="#1E8449"/>
+<polygon points="252,1096.4 258.5,1100 252,1103.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1100 H472" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1100 H472"/>
+<circle cx="472" cy="1100" r="2.3" fill="#1E8449"/>
+<text transform="translate(475 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C1</tspan> rd_cnt_loop [3]</text>
+</g>
+<g class="n">
+<title>C1 wr_cnt_init [3]：control_unit → fsm</title>
+<path class="w" d="M481 308 V656" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M481 656 V1112" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M481 96 V1112"/>
+<polygon points="258.5,652.4 252,656 258.5,659.6" fill="#1E8449"/>
+<path class="w" d="M258.5 656 H481" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 656 H481"/>
+<circle cx="481" cy="656" r="2.3" fill="#1E8449"/>
+<polygon points="252,1108.4 258.5,1112 252,1115.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1112 H481" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1112 H481"/>
+<circle cx="481" cy="1112" r="2.3" fill="#1E8449"/>
+<text transform="translate(484 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C1</tspan> wr_cnt_init [3]</text>
+</g>
+<g class="n">
+<title>C1 wr_cnt_loop [3]：control_unit → fsm</title>
+<path class="w" d="M490 308 V668" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M490 668 V1124" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M490 96 V1124"/>
+<polygon points="258.5,664.4 252,668 258.5,671.6" fill="#1E8449"/>
+<path class="w" d="M258.5 668 H490" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 668 H490"/>
+<circle cx="490" cy="668" r="2.3" fill="#1E8449"/>
+<polygon points="252,1120.4 258.5,1124 252,1127.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1124 H490" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1124 H490"/>
+<circle cx="490" cy="1124" r="2.3" fill="#1E8449"/>
+<text transform="translate(493 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C1</tspan> wr_cnt_loop [3]</text>
+</g>
+<g class="n">
+<title>C2 inst_nth_wr [2]：control_unit → decode</title>
+<path class="w" d="M499 308 V1148" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M499 1148 V1316" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M499 96 V1316"/>
+<polygon points="252,1144.4 258.5,1148 252,1151.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1148 H499" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1148 H499"/>
+<circle cx="499" cy="1148" r="2.3" fill="#1E8449"/>
+<polygon points="258.5,1312.4 252,1316 258.5,1319.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1316 H499" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1316 H499"/>
+<circle cx="499" cy="1316" r="2.3" fill="#1E8449"/>
+<text transform="translate(502 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C2</tspan> inst_nth_wr [2]</text>
+</g>
+<g class="n">
+<title>V13 alu_in1 [32]：alu_input_selector → alu.in1</title>
+<path class="w" d="M508 308 V1964" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M508 1964 V2036" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M508 96 V2036"/>
+<polygon points="252,1960.4 258.5,1964 252,1967.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1964 H508" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1964 H508"/>
+<circle cx="508" cy="1964" r="2.3" fill="#6B4FBB"/>
+<polygon points="258.5,2032.4 252,2036 258.5,2039.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2036 H508" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2036 H508"/>
+<circle cx="508" cy="2036" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(511 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V13</tspan> alu_in1 [32]</text>
+</g>
+<g class="n">
+<title>V13 alu_in2 [32]：alu_input_selector → alu.in2</title>
+<path class="w" d="M517 308 V1976" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M517 1976 V2048" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M517 96 V2048"/>
+<polygon points="252,1972.4 258.5,1976 252,1979.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1976 H517" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1976 H517"/>
+<circle cx="517" cy="1976" r="2.3" fill="#6B4FBB"/>
+<polygon points="258.5,2044.4 252,2048 258.5,2051.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2048 H517" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2048 H517"/>
+<circle cx="517" cy="2048" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(520 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V13</tspan> alu_in2 [32]</text>
+</g>
+<g class="n">
+<title>H1 run_fault [1]：runtime_check → fsm</title>
+<path class="w" d="M526 308 V692" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M526 692 V1808" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M526 96 V1808"/>
+<polygon points="258.5,688.4 252,692 258.5,695.6" fill="#C0304A"/>
+<path class="w" d="M258.5 692 H526" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 692 H526"/>
+<circle cx="526" cy="692" r="2.3" fill="#C0304A"/>
+<polygon points="252,1804.4 258.5,1808 252,1811.6" fill="#C0304A"/>
+<path class="w" d="M258.5 1808 H526" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1808 H526"/>
+<circle cx="526" cy="1808" r="2.3" fill="#C0304A"/>
+<text transform="translate(529 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H1</tspan> run_fault [1]</text>
+</g>
+<g class="n">
+<title>H1 exec_fault [1]：runtime_check → fsm</title>
+<path class="w" d="M535 308 V704" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M535 704 V1820" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M535 96 V1820"/>
+<polygon points="258.5,700.4 252,704 258.5,707.6" fill="#C0304A"/>
+<path class="w" d="M258.5 704 H535" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 704 H535"/>
+<circle cx="535" cy="704" r="2.3" fill="#C0304A"/>
+<polygon points="252,1816.4 258.5,1820 252,1823.6" fill="#C0304A"/>
+<path class="w" d="M258.5 1820 H535" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1820 H535"/>
+<circle cx="535" cy="1820" r="2.3" fill="#C0304A"/>
+<text transform="translate(538 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H1</tspan> exec_fault [1]</text>
+</g>
+<g class="n">
+<title>H2 run_cause [8]：runtime_check → trap_unit</title>
+<path class="w" d="M544 308 V1832" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M544 1832 V2252" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M544 96 V2252"/>
+<polygon points="252,1828.4 258.5,1832 252,1835.6" fill="#C0304A"/>
+<path class="w" d="M258.5 1832 H544" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1832 H544"/>
+<circle cx="544" cy="1832" r="2.3" fill="#C0304A"/>
+<polygon points="258.5,2248.4 252,2252 258.5,2255.6" fill="#C0304A"/>
+<path class="w" d="M258.5 2252 H544" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2252 H544"/>
+<circle cx="544" cy="2252" r="2.3" fill="#C0304A"/>
+<text transform="translate(547 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H2</tspan> run_cause [8]</text>
+</g>
+<g class="n">
+<title>H2 exec_cause [8]：runtime_check → trap_unit</title>
+<path class="w" d="M553 308 V1844" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M553 1844 V2264" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M553 96 V2264"/>
+<polygon points="252,1840.4 258.5,1844 252,1847.6" fill="#C0304A"/>
+<path class="w" d="M258.5 1844 H553" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1844 H553"/>
+<circle cx="553" cy="1844" r="2.3" fill="#C0304A"/>
+<polygon points="258.5,2260.4 252,2264 258.5,2267.6" fill="#C0304A"/>
+<path class="w" d="M258.5 2264 H553" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2264 H553"/>
+<circle cx="553" cy="2264" r="2.3" fill="#C0304A"/>
+<text transform="translate(556 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H2</tspan> exec_cause [8]</text>
+</g>
+<g class="n">
+<title>H3 alu_overflow [1]：alu.overflow → runtime_check</title>
+<path class="w" d="M562 308 V1784" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M562 1784 V2084" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M562 96 V2084"/>
+<polygon points="258.5,1780.4 252,1784 258.5,1787.6" fill="#C0304A"/>
+<path class="w" d="M258.5 1784 H562" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1784 H562"/>
+<circle cx="562" cy="1784" r="2.3" fill="#C0304A"/>
+<polygon points="252,2080.4 258.5,2084 252,2087.6" fill="#C0304A"/>
+<path class="w" d="M258.5 2084 H562" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2084 H562"/>
+<circle cx="562" cy="2084" r="2.3" fill="#C0304A"/>
+<text transform="translate(565 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H3</tspan> alu_overflow [1]</text>
+</g>
+<g class="n">
+<title>H4 ie [1]：trap_unit → fsm</title>
+<path class="w" d="M571 308 V560" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M571 560 V2324" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M571 96 V2324"/>
+<polygon points="258.5,556.4 252,560 258.5,563.6" fill="#C0304A"/>
+<path class="w" d="M258.5 560 H571" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 560 H571"/>
+<circle cx="571" cy="560" r="2.3" fill="#C0304A"/>
+<polygon points="252,2320.4 258.5,2324 252,2327.6" fill="#C0304A"/>
+<path class="w" d="M258.5 2324 H571" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2324 H571"/>
+<circle cx="571" cy="2324" r="2.3" fill="#C0304A"/>
+<text transform="translate(574 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H4</tspan> ie [1]</text>
+</g>
+<g class="n">
+<title>H4 in_trap [1]：trap_unit → fsm、control_unit</title>
+<path class="w" d="M580 308 V572" stroke="#C0304A" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M580 572 V2336" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M580 96 V2336"/>
+<polygon points="258.5,568.4 252,572 258.5,575.6" fill="#C0304A"/>
+<path class="w" d="M258.5 572 H580" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 572 H580"/>
+<circle cx="580" cy="572" r="2.3" fill="#C0304A"/>
+<polygon points="258.5,1060.4 252,1064 258.5,1067.6" fill="#C0304A"/>
+<path class="w" d="M258.5 1064 H580" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1064 H580"/>
+<circle cx="580" cy="1064" r="2.3" fill="#C0304A"/>
+<polygon points="252,2332.4 258.5,2336 252,2339.6" fill="#C0304A"/>
+<path class="w" d="M258.5 2336 H580" stroke="#C0304A" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2336 H580"/>
+<circle cx="580" cy="2336" r="2.3" fill="#C0304A"/>
+<text transform="translate(583 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#C0304A"><tspan font-weight="700">H4</tspan> in_trap [1]</text>
+</g>
+<g class="n">
+<title>E9 write_enable [1]：fsm.mem_wr → cpu、stack_unit</title>
+<path class="w" d="M589 308 V452" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M589 452 V962" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M589 96 V962"/>
+<polygon points="258.5,448.4 252,452 258.5,455.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 452 H589" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 452 H589"/>
+<circle cx="589" cy="452" r="2.3" fill="#2F2F2D"/>
+<polygon points="252,736.4 258.5,740 252,743.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 740 H589" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M258.5 740 H589"/>
+<circle cx="589" cy="740" r="2.3" fill="#2F2F2D"/>
+<polygon points="1126.5,958.4 1133,962 1126.5,965.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 962 H589" stroke="#2F2F2D" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 962 H589"/>
+<circle cx="589" cy="962" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(592 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E9</tspan> write_enable [1]</text>
+</g>
+<g class="n">
+<title>C2 inst_nth_rd [2]：control_unit → decode、ir_and_reg</title>
+<path class="w" d="M598 308 V698" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M598 698 V1304" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M598 96 V1304"/>
+<polygon points="252,1132.4 258.5,1136 252,1139.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1136 H598" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1136 H598"/>
+<circle cx="598" cy="1136" r="2.3" fill="#1E8449"/>
+<polygon points="258.5,1300.4 252,1304 258.5,1307.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1304 H598" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1304 H598"/>
+<circle cx="598" cy="1304" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,694.4 1133,698 1126.5,701.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 698 H598" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 698 H598"/>
+<circle cx="598" cy="698" r="2.3" fill="#1E8449"/>
+<text transform="translate(601 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C2</tspan> inst_nth_rd [2]</text>
+</g>
+<g class="n">
+<title>C9 goto_trap [1]：control_unit → trap_unit、pc_selector</title>
+<path class="w" d="M607 308 V470" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M607 470 V2180" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M607 96 V2180"/>
+<polygon points="252,1216.4 258.5,1220 252,1223.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1220 H607" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1220 H607"/>
+<circle cx="607" cy="1220" r="2.3" fill="#1E8449"/>
+<polygon points="258.5,2176.4 252,2180 258.5,2183.6" fill="#1E8449"/>
+<path class="w" d="M258.5 2180 H607" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2180 H607"/>
+<circle cx="607" cy="2180" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,466.4 1133,470 1126.5,473.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 470 H607" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 470 H607"/>
+<circle cx="607" cy="470" r="2.3" fill="#1E8449"/>
+<text transform="translate(610 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C9</tspan> goto_trap [1]</text>
+</g>
+<g class="n">
+<title>C9 goto_irq [1]：control_unit → trap_unit、pc_selector</title>
+<path class="w" d="M616 308 V482" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M616 482 V2192" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M616 96 V2192"/>
+<polygon points="252,1228.4 258.5,1232 252,1235.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1232 H616" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1232 H616"/>
+<circle cx="616" cy="1232" r="2.3" fill="#1E8449"/>
+<polygon points="258.5,2188.4 252,2192 258.5,2195.6" fill="#1E8449"/>
+<path class="w" d="M258.5 2192 H616" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2192 H616"/>
+<circle cx="616" cy="2192" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,478.4 1133,482 1126.5,485.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 482 H616" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 482 H616"/>
+<circle cx="616" cy="482" r="2.3" fill="#1E8449"/>
+<text transform="translate(619 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C9</tspan> goto_irq [1]</text>
+</g>
+<g class="n">
+<title>E2 reset [1]：cpu → fsm、trap_unit、pc、stack_unit、sysreg</title>
+<path class="w" d="M625 308 V356" stroke="#8C8B85" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M625 356 V2144" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M625 96 V2144"/>
+<polygon points="252,352.4 258.5,356 252,359.6" fill="#8C8B85"/>
+<path class="w" d="M258.5 356 H625" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M258.5 356 H625"/>
+<circle cx="625" cy="356" r="2.3" fill="#8C8B85"/>
+<polygon points="258.5,532.4 252,536 258.5,539.6" fill="#8C8B85"/>
+<path class="w" d="M258.5 536 H625" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M258.5 536 H625"/>
+<circle cx="625" cy="536" r="2.3" fill="#8C8B85"/>
+<polygon points="258.5,2140.4 252,2144 258.5,2147.6" fill="#8C8B85"/>
+<path class="w" d="M258.5 2144 H625" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2144 H625"/>
+<circle cx="625" cy="2144" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,358.4 1133,362 1126.5,365.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 362 H625" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 362 H625"/>
+<circle cx="625" cy="362" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,826.4 1133,830 1126.5,833.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 830 H625" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 830 H625"/>
+<circle cx="625" cy="830" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,1930.4 1133,1934 1126.5,1937.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 1934 H625" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1934 H625"/>
+<circle cx="625" cy="1934" r="2.3" fill="#8C8B85"/>
+<text transform="translate(628 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#8C8B85"><tspan font-weight="700">E2</tspan> reset [1]</text>
+</g>
+<g class="n">
+<title>F3 loop_n [8]：fsm → address_selector</title>
+<path class="w" d="M634 308 V800" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M634 800 V1634" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M634 96 V1634"/>
+<polygon points="252,796.4 258.5,800 252,803.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 800 H634" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 800 H634"/>
+<circle cx="634" cy="800" r="2.3" fill="#1B6FB8"/>
+<polygon points="1126.5,1630.4 1133,1634 1126.5,1637.6" fill="#1B6FB8"/>
+<path class="w" d="M1126.5 1634 H634" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1634 H634"/>
+<circle cx="634" cy="1634" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(637 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F3</tspan> loop_n [8]</text>
+</g>
+<g class="n">
+<title>F4 ir_load [1]：fsm → ir_and_reg</title>
+<path class="w" d="M643 308 V662" stroke="#1B6FB8" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M643 662 V836" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M643 96 V836"/>
+<polygon points="252,832.4 258.5,836 252,839.6" fill="#1B6FB8"/>
+<path class="w" d="M258.5 836 H643" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M258.5 836 H643"/>
+<circle cx="643" cy="836" r="2.3" fill="#1B6FB8"/>
+<polygon points="1126.5,658.4 1133,662 1126.5,665.6" fill="#1B6FB8"/>
+<path class="w" d="M1126.5 662 H643" stroke="#1B6FB8" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 662 H643"/>
+<circle cx="643" cy="662" r="2.3" fill="#1B6FB8"/>
+<text transform="translate(646 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1B6FB8"><tspan font-weight="700">F4</tspan> ir_load [1]</text>
+</g>
+<g class="n">
+<title>K3 required_stack_cache_count [2]：decode → stack_unit</title>
+<path class="w" d="M652 308 V842" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M652 842 V1388" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M652 96 V1388"/>
+<polygon points="252,1384.4 258.5,1388 252,1391.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1388 H652" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1388 H652"/>
+<circle cx="652" cy="1388" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,838.4 1133,842 1126.5,845.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 842 H652" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 842 H652"/>
+<circle cx="652" cy="842" r="2.3" fill="#B85C00"/>
+<text transform="translate(655 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K3</tspan> required_stack_cache_count [2]</text>
+</g>
+<g class="n">
+<title>K5 stack_op [4]：decode → stack_unit</title>
+<path class="w" d="M661 308 V854" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M661 854 V1424" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M661 96 V1424"/>
+<polygon points="252,1420.4 258.5,1424 252,1427.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1424 H661" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1424 H661"/>
+<circle cx="661" cy="1424" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,850.4 1133,854 1126.5,857.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 854 H661" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 854 H661"/>
+<circle cx="661" cy="854" r="2.3" fill="#B85C00"/>
+<text transform="translate(664 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K5</tspan> stack_op [4]</text>
+</g>
+<g class="n">
+<title>K6 address_select [5]：decode → address_selector</title>
+<path class="w" d="M670 308 V1436" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M670 1436 V1490" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M670 96 V1490"/>
+<polygon points="252,1432.4 258.5,1436 252,1439.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1436 H670" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1436 H670"/>
+<circle cx="670" cy="1436" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1486.4 1133,1490 1126.5,1493.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1490 H670" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1490 H670"/>
+<circle cx="670" cy="1490" r="2.3" fill="#B85C00"/>
+<text transform="translate(673 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K6</tspan> address_select [5]</text>
+</g>
+<g class="n">
+<title>K7 write_data_select [4]：decode → write_data_selector</title>
+<path class="w" d="M679 308 V1448" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M679 1448 V1742" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M679 96 V1742"/>
+<polygon points="252,1444.4 258.5,1448 252,1451.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1448 H679" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1448 H679"/>
+<circle cx="679" cy="1448" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1738.4 1133,1742 1126.5,1745.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1742 H679" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1742 H679"/>
+<circle cx="679" cy="1742" r="2.3" fill="#B85C00"/>
+<text transform="translate(682 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K7</tspan> write_data_select [4]</text>
+</g>
+<g class="n">
+<title>K8 result_select [5]：decode → result_selector</title>
+<path class="w" d="M688 308 V1106" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M688 1106 V1460" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M688 96 V1460"/>
+<polygon points="252,1456.4 258.5,1460 252,1463.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1460 H688" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1460 H688"/>
+<circle cx="688" cy="1460" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1102.4 1133,1106 1126.5,1109.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1106 H688" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1106 H688"/>
+<circle cx="688" cy="1106" r="2.3" fill="#B85C00"/>
+<text transform="translate(691 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K8</tspan> result_select [5]</text>
+</g>
+<g class="n">
+<title>K8 result_const [32]：decode → result_selector</title>
+<path class="w" d="M697 308 V1118" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M697 1118 V1472" stroke="#B85C00" stroke-width="1.7"/>
+<path class="hit" d="M697 96 V1472"/>
+<polygon points="252,1468.4 258.5,1472 252,1475.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1472 H697" stroke="#B85C00" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1472 H697"/>
+<circle cx="697" cy="1472" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1114.4 1133,1118 1126.5,1121.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1118 H697" stroke="#B85C00" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1118 H697"/>
+<circle cx="697" cy="1118" r="2.3" fill="#B85C00"/>
+<text transform="translate(700 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K8</tspan> result_const [32]</text>
+</g>
+<g class="n">
+<title>K9 pc_select [3]：decode → pc_selector</title>
+<path class="w" d="M706 308 V458" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M706 458 V1484" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M706 96 V1484"/>
+<polygon points="252,1480.4 258.5,1484 252,1487.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1484 H706" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1484 H706"/>
+<circle cx="706" cy="1484" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,454.4 1133,458 1126.5,461.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 458 H706" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 458 H706"/>
+<circle cx="706" cy="458" r="2.3" fill="#B85C00"/>
+<text transform="translate(709 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K9</tspan> pc_select [3]</text>
+</g>
+<g class="n">
+<title>K10 sysreg_op [4]：decode → trap_unit、sysreg、sysreg_new_data_selector</title>
+<path class="w" d="M715 308 V1496" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M715 1496 V2156" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M715 96 V2156"/>
+<polygon points="252,1492.4 258.5,1496 252,1499.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1496 H715" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1496 H715"/>
+<circle cx="715" cy="1496" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,2152.4 252,2156 258.5,2159.6" fill="#B85C00"/>
+<path class="w" d="M258.5 2156 H715" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2156 H715"/>
+<circle cx="715" cy="2156" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1942.4 1133,1946 1126.5,1949.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1946 H715" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1946 H715"/>
+<circle cx="715" cy="1946" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,2134.4 1133,2138 1126.5,2141.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 2138 H715" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 2138 H715"/>
+<circle cx="715" cy="2138" r="2.3" fill="#B85C00"/>
+<text transform="translate(718 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K10</tspan> sysreg_op [4]</text>
+</g>
+<g class="n">
+<title>K13 byte2 [8]：decode → runtime_check、alu_input_selector、trap_unit、new_sp_selector、address_selector、write_data_selector、new_hp_calculator</title>
+<path class="w" d="M724 308 V1418" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M724 1418 V2330" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M724 96 V2330"/>
+<polygon points="252,1552.4 258.5,1556 252,1559.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1556 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1556 H724"/>
+<circle cx="724" cy="1556" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,1660.4 252,1664 258.5,1667.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1664 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1664 H724"/>
+<circle cx="724" cy="1664" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,1936.4 252,1940 258.5,1943.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1940 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1940 H724"/>
+<circle cx="724" cy="1940" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,2236.4 252,2240 258.5,2243.6" fill="#B85C00"/>
+<path class="w" d="M258.5 2240 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2240 H724"/>
+<circle cx="724" cy="2240" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1414.4 1133,1418 1126.5,1421.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1418 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1418 H724"/>
+<circle cx="724" cy="1418" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1642.4 1133,1646 1126.5,1649.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1646 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1646 H724"/>
+<circle cx="724" cy="1646" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1834.4 1133,1838 1126.5,1841.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1838 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1838 H724"/>
+<circle cx="724" cy="1838" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,2326.4 1133,2330 1126.5,2333.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 2330 H724" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 2330 H724"/>
+<circle cx="724" cy="2330" r="2.3" fill="#B85C00"/>
+<text transform="translate(727 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K13</tspan> byte2 [8]</text>
+</g>
+<g class="n">
+<title>K14 new_sp_select [3]：decode → new_sp_selector</title>
+<path class="w" d="M733 308 V1358" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M733 1358 V1580" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M733 96 V1580"/>
+<polygon points="252,1576.4 258.5,1580 252,1583.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1580 H733" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1580 H733"/>
+<circle cx="733" cy="1580" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1354.4 1133,1358 1126.5,1361.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1358 H733" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1358 H733"/>
+<circle cx="733" cy="1358" r="2.3" fill="#B85C00"/>
+<text transform="translate(736 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K14</tspan> new_sp_select [3]</text>
+</g>
+<g class="n">
+<title>K15 alloc_size_select [2]：decode → new_hp_calculator</title>
+<path class="w" d="M742 308 V1592" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M742 1592 V2294" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M742 96 V2294"/>
+<polygon points="252,1588.4 258.5,1592 252,1595.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1592 H742" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1592 H742"/>
+<circle cx="742" cy="1592" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,2290.4 1133,2294 1126.5,2297.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 2294 H742" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 2294 H742"/>
+<circle cx="742" cy="2294" r="2.3" fill="#B85C00"/>
+<text transform="translate(745 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K15</tspan> alloc_size_select [2]</text>
+</g>
+<g class="n">
+<title>C4 stack_cache_load [1]：control_unit → stack_unit</title>
+<path class="w" d="M751 308 V890" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M751 890 V1172" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M751 96 V1172"/>
+<polygon points="252,1168.4 258.5,1172 252,1175.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1172 H751" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1172 H751"/>
+<circle cx="751" cy="1172" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,886.4 1133,890 1126.5,893.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 890 H751" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 890 H751"/>
+<circle cx="751" cy="890" r="2.3" fill="#1E8449"/>
+<text transform="translate(754 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C4</tspan> stack_cache_load [1]</text>
+</g>
+<g class="n">
+<title>C5 reg_load [1]：control_unit → ir_and_reg</title>
+<path class="w" d="M760 308 V686" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M760 686 V1184" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M760 96 V1184"/>
+<polygon points="252,1180.4 258.5,1184 252,1187.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1184 H760" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1184 H760"/>
+<circle cx="760" cy="1184" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,682.4 1133,686 1126.5,689.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 686 H760" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 686 H760"/>
+<circle cx="760" cy="686" r="2.3" fill="#1E8449"/>
+<text transform="translate(763 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C5</tspan> reg_load [1]</text>
+</g>
+<g class="n">
+<title>C7 commit [1]：control_unit → trap_unit、stack_unit、sysreg</title>
+<path class="w" d="M769 308 V914" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M769 914 V2168" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M769 96 V2168"/>
+<polygon points="252,1192.4 258.5,1196 252,1199.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1196 H769" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1196 H769"/>
+<circle cx="769" cy="1196" r="2.3" fill="#1E8449"/>
+<polygon points="258.5,2164.4 252,2168 258.5,2171.6" fill="#1E8449"/>
+<path class="w" d="M258.5 2168 H769" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2168 H769"/>
+<circle cx="769" cy="2168" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,910.4 1133,914 1126.5,917.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 914 H769" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 914 H769"/>
+<circle cx="769" cy="914" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,1954.4 1133,1958 1126.5,1961.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 1958 H769" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1958 H769"/>
+<circle cx="769" cy="1958" r="2.3" fill="#1E8449"/>
+<text transform="translate(772 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C7</tspan> commit [1]</text>
+</g>
+<g class="n">
+<title>C8 pc_write_enable [1]：control_unit → pc.write_enable</title>
+<path class="w" d="M778 308 V374" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M778 374 V1208" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M778 96 V1208"/>
+<polygon points="252,1204.4 258.5,1208 252,1211.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1208 H778" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1208 H778"/>
+<circle cx="778" cy="1208" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,370.4 1133,374 1126.5,377.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 374 H778" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 374 H778"/>
+<circle cx="778" cy="374" r="2.3" fill="#1E8449"/>
+<text transform="translate(781 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C8</tspan> pc_write_enable [1]</text>
+</g>
+<g class="n">
+<title>C10 nth_writeback [1]：control_unit → stack_unit</title>
+<path class="w" d="M787 308 V902" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M787 902 V1244" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M787 96 V1244"/>
+<polygon points="252,1240.4 258.5,1244 252,1247.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1244 H787" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1244 H787"/>
+<circle cx="787" cy="1244" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,898.4 1133,902 1126.5,905.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 902 H787" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 902 H787"/>
+<circle cx="787" cy="902" r="2.3" fill="#1E8449"/>
+<text transform="translate(790 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C10</tspan> nth_writeback [1]</text>
+</g>
+<g class="n">
+<title>V3 ir [32]：ir_and_reg → decode.inst</title>
+<path class="w" d="M796 308 V722" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M796 722 V1292" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M796 96 V1292"/>
+<polygon points="258.5,1288.4 252,1292 258.5,1295.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1292 H796" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1292 H796"/>
+<circle cx="796" cy="1292" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,718.4 1126.5,722 1133,725.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 722 H796" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 722 H796"/>
+<circle cx="796" cy="722" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(799 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V3</tspan> ir [32]</text>
+</g>
+<g class="n">
+<title>V7 stack_cache_refill_count [2]：stack_unit → control_unit</title>
+<path class="w" d="M805 308 V1022" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M805 1022 V1040" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M805 96 V1040"/>
+<polygon points="258.5,1036.4 252,1040 258.5,1043.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1040 H805" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1040 H805"/>
+<circle cx="805" cy="1040" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,1018.4 1126.5,1022 1133,1025.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1022 H805" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1022 H805"/>
+<circle cx="805" cy="1022" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(808 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V7</tspan> stack_cache_refill_count [2]</text>
+</g>
+<g class="n">
+<title>V7 stack_cache_writeback_count [2]：stack_unit → control_unit</title>
+<path class="w" d="M814 308 V1034" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M814 1034 V1052" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M814 96 V1052"/>
+<polygon points="258.5,1048.4 252,1052 258.5,1055.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1052 H814" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1052 H814"/>
+<circle cx="814" cy="1052" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,1030.4 1126.5,1034 1133,1037.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1034 H814" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1034 H814"/>
+<circle cx="814" cy="1034" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(817 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V7</tspan> stack_cache_writeback_count [2]</text>
+</g>
+<g class="n">
+<title>V11 cause [32]：trap_unit → result_selector</title>
+<path class="w" d="M823 308 V1274" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M823 1274 V2300" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M823 96 V2300"/>
+<polygon points="252,2296.4 258.5,2300 252,2303.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2300 H823" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2300 H823"/>
+<circle cx="823" cy="2300" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1270.4 1133,1274 1126.5,1277.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1274 H823" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1274 H823"/>
+<circle cx="823" cy="1274" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(826 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V11</tspan> cause [32]</text>
+</g>
+<g class="n">
+<title>V11 status [32]：trap_unit → result_selector</title>
+<path class="w" d="M832 308 V1286" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M832 1286 V2312" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M832 96 V2312"/>
+<polygon points="252,2308.4 258.5,2312 252,2315.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2312 H832" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2312 H832"/>
+<circle cx="832" cy="2312" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1282.4 1133,1286 1126.5,1289.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1286 H832" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1286 H832"/>
+<circle cx="832" cy="1286" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(835 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V11</tspan> status [32]</text>
+</g>
+<g class="n">
+<title>V12 trap_entrypoint [32]：trap_unit → pc_selector</title>
+<path class="w" d="M841 308 V566" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M841 566 V2348" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M841 96 V2348"/>
+<polygon points="252,2344.4 258.5,2348 252,2351.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2348 H841" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2348 H841"/>
+<circle cx="841" cy="2348" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,562.4 1133,566 1126.5,569.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 566 H841" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 566 H841"/>
+<circle cx="841" cy="566" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(844 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V12</tspan> trap_entrypoint [32]</text>
+</g>
+<g class="n">
+<title>V14 alu_out [32]：alu.out → result_selector</title>
+<path class="w" d="M850 308 V1130" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M850 1130 V2072" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M850 96 V2072"/>
+<polygon points="252,2068.4 258.5,2072 252,2075.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2072 H850" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2072 H850"/>
+<circle cx="850" cy="2072" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1126.4 1133,1130 1126.5,1133.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1130 H850" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1130 H850"/>
+<circle cx="850" cy="1130" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(853 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V14</tspan> alu_out [32]</text>
+</g>
+<g class="n">
+<title>E1 clock [1]：cpu → fsm、trap_unit、pc、ir_and_reg、stack_unit、sysreg</title>
+<path class="w" d="M859 308 V344" stroke="#8C8B85" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M859 344 V2132" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M859 96 V2132"/>
+<polygon points="252,340.4 258.5,344 252,347.6" fill="#8C8B85"/>
+<path class="w" d="M258.5 344 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M258.5 344 H859"/>
+<circle cx="859" cy="344" r="2.3" fill="#8C8B85"/>
+<polygon points="258.5,520.4 252,524 258.5,527.6" fill="#8C8B85"/>
+<path class="w" d="M258.5 524 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M258.5 524 H859"/>
+<circle cx="859" cy="524" r="2.3" fill="#8C8B85"/>
+<polygon points="258.5,2128.4 252,2132 258.5,2135.6" fill="#8C8B85"/>
+<path class="w" d="M258.5 2132 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M258.5 2132 H859"/>
+<circle cx="859" cy="2132" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,346.4 1133,350 1126.5,353.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 350 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 350 H859"/>
+<circle cx="859" cy="350" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,634.4 1133,638 1126.5,641.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 638 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 638 H859"/>
+<circle cx="859" cy="638" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,814.4 1133,818 1126.5,821.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 818 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 818 H859"/>
+<circle cx="859" cy="818" r="2.3" fill="#8C8B85"/>
+<polygon points="1126.5,1918.4 1133,1922 1126.5,1925.6" fill="#8C8B85"/>
+<path class="w" d="M1126.5 1922 H859" stroke="#8C8B85" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1922 H859"/>
+<circle cx="859" cy="1922" r="2.3" fill="#8C8B85"/>
+<text transform="translate(862 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#8C8B85"><tspan font-weight="700">E1</tspan> clock [1]</text>
+</g>
+<g class="n">
+<title>E3 readback [32]：cpu → ir_and_reg、stack_unit</title>
+<path class="w" d="M868 308 V368" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M868 368 V926" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M868 96 V926"/>
+<polygon points="252,364.4 258.5,368 252,371.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 368 H868" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M258.5 368 H868"/>
+<circle cx="868" cy="368" r="2.3" fill="#2F2F2D"/>
+<polygon points="1126.5,646.4 1133,650 1126.5,653.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 650 H868" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 650 H868"/>
+<circle cx="868" cy="650" r="2.3" fill="#2F2F2D"/>
+<polygon points="1126.5,922.4 1133,926 1126.5,929.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 926 H868" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 926 H868"/>
+<circle cx="868" cy="926" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(871 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E3</tspan> readback [32]</text>
+</g>
+<g class="n">
+<title>E6 address [32]：address_selector → cpu、stack_unit</title>
+<path class="w" d="M877 308 V416" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M877 416 V1682" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M877 96 V1682"/>
+<polygon points="258.5,412.4 252,416 258.5,419.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 416 H877" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M258.5 416 H877"/>
+<circle cx="877" cy="416" r="2.3" fill="#2F2F2D"/>
+<polygon points="1126.5,934.4 1133,938 1126.5,941.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 938 H877" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 938 H877"/>
+<circle cx="877" cy="938" r="2.3" fill="#2F2F2D"/>
+<polygon points="1133,1678.4 1126.5,1682 1133,1685.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 1682 H877" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1682 H877"/>
+<circle cx="877" cy="1682" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(880 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E6</tspan> address [32]</text>
+</g>
+<g class="n">
+<title>E7 write_data [32]：write_data_selector → cpu、stack_unit</title>
+<path class="w" d="M886 308 V428" stroke="#2F2F2D" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M886 428 V1874" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M886 96 V1874"/>
+<polygon points="258.5,424.4 252,428 258.5,431.6" fill="#2F2F2D"/>
+<path class="w" d="M258.5 428 H886" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M258.5 428 H886"/>
+<circle cx="886" cy="428" r="2.3" fill="#2F2F2D"/>
+<polygon points="1126.5,946.4 1133,950 1126.5,953.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 950 H886" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 950 H886"/>
+<circle cx="886" cy="950" r="2.3" fill="#2F2F2D"/>
+<polygon points="1133,1870.4 1126.5,1874 1133,1877.6" fill="#2F2F2D"/>
+<path class="w" d="M1126.5 1874 H886" stroke="#2F2F2D" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1874 H886"/>
+<circle cx="886" cy="1874" r="2.3" fill="#2F2F2D"/>
+<text transform="translate(889 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#2F2F2D"><tspan font-weight="700">E7</tspan> write_data [32]</text>
+</g>
+<g class="n">
+<title>K13 imm16 [16]：decode → runtime_check、pc_selector、address_selector、write_data_selector、new_hp_calculator</title>
+<path class="w" d="M895 308 V506" stroke="#B85C00" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M895 506 V2342" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M895 96 V2342"/>
+<polygon points="252,1564.4 258.5,1568 252,1571.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1568 H895" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1568 H895"/>
+<circle cx="895" cy="1568" r="2.3" fill="#B85C00"/>
+<polygon points="258.5,1672.4 252,1676 258.5,1679.6" fill="#B85C00"/>
+<path class="w" d="M258.5 1676 H895" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1676 H895"/>
+<circle cx="895" cy="1676" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,502.4 1133,506 1126.5,509.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 506 H895" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 506 H895"/>
+<circle cx="895" cy="506" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1654.4 1133,1658 1126.5,1661.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1658 H895" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1658 H895"/>
+<circle cx="895" cy="1658" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,1846.4 1133,1850 1126.5,1853.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 1850 H895" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1850 H895"/>
+<circle cx="895" cy="1850" r="2.3" fill="#B85C00"/>
+<polygon points="1126.5,2338.4 1133,2342 1126.5,2345.6" fill="#B85C00"/>
+<path class="w" d="M1126.5 2342 H895" stroke="#B85C00" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 2342 H895"/>
+<circle cx="895" cy="2342" r="2.3" fill="#B85C00"/>
+<text transform="translate(898 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#B85C00"><tspan font-weight="700">K13</tspan> imm16 [16]</text>
+</g>
+<g class="n">
+<title>C3 bus_select [2]：control_unit → address_selector、write_data_selector</title>
+<path class="w" d="M904 308 V1160" stroke="#1E8449" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M904 1160 V1754" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M904 96 V1754"/>
+<polygon points="252,1156.4 258.5,1160 252,1163.6" fill="#1E8449"/>
+<path class="w" d="M258.5 1160 H904" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M258.5 1160 H904"/>
+<circle cx="904" cy="1160" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,1498.4 1133,1502 1126.5,1505.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 1502 H904" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1502 H904"/>
+<circle cx="904" cy="1502" r="2.3" fill="#1E8449"/>
+<polygon points="1126.5,1750.4 1133,1754 1126.5,1757.6" fill="#1E8449"/>
+<path class="w" d="M1126.5 1754 H904" stroke="#1E8449" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1754 H904"/>
+<circle cx="904" cy="1754" r="2.3" fill="#1E8449"/>
+<text transform="translate(907 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#1E8449"><tspan font-weight="700">C3</tspan> bus_select [2]</text>
+</g>
+<g class="n">
+<title>V6 nos [32]：stack_unit → runtime_check、alu_input_selector、result_selector、address_selector、write_data_selector</title>
+<path class="w" d="M913 308 V1010" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M913 1010 V1928" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M913 96 V1928"/>
+<polygon points="258.5,1696.4 252,1700 258.5,1703.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1700 H913" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1700 H913"/>
+<circle cx="913" cy="1700" r="2.3" fill="#6B4FBB"/>
+<polygon points="258.5,1924.4 252,1928 258.5,1931.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1928 H913" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1928 H913"/>
+<circle cx="913" cy="1928" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,1006.4 1126.5,1010 1133,1013.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1010 H913" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1010 H913"/>
+<circle cx="913" cy="1010" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1150.4 1133,1154 1126.5,1157.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1154 H913" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1154 H913"/>
+<circle cx="913" cy="1154" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1606.4 1133,1610 1126.5,1613.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1610 H913" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1610 H913"/>
+<circle cx="913" cy="1610" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1786.4 1133,1790 1126.5,1793.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1790 H913" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1790 H913"/>
+<circle cx="913" cy="1790" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(916 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V6</tspan> nos [32]</text>
+</g>
+<g class="n">
+<title>V10 hl [32]：sysreg → runtime_check、result_selector</title>
+<path class="w" d="M922 308 V1226" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M922 1226 V2054" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M922 96 V2054"/>
+<polygon points="258.5,1744.4 252,1748 258.5,1751.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1748 H922" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1748 H922"/>
+<circle cx="922" cy="1748" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1222.4 1133,1226 1126.5,1229.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1226 H922" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1226 H922"/>
+<circle cx="922" cy="1226" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2050.4 1126.5,2054 1133,2057.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2054 H922" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2054 H922"/>
+<circle cx="922" cy="2054" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(925 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V10</tspan> hl [32]</text>
+</g>
+<g class="n">
+<title>V11 epc [32]：trap_unit → pc_selector、result_selector</title>
+<path class="w" d="M931 308 V554" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M931 554 V2288" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M931 96 V2288"/>
+<polygon points="252,2284.4 258.5,2288 252,2291.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2288 H931" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2288 H931"/>
+<circle cx="931" cy="2288" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,550.4 1133,554 1126.5,557.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 554 H931" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 554 H931"/>
+<circle cx="931" cy="554" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1258.4 1133,1262 1126.5,1265.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1262 H931" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1262 H931"/>
+<circle cx="931" cy="1262" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(934 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V11</tspan> epc [32]</text>
+</g>
+<g class="n">
+<title>V17 new_hp [32]：new_hp_calculator → runtime_check、sysreg_new_data_selector</title>
+<path class="w" d="M940 308 V1772" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M940 1772 V2366" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M940 96 V2366"/>
+<polygon points="258.5,1768.4 252,1772 258.5,1775.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1772 H940" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1772 H940"/>
+<circle cx="940" cy="1772" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2194.4 1133,2198 1126.5,2201.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2198 H940" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2198 H940"/>
+<circle cx="940" cy="2198" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2362.4 1126.5,2366 1133,2369.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2366 H940" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2366 H940"/>
+<circle cx="940" cy="2366" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(943 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V17</tspan> new_hp [32]</text>
+</g>
+<g class="n">
+<title>V4 r1 [32]：ir_and_reg → runtime_check、result_selector、sysreg_new_data_selector</title>
+<path class="w" d="M949 308 V746" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M949 746 V2186" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M949 96 V2186"/>
+<polygon points="258.5,1720.4 252,1724 258.5,1727.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1724 H949" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1724 H949"/>
+<circle cx="949" cy="1724" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,742.4 1126.5,746 1133,749.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 746 H949" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 746 H949"/>
+<circle cx="949" cy="746" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1174.4 1133,1178 1126.5,1181.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1178 H949" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1178 H949"/>
+<circle cx="949" cy="1178" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2182.4 1133,2186 1126.5,2189.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2186 H949" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2186 H949"/>
+<circle cx="949" cy="2186" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(952 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V4</tspan> r1 [32]</text>
+</g>
+<g class="n">
+<title>V6 tos [32]：stack_unit → runtime_check、alu_input_selector、trap_unit、pc_selector、result_selector、new_sp_selector、address_selector、write_data_selector、sysreg、sysreg_new_data_selector、new_hp_calculator</title>
+<path class="w" d="M958 308 V518" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M958 518 V2318" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M958 96 V2318"/>
+<polygon points="258.5,1684.4 252,1688 258.5,1691.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1688 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1688 H958"/>
+<circle cx="958" cy="1688" r="2.3" fill="#6B4FBB"/>
+<polygon points="258.5,1912.4 252,1916 258.5,1919.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1916 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1916 H958"/>
+<circle cx="958" cy="1916" r="2.3" fill="#6B4FBB"/>
+<polygon points="258.5,2224.4 252,2228 258.5,2231.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2228 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2228 H958"/>
+<circle cx="958" cy="2228" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,514.4 1133,518 1126.5,521.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 518 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 518 H958"/>
+<circle cx="958" cy="518" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,994.4 1126.5,998 1133,1001.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 998 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 998 H958"/>
+<circle cx="958" cy="998" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1138.4 1133,1142 1126.5,1145.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1142 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1142 H958"/>
+<circle cx="958" cy="1142" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1390.4 1133,1394 1126.5,1397.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1394 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1394 H958"/>
+<circle cx="958" cy="1394" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1594.4 1133,1598 1126.5,1601.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1598 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1598 H958"/>
+<circle cx="958" cy="1598" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1774.4 1133,1778 1126.5,1781.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1778 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1778 H958"/>
+<circle cx="958" cy="1778" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2002.4 1133,2006 1126.5,2009.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2006 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2006 H958"/>
+<circle cx="958" cy="2006" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2146.4 1133,2150 1126.5,2153.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2150 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2150 H958"/>
+<circle cx="958" cy="2150" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2314.4 1133,2318 1126.5,2321.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2318 H958" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2318 H958"/>
+<circle cx="958" cy="2318" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(961 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V6</tspan> tos [32]</text>
+</g>
+<g class="n">
+<title>V1 pc [32]：pc.out → trap_unit、pc_selector、address_selector、write_data_selector</title>
+<path class="w" d="M967 308 V410" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M967 410 V2216" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M967 96 V2216"/>
+<polygon points="258.5,2212.4 252,2216 258.5,2219.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 2216 H967" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 2216 H967"/>
+<circle cx="967" cy="2216" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,406.4 1126.5,410 1133,413.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 410 H967" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 410 H967"/>
+<circle cx="967" cy="410" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,490.4 1133,494 1126.5,497.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 494 H967" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 494 H967"/>
+<circle cx="967" cy="494" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1522.4 1133,1526 1126.5,1529.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1526 H967" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1526 H967"/>
+<circle cx="967" cy="1526" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1822.4 1133,1826 1126.5,1829.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1826 H967" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1826 H967"/>
+<circle cx="967" cy="1826" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(970 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V1</tspan> pc [32]</text>
+</g>
+<g class="n">
+<title>V10 env [32]：sysreg → runtime_check、result_selector、address_selector、write_data_selector</title>
+<path class="w" d="M976 308 V1238" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M976 1238 V2066" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M976 96 V2066"/>
+<polygon points="258.5,1756.4 252,1760 258.5,1763.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1760 H976" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1760 H976"/>
+<circle cx="976" cy="1760" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1234.4 1133,1238 1126.5,1241.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1238 H976" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1238 H976"/>
+<circle cx="976" cy="1238" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1582.4 1133,1586 1126.5,1589.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1586 H976" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1586 H976"/>
+<circle cx="976" cy="1586" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1810.4 1133,1814 1126.5,1817.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1814 H976" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1814 H976"/>
+<circle cx="976" cy="1814" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2062.4 1126.5,2066 1133,2069.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2066 H976" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2066 H976"/>
+<circle cx="976" cy="2066" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(979 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V10</tspan> env [32]</text>
+</g>
+<g class="n">
+<title>V4 r0 [32]：ir_and_reg → runtime_check、pc_selector、result_selector、address_selector、sysreg_new_data_selector</title>
+<path class="w" d="M985 308 V530" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M985 530 V2174" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M985 96 V2174"/>
+<polygon points="258.5,1708.4 252,1712 258.5,1715.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1712 H985" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1712 H985"/>
+<circle cx="985" cy="1712" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,526.4 1133,530 1126.5,533.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 530 H985" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 530 H985"/>
+<circle cx="985" cy="530" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,730.4 1126.5,734 1133,737.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 734 H985" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 734 H985"/>
+<circle cx="985" cy="734" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1162.4 1133,1166 1126.5,1169.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1166 H985" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1166 H985"/>
+<circle cx="985" cy="1166" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1618.4 1133,1622 1126.5,1625.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1622 H985" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1622 H985"/>
+<circle cx="985" cy="1622" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2170.4 1133,2174 1126.5,2177.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2174 H985" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2174 H985"/>
+<circle cx="985" cy="2174" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(988 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V4</tspan> r0 [32]</text>
+</g>
+<g class="n">
+<title>V10 fp [32]：sysreg → runtime_check、result_selector、new_sp_selector、address_selector、write_data_selector</title>
+<path class="w" d="M994 308 V1202" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M994 1202 V2030" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M994 96 V2030"/>
+<polygon points="258.5,1732.4 252,1736 258.5,1739.6" fill="#6B4FBB"/>
+<path class="w" d="M258.5 1736 H994" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M258.5 1736 H994"/>
+<circle cx="994" cy="1736" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1198.4 1133,1202 1126.5,1205.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1202 H994" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1202 H994"/>
+<circle cx="994" cy="1202" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1378.4 1133,1382 1126.5,1385.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1382 H994" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1382 H994"/>
+<circle cx="994" cy="1382" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1546.4 1133,1550 1126.5,1553.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1550 H994" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1550 H994"/>
+<circle cx="994" cy="1550" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1798.4 1133,1802 1126.5,1805.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1802 H994" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1802 H994"/>
+<circle cx="994" cy="1802" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2026.4 1126.5,2030 1133,2033.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2030 H994" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2030 H994"/>
+<circle cx="994" cy="2030" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(997 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V10</tspan> fp [32]</text>
+</g>
+<g class="n">
+<title>V2 new_pc [32]：pc_selector → pc.write_data</title>
+<path class="w" d="M1003 308 V386" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1003 386 V590" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1003 96 V590"/>
+<polygon points="1126.5,382.4 1133,386 1126.5,389.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 386 H1003" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 386 H1003"/>
+<circle cx="1003" cy="386" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,586.4 1126.5,590 1133,593.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 590 H1003" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 590 H1003"/>
+<circle cx="1003" cy="590" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1006 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V2</tspan> new_pc [32]</text>
+</g>
+<g class="n">
+<title>V4 r2 [32]：ir_and_reg → pc_selector</title>
+<path class="w" d="M1012 308 V542" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1012 542 V758" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1012 96 V758"/>
+<polygon points="1126.5,538.4 1133,542 1126.5,545.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 542 H1012" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 542 H1012"/>
+<circle cx="1012" cy="542" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,754.4 1126.5,758 1133,761.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 758 H1012" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 758 H1012"/>
+<circle cx="1012" cy="758" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1015 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V4</tspan> r2 [32]</text>
+</g>
+<g class="n">
+<title>V4 r3 [32]：ir_and_reg → new_sp_selector</title>
+<path class="w" d="M1021 308 V770" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1021 770 V1406" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1021 96 V1406"/>
+<polygon points="1133,766.4 1126.5,770 1133,773.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 770 H1021" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 770 H1021"/>
+<circle cx="1021" cy="770" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1402.4 1133,1406 1126.5,1409.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1406 H1021" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1406 H1021"/>
+<circle cx="1021" cy="1406" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1024 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V4</tspan> r3 [32]</text>
+</g>
+<g class="n">
+<title>V5 sp [32]：stack_unit → result_selector、new_sp_selector、address_selector、sysreg_new_data_selector</title>
+<path class="w" d="M1030 308 V986" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1030 986 V2162" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1030 96 V2162"/>
+<polygon points="1133,982.4 1126.5,986 1133,989.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 986 H1030" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 986 H1030"/>
+<circle cx="1030" cy="986" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1186.4 1133,1190 1126.5,1193.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1190 H1030" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1190 H1030"/>
+<circle cx="1030" cy="1190" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1366.4 1133,1370 1126.5,1373.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1370 H1030" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1370 H1030"/>
+<circle cx="1030" cy="1370" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1534.4 1133,1538 1126.5,1541.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1538 H1030" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1538 H1030"/>
+<circle cx="1030" cy="1538" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2158.4 1133,2162 1126.5,2165.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2162 H1030" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2162 H1030"/>
+<circle cx="1030" cy="2162" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1033 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V5</tspan> sp [32]</text>
+</g>
+<g class="n">
+<title>V8 stack_cache_slot [1]：stack_unit → address_selector、write_data_selector</title>
+<path class="w" d="M1039 308 V1046" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1039 1046 V1766" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M1039 96 V1766"/>
+<polygon points="1133,1042.4 1126.5,1046 1133,1049.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1046 H1039" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1046 H1039"/>
+<circle cx="1039" cy="1046" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1510.4 1133,1514 1126.5,1517.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1514 H1039" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1514 H1039"/>
+<circle cx="1039" cy="1514" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1762.4 1133,1766 1126.5,1769.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1766 H1039" stroke="#6B4FBB" stroke-width="1.0"/>
+<path class="hit" d="M1126.5 1766 H1039"/>
+<circle cx="1039" cy="1766" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1042 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V8</tspan> stack_cache_slot [1]</text>
+</g>
+<g class="n">
+<title>V9 forwarded_readback [32]：stack_unit → ir_and_reg</title>
+<path class="w" d="M1048 308 V674" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1048 674 V1058" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1048 96 V1058"/>
+<polygon points="1126.5,670.4 1133,674 1126.5,677.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 674 H1048" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 674 H1048"/>
+<circle cx="1048" cy="674" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,1054.4 1126.5,1058 1133,1061.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1058 H1048" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1058 H1048"/>
+<circle cx="1048" cy="1058" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1051 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V9</tspan> forwarded_readback [32]</text>
+</g>
+<g class="n">
+<title>V10 hp [32]：sysreg → result_selector、address_selector、new_hp_calculator</title>
+<path class="w" d="M1057 308 V1214" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1057 1214 V2306" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1057 96 V2306"/>
+<polygon points="1126.5,1210.4 1133,1214 1126.5,1217.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1214 H1057" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1214 H1057"/>
+<circle cx="1057" cy="1214" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1558.4 1133,1562 1126.5,1565.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1562 H1057" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1562 H1057"/>
+<circle cx="1057" cy="1562" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2038.4 1126.5,2042 1133,2045.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2042 H1057" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2042 H1057"/>
+<circle cx="1057" cy="2042" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,2302.4 1133,2306 1126.5,2309.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2306 H1057" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2306 H1057"/>
+<circle cx="1057" cy="2306" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1060 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V10</tspan> hp [32]</text>
+</g>
+<g class="n">
+<title>V10 gb [32]：sysreg → result_selector、address_selector</title>
+<path class="w" d="M1066 308 V1250" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1066 1250 V2078" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1066 96 V2078"/>
+<polygon points="1126.5,1246.4 1133,1250 1126.5,1253.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1250 H1066" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1250 H1066"/>
+<circle cx="1066" cy="1250" r="2.3" fill="#6B4FBB"/>
+<polygon points="1126.5,1570.4 1133,1574 1126.5,1577.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1574 H1066" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1574 H1066"/>
+<circle cx="1066" cy="1574" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2074.4 1126.5,2078 1133,2081.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2078 H1066" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2078 H1066"/>
+<circle cx="1066" cy="2078" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1069 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V10</tspan> gb [32]</text>
+</g>
+<g class="n">
+<title>V15 new_tos [32]：result_selector → stack_unit</title>
+<path class="w" d="M1075 308 V866" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1075 866 V1310" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1075 96 V1310"/>
+<polygon points="1126.5,862.4 1133,866 1126.5,869.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 866 H1075" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 866 H1075"/>
+<circle cx="1075" cy="866" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,1306.4 1126.5,1310 1133,1313.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1310 H1075" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1310 H1075"/>
+<circle cx="1075" cy="1310" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1078 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V15</tspan> new_tos [32]</text>
+</g>
+<g class="n">
+<title>V16 new_sp [32]：new_sp_selector → stack_unit</title>
+<path class="w" d="M1084 308 V878" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1084 878 V1442" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1084 96 V1442"/>
+<polygon points="1126.5,874.4 1133,878 1126.5,881.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 878 H1084" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 878 H1084"/>
+<circle cx="1084" cy="878" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,1438.4 1126.5,1442 1133,1445.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1442 H1084" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1442 H1084"/>
+<circle cx="1084" cy="1442" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1087 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V16</tspan> new_sp [32]</text>
+</g>
+<g class="n">
+<title>V18 fp_write_data [32]：sysreg_new_data_selector → sysreg</title>
+<path class="w" d="M1093 308 V1970" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1093 1970 V2222" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1093 96 V2222"/>
+<polygon points="1126.5,1966.4 1133,1970 1126.5,1973.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1970 H1093" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1970 H1093"/>
+<circle cx="1093" cy="1970" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2218.4 1126.5,2222 1133,2225.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2222 H1093" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2222 H1093"/>
+<circle cx="1093" cy="2222" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1096 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V18</tspan> fp_write_data [32]</text>
+</g>
+<g class="n">
+<title>V18 env_write_data [32]：sysreg_new_data_selector → sysreg</title>
+<path class="w" d="M1102 308 V1982" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1102 1982 V2234" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1102 96 V2234"/>
+<polygon points="1126.5,1978.4 1133,1982 1126.5,1985.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1982 H1102" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1982 H1102"/>
+<circle cx="1102" cy="1982" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2230.4 1126.5,2234 1133,2237.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2234 H1102" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2234 H1102"/>
+<circle cx="1102" cy="2234" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1105 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V18</tspan> env_write_data [32]</text>
+</g>
+<g class="n">
+<title>V18 hp_write_data [32]：sysreg_new_data_selector → sysreg</title>
+<path class="w" d="M1111 308 V1994" stroke="#6B4FBB" stroke-width="0.8" stroke-dasharray="1.5 3.5" stroke-opacity="0.75"/>
+<path class="w" d="M1111 1994 V2246" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1111 96 V2246"/>
+<polygon points="1126.5,1990.4 1133,1994 1126.5,1997.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 1994 H1111" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 1994 H1111"/>
+<circle cx="1111" cy="1994" r="2.3" fill="#6B4FBB"/>
+<polygon points="1133,2242.4 1126.5,2246 1133,2249.6" fill="#6B4FBB"/>
+<path class="w" d="M1126.5 2246 H1111" stroke="#6B4FBB" stroke-width="1.7"/>
+<path class="hit" d="M1126.5 2246 H1111"/>
+<circle cx="1111" cy="2246" r="2.3" fill="#6B4FBB"/>
+<text transform="translate(1114 303) rotate(-90)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.6" fill="#6B4FBB"><tspan font-weight="700">V18</tspan> hp_write_data [32]</text>
+</g>
+<polygon points="252,748.4 258.5,752 252,755.6" fill="#8C8B85"/>
+<path d="M258.5 752 H267.5 m3 -3.5 l7 7 m0 -7 l-7 7" stroke="#8C8B85" stroke-width="1.2"/>
+<polygon points="252,808.4 258.5,812 252,815.6" fill="#8C8B85"/>
+<path d="M258.5 812 H267.5 m3 -3.5 l7 7 m0 -7 l-7 7" stroke="#8C8B85" stroke-width="1.2"/>
+<polygon points="252,820.4 258.5,824 252,827.6" fill="#8C8B85"/>
+<path d="M258.5 824 H267.5 m3 -3.5 l7 7 m0 -7 l-7 7" stroke="#8C8B85" stroke-width="1.2"/>
+<polygon points="252,856.4 258.5,860 252,863.6" fill="#8C8B85"/>
+<path d="M258.5 860 H267.5 m3 -3.5 l7 7 m0 -7 l-7 7" stroke="#8C8B85" stroke-width="1.2"/>
+</g>
+</svg>
