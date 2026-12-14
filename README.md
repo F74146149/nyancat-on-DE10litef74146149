@@ -116,6 +116,9 @@ docs/           規格與文件
 | [docs/spec.md](docs/spec.md) | 功能清單、模組規格、軟體、時脈與記憶體、分工、驗證計畫、bonus、時程、風險 |
 | [docs/interfaces.md](docs/interfaces.md) | 介面關係圖、每一條線的名稱、寬度和方向 |
 | [docs/slm32-v0.2.4.toml](docs/slm32-v0.2.4.toml) | SLM32 指令集的正式定義 |
+| [docs/cpu/cpu-fsm.md](docs/cpu/cpu-fsm.md) | CPU 控制 FSM 的設計：state、轉移條件、匯流排怎麼用、拍數的公式 |
+| [docs/cpu/cpu-internals.md](docs/cpu/cpu-internals.md) | CPU 內部的模組和資料路徑：兩格 TOS cache、系統暫存器、選擇器、`decode` 和 control unit、每條指令讀寫哪些位址和幾拍 |
+| [docs/cpu/cpu-interfaces.md](docs/cpu/cpu-interfaces.md) | CPU 內部的接線圖和接線表：CPU 裡面模組之間每一條線的寬度、從哪到哪 |
 | [docs/assembler.md](docs/assembler.md) | assembler 的設計（提案）：組合語言的寫法、指示詞、怎麼產生 `.hex` |
 | [docs/emulator.md](docs/emulator.md) | SLM32 模擬器的設計和實作進度（已實作的部分已接受，其他是提案）：模擬到多細、和 CPU 怎麼比對、畫面和按鈕怎麼進出 |
 | [docs/project-structure.md](docs/project-structure.md) | 目錄、工具流程、指令 |

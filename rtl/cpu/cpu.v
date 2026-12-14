@@ -4,6 +4,7 @@ module cpu (
     input  wire [31:0] readback,
     input  wire        wait_request,
     input  wire        vblank,
+
     output wire [31:0] address,
     output wire [31:0] write_data,
     output wire        read_enable,
@@ -11,5 +12,9 @@ module cpu (
     output wire        irq_accepted,
     output wire        halted
 );
+
+
+
+
 
 endmodule
