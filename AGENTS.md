@@ -4,7 +4,7 @@
 
 這個 repo 是課程期末專題：在 DE10-Lite 上用 Verilog 做一顆 SLM32 堆疊機 CPU，上面跑多工 OS 和彩虹貓等程式。原題目是彩虹貓 VGA 動畫系統，12/8 提案後改版。
 
-助教允許整個專題使用 AI agent，程式碼、文件、簡報都可以。但 Q&A 會假設每位組員對自己的子模組非常了解，從架構設計到 RTL 實作的取捨都可能被問，講不出合理的理由分數會非常低。所以本組自己訂得比課程嚴格：**Verilog 和 testbench 由負責的組員自己寫。assembler、SLM32 模擬器、Lisp compiler 和 OS 本體的核心邏輯也由負責人自己寫。AI 用在文件、簡報、行政工作、這些軟體的測試和機械性改動、轉檔工具，和 OS 以外的程式。**
+助教允許整個專題使用 AI agent，程式碼、文件、簡報都可以。但 Q&A 會假設每位組員對自己的子模組非常了解，從架構設計到 RTL 實作的取捨都可能被問，講不出合理的理由分數會非常低。所以本組自己訂得比課程嚴格：**Verilog 由負責的組員自己寫。testbench 用 tbgen 產生，AI 可以填它的規格檔；tbgen 做不到的特殊 testbench 由負責人自己寫。assembler、SLM32 模擬器、Lisp compiler 和 OS 本體的核心邏輯也由負責人自己寫。AI 用在文件、簡報、行政工作、這些軟體的測試和機械性改動、轉檔工具，和 OS 以外的程式。**
 
 完整規則在 [docs/ai-policy.md](docs/ai-policy.md)。本檔和它不一致時，以 `docs/ai-policy.md` 為準，並提醒使用者更新本檔。
 
@@ -12,8 +12,9 @@
 
 - 不要建立、修改或刪除 `.v`、`.sv` 檔案。這包括平台模組、範本、圖層、FSM。唯一的例外見下一點。
 - 例外（2026-12-12）：可以把 `docs/spec.md`、`docs/interfaces.md` 已經定好的介面照抄成 Verilog 的模組宣告，在 `rtl/` 建立只有宣告的新檔案：模組名稱、埠的方向和寬度，加上 `endmodule`，裡面不寫任何東西（沒有內部訊號、`assign`、`always`、實例化）。埠的名字只用文件裡已經寫出的名字或負責人給的名字；標 `[?]`、「還沒定」的埠不寫。負責人開始寫內容之後，那個檔案不要再碰。宣告自己一個 commit，commit message 寫明是 AI 照文件寫的。見 `docs/ai-policy.md` 使用規則 10。
-- 不要建立、修改或刪除 testbench，包括 `.ppm` 輸出框架。testbench 讀的測資檔不算（2026-12-13），見下表。
-- 除了上面例外裡的模組宣告，不要在對話裡寫出本專題的 Verilog 或 testbench 讓使用者貼上，完整的或片段的都不行。「先給一版讓使用者小改」也不行，因為改過還是 AI 產生的。
+- 例外（2026-12-15）：testbench 用 tbgen 產生。可以填 `sim/tb.toml`、執行 `python3 sim/tbgen.py sim/tb.toml`、寫入它產生的 `sim/tb/tb_*.v`。欄位照 DUT 的埠宣告和 `docs/interfaces.md` 抄；時序模式（`comb`、`seq`、`seq_pre`）照 cpu-internals.md 這類文件寫的模組行為選；不檢查的輸出和 info 欄位照測資檔。文件沒寫清楚的地方不要補，問負責人。產生的 `tb_*.v` 不要手改，要改就改 `sim/tb.toml` 再重新產生。寫完要說明每一段選了哪個時序模式、哪些輸出不檢查、為什麼，讓負責人能自己講。`sim/tbgen.py` 產生的 Verilog 長什麼樣子由 Brian 決定，改 `sim/tbgen.py` 先問。見 `docs/ai-policy.md` 使用規則 12。
+- 除了 tbgen，不要建立、修改或刪除 testbench。tbgen 做不到的特殊 testbench（例如 `.ppm` 輸出框架）由負責人自己手寫。testbench 讀的測資檔不算（2026-12-13），見下表。
+- 除了上面例外裡的模組宣告和 tbgen 的產出，不要在對話裡寫出本專題的 Verilog 或 testbench 讓使用者貼上，完整的或片段的都不行。「先給一版讓使用者小改」也不行，因為改過還是 AI 產生的。
 - Spade 比照辦理：不要寫專題模組的 Spade 程式或 cocotb 測試（`playground/spade/`），也不要在對話裡寫出來。使用者會把 Spade 翻成 Verilog，AI 寫的 Spade 等於 AI 寫的 Verilog。可以設定草稿區的工具（dev shell、`swim.toml`、`just spade`），也可以解釋 Spade 語法和錯誤訊息。
 - 使用者要求你寫這些時，先指出這條規則和 `docs/ai-policy.md`，不要動手。這是全組的約定，不是單一使用者可以臨時取消的。
 
@@ -29,6 +30,7 @@
 | assembler、模擬器、Lisp compiler、OS 的測試 | 可以寫測試程式和測試資料。寫完要說明每個測試在測什麼，讓負責人能自己講 |
 | 測試用的組合語言程式 | 可以寫，例如 CPU 的指令測試程式。載入它、檢查結果的 testbench 是 Verilog，不能寫 |
 | testbench 讀的測資檔 | 可以寫，例如 `sim/golden/alu.csv`：一行一筆輸入和預期輸出。預期輸出要從模擬器或規格檔來，並照規格檔手算核對，不能拿被測的 Verilog 跑出來的結果。寫成 `check(...)` 這類 testbench 程式碼的不算資料，不能寫。分開 commit，見 `docs/ai-policy.md` 使用規則 11 |
+| 用 tbgen 產生 testbench | 可以填 `sim/tb.toml`、執行 tbgen、寫入產生的 `sim/tb/tb_*.v`。照上面「第一條規則」的例外，分開 commit，commit message 寫明是 tbgen 產生的，見 `docs/ai-policy.md` 使用規則 12 |
 | assembler、模擬器、Lisp compiler、OS 本體的機械性改動 | 可以直接改。只有兩種：不改程式行為的結構調整（拆檔、搬程式、改名、`mod`／`use`、格式化），和把 spec、指令集檔裡已經定好的表照抄成程式（例如錯誤表變成錯誤的 enum 和錯誤訊息、常數）。表沒寫清楚的地方不要補，問負責人。哪裡、什麼情況用到這些 enum 和常數是核心邏輯，不要碰。改之前先看工作區有沒有使用者還沒 commit 的改動，有的話先問 |
 | SLM32 IDE（`tools/ide/`） | 可以直接寫。它只呼叫 assembler 和模擬器的函式庫（`asm::assemble`、`emu::run::step`），不自己組譯或執行指令。為了它改 assembler、模擬器時，仍只做上一列的機械性改動；位址對應到行號的對照表是 assembler 的核心邏輯，不要寫 |
 | OS 以外、在 SLM32 上跑的程式 | 彩虹貓、Bad Apple 播放程式、TinyLM，組合語言和 Lisp 都算。OS 的 I/O 程式不在這一列，它算 OS 本體。政策不限制，使用者要求時可以寫。寫完要解釋到負責人能自己講 |
@@ -49,7 +51,7 @@
 ## git
 
 - 只在使用者要求時才 commit。
-- 你可以 commit 自己寫的東西：文件類檔案、測試、轉檔工具，和四個軟體裡的機械性改動。使用者要求時，也可以幫使用者 commit 自己做的改動，包括使用者自己寫的 Verilog、testbench 和核心邏輯。commit message 照實寫成使用者的改動，不要標成 AI 做的。助教用 commit 紀錄看每個人的開發過程，所以使用者的改動和 AI 寫的東西要分開 commit。
+- 你可以 commit 自己寫的東西：文件類檔案、測試、轉檔工具、`sim/tb.toml` 和 tbgen 產生的 testbench，和四個軟體裡的機械性改動。使用者要求時，也可以幫使用者 commit 自己做的改動，包括使用者自己寫的 Verilog、testbench 和核心邏輯。commit message 照實寫成使用者的改動，不要標成 AI 做的。助教用 commit 紀錄看每個人的開發過程，所以使用者的改動和 AI 寫的東西要分開 commit。
 - 機械性改動自己一個 commit，不要和使用者的改動混在一起，commit message 寫明是 AI 做的機械性改動。
 - 開發過程要持續小量 commit，不要建議使用者把大量變更合成一次提交。
 
@@ -73,4 +75,4 @@
 
 ---
 
-本檔由 Claude 依 `docs/ai-policy.md` 產生（2026-12-05 初稿，同日依助教答覆改寫；2026-12-08 依 spec v9 更新「專案背景」；2026-12-09 依 `docs/ai-policy.md` 更新軟體和測試的規則，同日再更新機械性改動和記錄的規則，再依 `docs/ai-policy.md` 放寬 git 規則：可以幫使用者 commit 自己做的改動；同日依 Brian 的指示以 `docs/ai-policy.md` 為準，拿掉「Verilog、testbench 和核心邏輯由寫的人自己 commit」的限制；2026-12-12 依 `docs/ai-policy.md` 加上 SLM32 IDE 那一列，同日再依使用規則 10 加上照文件寫模組宣告的例外；2026-12-13 依使用規則 11 加上 testbench 讀的測資檔）。
+本檔由 Claude 依 `docs/ai-policy.md` 產生（2026-12-05 初稿，同日依助教答覆改寫；2026-12-08 依 spec v9 更新「專案背景」；2026-12-09 依 `docs/ai-policy.md` 更新軟體和測試的規則，同日再更新機械性改動和記錄的規則，再依 `docs/ai-policy.md` 放寬 git 規則：可以幫使用者 commit 自己做的改動；同日依 Brian 的指示以 `docs/ai-policy.md` 為準，拿掉「Verilog、testbench 和核心邏輯由寫的人自己 commit」的限制；2026-12-12 依 `docs/ai-policy.md` 加上 SLM32 IDE 那一列，同日再依使用規則 10 加上照文件寫模組宣告的例外；2026-12-13 依使用規則 11 加上 testbench 讀的測資檔；2026-12-15 依使用規則 12 改成用 tbgen 產生 testbench）。
