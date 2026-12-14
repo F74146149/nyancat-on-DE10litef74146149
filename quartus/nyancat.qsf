@@ -28,6 +28,31 @@ set_global_assignment -name SDC_FILE nyancat.sdc
 #   set_global_assignment -name QIP_FILE ../ip/<ip_name>/<ip_name>.qip
 # Do not list anything from sim/ here: sim/models/ only stands in for ip/ in Icarus.
 
+# ---- top ----
+set_global_assignment -name VERILOG_FILE ../rtl/top/nyancat_top.v
+
+# ---- cpu ----
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/address_selector.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/alu.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/alu_input_selector.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/control_unit.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/cpu.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/decode.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/fsm.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/ir_and_reg.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/main_ram.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/new_hp_calculator.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/new_sp_selector.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/pc.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/pc_selector.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/result_selector.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/runtime_check.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/stack_unit.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/sysreg.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/sysreg_new_data_selector.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/trap_unit.v
+set_global_assignment -name VERILOG_FILE ../rtl/cpu/write_data_selector.v
+
 # ==== Pins (DE10-Lite) ====
 # From the Terasic System Builder pin table. Port names follow docs/spec.md.
 
