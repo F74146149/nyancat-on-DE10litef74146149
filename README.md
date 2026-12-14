@@ -119,6 +119,7 @@ docs/           規格與文件
 | [docs/cpu/cpu-fsm.md](docs/cpu/cpu-fsm.md) | CPU 控制 FSM 的設計：state、轉移條件、匯流排怎麼用、拍數的公式 |
 | [docs/cpu/cpu-internals.md](docs/cpu/cpu-internals.md) | CPU 內部的模組和資料路徑：兩格 TOS cache、系統暫存器、選擇器、`decode` 和 control unit、每條指令讀寫哪些位址和幾拍 |
 | [docs/cpu/cpu-interfaces.md](docs/cpu/cpu-interfaces.md) | CPU 內部的接線圖和接線表：CPU 裡面模組之間每一條線的寬度、從哪到哪 |
+| [docs/cpu/cpu-codes.md](docs/cpu/cpu-codes.md) | CPU 內部選擇碼的號碼表：stack 動作、位址、寫入資料、結果、下一個 `PC`、暫存器動作、檢查等每個號碼代表什麼 |
 | [docs/assembler.md](docs/assembler.md) | assembler 的設計（提案）：組合語言的寫法、指示詞、怎麼產生 `.hex` |
 | [docs/emulator.md](docs/emulator.md) | SLM32 模擬器的設計和實作進度（已實作的部分已接受，其他是提案）：模擬到多細、和 CPU 怎麼比對、畫面和按鈕怎麼進出 |
 | [docs/project-structure.md](docs/project-structure.md) | 目錄、工具流程、指令 |
