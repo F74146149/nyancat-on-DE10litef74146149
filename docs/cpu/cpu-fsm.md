@@ -2,11 +2,11 @@
 
 Dec 13, 2026 · [Brian Duan](https://github.com/iceice666)
 
-> **狀態（2026-12-13）**：組員 1 在 12/13 逐項選定的設計，並已寫成 [`rtl/cpu/fsm.v`](../rtl/cpu/fsm.v)。本檔照 `fsm.v` 更新過，兩者不一致時以 `fsm.v` 為準，並更新本檔。FSM 是 CPU 內部的事，不改任何介面，所以不用全組同意。本檔只有設計，沒有 Verilog。還沒定的細節整理在最後一節。
+> **狀態（2026-12-13）**：組員 1 在 12/13 逐項選定的設計，並已寫成 [`rtl/cpu/fsm.v`](../../rtl/cpu/fsm.v)。本檔照 `fsm.v` 更新過，兩者不一致時以 `fsm.v` 為準，並更新本檔。FSM 是 CPU 內部的事，不改任何介面，所以不用全組同意。本檔只有設計，沒有 Verilog。還沒定的細節整理在最後一節。
 
 > **2026-12-14 更新**：FSM 以外的部分（TOS cache、系統暫存器、選擇器、`decode` 和 control unit、每條指令讀寫哪些位址）定在 [cpu-internals.md](cpu-internals.md)。`fsm.v` 只改了埠名：`RUN` 的 `type_error`、`heap_full` 合成 `run_fault`，`EXECUTE` 的 `runtime_fault` 改成 `exec_fault`，行為不變。受影響的是本檔的三個地方：讀寫次數不再由解碼器直接給，改由 control unit 加上 TOS cache 要補和寫回的次數；`RUN` 檢查的是「不用看 stack 就知道的錯誤」；原本的讀寫次數表和拍數表假設 TOS 永遠有值，已經改成指向 cpu-internals.md。
 
-這份文件回答三件事：一條指令會經過哪些 state、什麼時候讀寫匯流排、出錯時從哪裡進 `TRAP`。指令的行為以 [slm32-v0.2.4.toml](slm32-v0.2.4.toml) 為準，匯流排的節奏以 [interfaces.md](interfaces.md) 的 B1–B5 為準；本檔和它們不一致時以它們為準。
+這份文件回答三件事：一條指令會經過哪些 state、什麼時候讀寫匯流排、出錯時從哪裡進 `TRAP`。指令的行為以 [slm32-v0.2.4.toml](../slm32-v0.2.4.toml) 為準，匯流排的節奏以 [interfaces.md](../interfaces.md) 的 B1–B5 為準；本檔和它們不一致時以它們為準。
 
 ## 狀態轉移圖
 
@@ -146,8 +146,8 @@ FSM 自己有五個計數器和旗標，都是 FSM 的輸出，datapath 也看�
 
 ## 匯流排怎麼用
 
-- **I/O 沒有自己的 state。** I/O 暫存器、frame buffer、SDRAM 都是記憶體位址（[spec.md](spec.md) 的「模組規格與介面」），讀寫它們和讀寫主記憶體走同一條路。CPU 不用知道讀寫的對象是誰，那是 `bus_decoder` 的事。
-- **讀要等，寫不用等。** 讀取在下一拍看「等一下」（`wait_request`）。寫入在請求那一拍結束時就完成了（[interfaces.md](interfaces.md) 的「B　CPU 匯流排」）。所以讀取是 `MEM_REQ_R`、`MEM_WAIT_R` 兩個 state，寫入只有 `MEM_REQ_W`。
+- **I/O 沒有自己的 state。** I/O 暫存器、frame buffer、SDRAM 都是記憶體位址（[spec.md](../spec.md) 的「模組規格與介面」），讀寫它們和讀寫主記憶體走同一條路。CPU 不用知道讀寫的對象是誰，那是 `bus_decoder` 的事。
+- **讀要等，寫不用等。** 讀取在下一拍看「等一下」（`wait_request`）。寫入在請求那一拍結束時就完成了（[interfaces.md](../interfaces.md) 的「B　CPU 匯流排」）。所以讀取是 `MEM_REQ_R`、`MEM_WAIT_R` 兩個 state，寫入只有 `MEM_REQ_W`。
 - **請求線看 `state` 和次數。** 讀取請求在 `FETCH`，以及 `MEM_REQ_R` 而且 `read_need_ram > 0` 時拉高；寫入請求只在 `MEM_REQ_W` 而且 `write_need_ram > 0` 時拉高。次數是 0 的那一拍不能送，否則會多讀或多寫一次。
 - **`mem_ready` 不是匯流排上的訊號，由 FSM 產生。** 定案的匯流排只有「等一下」，`mem_ready` 要從「前一拍送過讀取請求，而且這一拍 `wait_request` 是 0」推出來。`fsm.v` 用「現在在 `FETCH_WAIT` 或 `MEM_WAIT_R`」代表「前面送過讀取請求、還沒拿到資料」：只有送過讀取請求才會進這兩個 state，而且會一直留到 `mem_ready`。核心階段 `wait_request` 接 0，所以每次讀取只等一拍。
 
@@ -218,7 +218,7 @@ FSM 用 `trap_src` 記住從哪裡進 `TRAP`。下一拍要進 `TRAP` 時，依�
 
 ### `n` 實際上多大
 
-compiler 和 Lisp 程式都還沒寫，下面是照 [lisp-compiler.md](lisp-compiler.md) 的編譯規則推的：
+compiler 和 Lisp 程式都還沒寫，下面是照 [lisp-compiler.md](../lisp-compiler.md) 的編譯規則推的：
 
 - **`enter n`**：n 是一個函式裡同時存在的 `let` 變數最多幾個（`let` 結束後格子會重用），加上 `let-word` 的 `hi`、`lo`。named let 的迴圈本體有自己的 frame，所以變數會分散到好幾個 `enter`。估計一般 0–4，大函式 6–10。
 - **`makeenv n`**：n 是 `lambda` 或 named let 用到的外層變數個數。巢狀越深越多，最可能變大的是 TinyLM 的巢狀迴圈（例如矩陣乘法），約 6–8。
@@ -273,7 +273,7 @@ compiler 和 Lisp 程式都還沒寫，下面是照 [lisp-compiler.md](lisp-comp
 | `EXECUTE → TRAP`（`exec_fault`） | 8 + (r > 0 ? 2r + 2 : 0) |
 | `halt`：`RUN → HALT` | 5 拍後停在 `HALT` |
 
-- 最少是 7 拍。[emulator.md](emulator.md) 和 [interfaces.md](interfaces.md) 估速度時假設「一條指令平均 5 拍」，比任何一條正常做完的指令都少，實際會比估的慢。平均幾拍要看程式用哪些指令，這裡沒有算。
+- 最少是 7 拍。[emulator.md](../emulator.md) 和 [interfaces.md](../interfaces.md) 估速度時假設「一條指令平均 5 拍」，比任何一條正常做完的指令都少，實際會比估的慢。平均幾拍要看程式用哪些指令，這裡沒有算。
 - 讀取遇到「等一下」時，`wait_request` 是 1 的每一拍都多算 1 拍，取指令也一樣。寫入不受影響。之後讀 SDRAM 時讀取會變慢。
 - `EXECUTE → TRAP` 的 r 包括 TOS cache 補的次數。
 
@@ -291,7 +291,7 @@ compiler 和 Lisp 程式都還沒寫，下面是照 [lisp-compiler.md](lisp-comp
 - [x] `trap` 指令的 `EPC`、`CAUSE` 在 `RUN` 那一拍寫，還是由 `TRAP` 看解碼器的訊號：FSM 在進 `TRAP` 前把來源記在 `trap_src`，`TRAP` 看 `trap_src`（`TS_TRAP_INST`）
 - [x] `allocv` 的 length 是負數時的 BOUNDS 只看 TOS，要不要也走 `RUN → TRAP`：不走。要看 stack 上的值的檢查都在 `EXECUTE`（2026-12-14）
 - [x] `store_32` 寫的位址剛好是 pop 之後新 TOS 那一格（`[SP−12]`）時，先讀的 TOS 會是舊值，和模擬器不同：不再發生。`store_32` 做完之後 TOS cache 是空的，下一條指令從記憶體補；其他指令的讀寫都比對位址（2026-12-14，見 [cpu-internals.md](cpu-internals.md) 的「比對位址」）
-- [x] CPU 每條指令幾拍：見「每條指令幾拍」。[emulator.md](emulator.md) 的待確認事項在等這個，還沒同步過去；讀寫次數變了要重算
+- [x] CPU 每條指令幾拍：見「每條指令幾拍」。[emulator.md](../emulator.md) 的待確認事項在等這個，還沒同步過去；讀寫次數變了要重算
 
 ---
 

@@ -8,9 +8,9 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 
 和其他文件的關係：
 
-- 指令的行為以 [slm32-v0.2.4.toml](slm32-v0.2.4.toml) 為準。
-- state 怎麼走、每個 strobe 什麼時候拉，以 [cpu-fsm.md](cpu-fsm.md) 和 [`rtl/cpu/fsm.v`](../rtl/cpu/fsm.v) 為準。本檔對 `fsm.v` 只有一項改動：錯誤輸入的埠改成 `run_fault`、`exec_fault`，行為不變，見「錯誤在哪裡檢查」。組員 1 已經改好。
-- CPU 對外的線以 [interfaces.md](interfaces.md) 的 B1–B5、I2–I4 為準。
+- 指令的行為以 [slm32-v0.2.4.toml](../slm32-v0.2.4.toml) 為準。
+- state 怎麼走、每個 strobe 什麼時候拉，以 [cpu-fsm.md](cpu-fsm.md) 和 [`rtl/cpu/fsm.v`](../../rtl/cpu/fsm.v) 為準。本檔對 `fsm.v` 只有一項改動：錯誤輸入的埠改成 `run_fault`、`exec_fault`，行為不變，見「錯誤在哪裡檢查」。組員 1 已經改好。
+- CPU 對外的線以 [interfaces.md](../interfaces.md) 的 B1–B5、I2–I4 為準。
 - CPU 裡面模組之間的線，照本檔一條一條列在 [cpu-interfaces.md](cpu-interfaces.md)（接線圖和接線表）。兩邊不一致時以本檔為準。
 - 同時出現兩種錯誤時先報哪一個，以模擬器（`tools/emu/`）為準，因為 CPU 和模擬器的 trace 要一行一行比。
 
@@ -163,7 +163,7 @@ reset 後：`PC` = 0、`SP` = `0x0001_0000`、cache 是空的、`FP` = 0、IE = 
 
 ### trace 的 TOS
 
-[emulator.md](emulator.md) 規定 trace 的第四欄印 `SP − 4` 那個字。CPU 的 cache 可能是空的，這時候值只在記憶體裡。所以 testbench 印 trace 時：計數器 ≥ 1 印上格，計數器是 0 要從記憶體拿 `[SP − 4]`。這一段是 testbench，由組員 1 自己寫。
+[emulator.md](../emulator.md) 規定 trace 的第四欄印 `SP − 4` 那個字。CPU 的 cache 可能是空的，這時候值只在記憶體裡。所以 testbench 印 trace 時：計數器 ≥ 1 印上格，計數器是 0 要從記憶體拿 `[SP − 4]`。這一段是 testbench，由組員 1 自己寫。
 
 ## 指令和讀取暫存器
 
@@ -293,7 +293,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 
 `car`、`load_32`、`objref` 這類指令，讀取的位址來自運算元，檢查卻在讀完之後。所以運算元型別不對時，CPU 會先用那個值當位址讀一次記憶體，然後才進 trap。
 
-這樣還是 precise，前提是**讀任何位址都不會改變任何東西**。[interfaces.md](interfaces.md) 的 I/O 暫存器表目前符合：`SW`、`KEY`、`0xFF48` 讀了都不會變。以後有人加「讀了就會變」的暫存器時，這裡要重看。
+這樣還是 precise，前提是**讀任何位址都不會改變任何東西**。[interfaces.md](../interfaces.md) 的 I/O 暫存器表目前符合：`SW`、`KEY`、`0xFF48` 讀了都不會變。以後有人加「讀了就會變」的暫存器時，這裡要重看。
 
 ### 各種錯誤的條件
 
@@ -310,7 +310,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 
 一條指令同時有兩種錯時，照表裡寫的順序報第一個。順序是照模擬器排的。
 
-[`alu.v`](../rtl/cpu/alu.v) 只報溢位（2026-12-14 下午組員 1 改的）：輸出原本叫 `trap`，現在叫 `overflow`；8 bit 的 `cause` 輸出拿掉了。`fxmul`、`fxdiv`、`fxmod` 原本在 `alu` 裡輸出 cause 9，那三行也拿掉了：這三條是 `[opt]`，在 `DECODE` 就被 `decode` 擋成 UNIMPL，走不到 `alu`。
+[`alu.v`](../../rtl/cpu/alu.v) 只報溢位（2026-12-14 下午組員 1 改的）：輸出原本叫 `trap`，現在叫 `overflow`；8 bit 的 `cause` 輸出拿掉了。`fxmul`、`fxdiv`、`fxmod` 原本在 `alu` 裡輸出 cause 9，那三行也拿掉了：這三條是 `[opt]`，在 `DECODE` 就被 `decode` 擋成 UNIMPL，走不到 `alu`。
 
 檢查模組只收 `alu` 的 `overflow`，而且只在這條指令要檢查 OVERFLOW 時才看它，cause 的 2 由檢查模組自己給（2026-12-14 定；當時 `alu` 還有 `cause` 輸出，定為不接，後來組員 1 把它拿掉了）。
 
@@ -517,7 +517,7 @@ stack 動作分不出這五種（`call` 和 `enter` 都是 `FLUSH_SET`，`callc`
 | 新的 `HP` | n 從哪來（固定、`imm16`、`byte2`、`T`） |
 | `alu` 的輸入選擇 | 用 2 個值還是 1 個 |
 
-[`decode.v`](../rtl/cpu/decode.v) 現在輸出的 `trap`、`cause` 對應 `inst_undefined`；cause 固定是 9，由 trap 模組照 `trap_src` 給，`decode` 不用輸出。這個埠的名字定為 `inst_undefined`（2026-12-14），和 `fsm.v` 那一頭一樣；`decode.v` 由組員 1 自己改名。
+[`decode.v`](../../rtl/cpu/decode.v) 現在輸出的 `trap`、`cause` 對應 `inst_undefined`；cause 固定是 9，由 trap 模組照 `trap_src` 給，`decode` 不用輸出。這個埠的名字定為 `inst_undefined`（2026-12-14），和 `fsm.v` 那一頭一樣；`decode.v` 由組員 1 自己改名。
 
 「每條指令的表」就是 `decode` 的真值表：一列對 `decode` 裡的一段。
 
@@ -760,9 +760,9 @@ stack 操作：
 - 每條指令要從 cache 有 0、1、2 個三種情況各測一次，補和寫回的路才都走得到。
 - `wrreg sp` 的測試照 spec 的驗證計畫：在兩段 stack 之間切換，兩邊的頂端都要對。
 - testbench 印 trace 時，cache 空的時候要從記憶體拿 TOS。
-- 純組合邏輯的模組（`decode`、檢查、各個選擇器、新的 `HP`）可以用 testbench 讀的測資檔測，一行是一組輸入和預期輸出。這種測資檔可以用 AI 照本檔的表產生，見 [ai-policy.md](ai-policy.md) 使用規則 11；選擇碼的編號要先定。
+- 純組合邏輯的模組（`decode`、檢查、各個選擇器、新的 `HP`）可以用 testbench 讀的測資檔測，一行是一組輸入和預期輸出。這種測資檔可以用 AI 照本檔的表產生，見 [ai-policy.md](../ai-policy.md) 使用規則 11；選擇碼的編號要先定。
 - [cpu-fsm.md](cpu-fsm.md) 原本的讀寫次數和拍數表假設「一格、永遠有值」，已經改成指向本檔。
-- [spec.md](spec.md) 和 [interfaces.md](interfaces.md) 原本寫「一級 TOS cache」，已經改成兩格。
+- [spec.md](../spec.md) 和 [interfaces.md](../interfaces.md) 原本寫「一級 TOS cache」，已經改成兩格。
 
 ## 還沒定的事
 

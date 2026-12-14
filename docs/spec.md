@@ -6,7 +6,7 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 
 **狀態（2026-12-08）**：新的功能清單還沒經過助教核准，要問助教的事列在最後的「待確認事項」。文中寫「還沒定」或 `[?]` 的地方都還沒決定，不要當成定案的規格來實作。標「提案」的地方是 Brian 在 12/8 選的做法，還沒經過全組同意，全組同意後才算定案。
 
-**變更紀錄（v25，2026-12-14）**：CPU 的 TOS cache 從「一級」改成兩格、可以是空的：stack 最上面兩個值可以留在 CPU 裡，二元運算的兩個運算元都在時不用讀記憶體。這是 CPU 內部的做法，匯流排和其他模組的線都不變，程式一樣看不到它。`wrreg sp` 的代價也跟著變：不用多的 FSM state，最多多一次寫入。由組員 1 決定，CPU 內部的模組和每條指令的做法見 [cpu-internals.md](cpu-internals.md)。
+**變更紀錄（v25，2026-12-14）**：CPU 的 TOS cache 從「一級」改成兩格、可以是空的：stack 最上面兩個值可以留在 CPU 裡，二元運算的兩個運算元都在時不用讀記憶體。這是 CPU 內部的做法，匯流排和其他模組的線都不變，程式一樣看不到它。`wrreg sp` 的代價也跟著變：不用多的 FSM state，最多多一次寫入。由組員 1 決定，CPU 內部的模組和每條指令的做法見 [cpu-internals.md](cpu/cpu-internals.md)。
 
 **變更紀錄（v24，2026-12-13）**：AI 使用的規則再放寬一小塊：Verilog testbench 讀的測資檔（例如 ALU 的 `sim/golden/alu.csv`）可以用 AI 產生，預期答案要從 SLM32 模擬器或規格檔來；testbench 本身照舊自己寫。由 Brian 決定，見「哪些軟體可以用 AI 寫」和 [ai-policy.md](ai-policy.md) 使用規則 11。
 
@@ -131,7 +131,7 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 | 模組（暫定名稱） | 負責 | 主要輸入 | 主要輸出 | 說明 |
 | --- | --- | --- | --- | --- |
 | `clk_gen` | 組員 3（提案） | `CLOCK_50` | `clk`（25 MHz）、`locked`；X2 再加 SDRAM 用的時脈 `[?]` | 包一個 Intel PLL IP（報告註明） |
-| `cpu` | 組員 1 | 讀回資料、「等一下」、vblank 待處理 | 位址、寫入資料、讀取請求、寫入請求、「已接受中斷」、「已停機」（2026-12-12 由組員 1 定案） | SLM32-min。多週期 FSM，不做 pipeline；兩格、可以是空的 TOS cache（2026-12-14 由組員 1 決定，原本是一級，見 [cpu-internals.md](cpu-internals.md)）；trap、`status` 暫存器、中斷進入。加法器不限定數量，需要的地方就放一個（2026-12-12 由組員 1 決定）；全機一個 barrel shifter，固定量的移位直接用接線。`in`、`out` 不實作，當成 UNIMPL（提案） |
+| `cpu` | 組員 1 | 讀回資料、「等一下」、vblank 待處理 | 位址、寫入資料、讀取請求、寫入請求、「已接受中斷」、「已停機」（2026-12-12 由組員 1 定案） | SLM32-min。多週期 FSM，不做 pipeline；兩格、可以是空的 TOS cache（2026-12-14 由組員 1 決定，原本是一級，見 [cpu-internals.md](cpu/cpu-internals.md)）；trap、`status` 暫存器、中斷進入。加法器不限定數量，需要的地方就放一個（2026-12-12 由組員 1 決定）；全機一個 barrel shifter，固定量的移位直接用接線。`in`、`out` 不實作，當成 UNIMPL（提案） |
 | `main_ram` | 組員 3（提案） | 位址、寫入資料、寫入請求 | 讀回資料 | M9K。程式碼、stack、heap、全域區共用同一個位址空間。用 `$readmemh` 讀 assembler 產生的 `.hex` 當初始內容。M9K 是同步讀取，資料晚一拍出來 |
 | `reset_gen` | 組員 3（提案） | `KEY0`、`locked`（都是非同步） | reset | 把「`KEY0` 按下或 PLL `locked` 還沒拉高」用 2 級正反器同步成內部的 reset |
 | `bus_decoder` | 組員 4（提案） | CPU 的位址和讀寫請求；各對象的讀回資料；`sdram_bridge` 的「等一下」 | 給各對象的讀寫請求；給 CPU 的讀回資料和「等一下」 | 看位址決定這次讀寫是給主記憶體、frame buffer、SDRAM 還是 I/O，並把被選到的對象的資料送回 CPU。資料晚一拍，所以「選誰」也要記一拍 |

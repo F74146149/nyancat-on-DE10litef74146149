@@ -141,7 +141,7 @@ I2 只有 1 bit。中斷來不及處理時，連續兩次 vblank 只會記成一
 
 ### `cpu` 的埠名稱
 
-2026-12-12 由組員 1 定。這是 `cpu` 這一側的名字；頂層接上去的線、其他模組的埠叫什麼，由各自的負責人決定。這些埠在 CPU 裡面接到哪個模組，見 [cpu-interfaces.md](cpu-interfaces.md)。
+2026-12-12 由組員 1 定。這是 `cpu` 這一側的名字；頂層接上去的線、其他模組的埠叫什麼，由各自的負責人決定。這些埠在 CPU 裡面接到哪個模組，見 [cpu-interfaces.md](cpu/cpu-interfaces.md)。
 
 | 文件裡的名稱 | 編號 | 埠 | 方向 | 寬度 |
 | --- | --- | --- | --- | --- |
@@ -226,7 +226,7 @@ Q1–Q11 是改版討論時定下來的，已經寫在 spec v9。Q12、Q13 原�
 | # | 問題 | 決定 | 理由 |
 | --- | --- | --- | --- |
 | Q1 | 程式碼和資料要分開還是共用位址空間 | 共用（von Neumann），都在 M9K；程式碼放在前 64 KB | SLM32 原本的假設：UNIMPL 的 handler 要從 `[EPC]` 讀出指令來模擬。`jmp`、`call` 只帶 16 位元位址 |
-| Q2 | CPU 的微架構 | 多週期 FSM、單埠記憶體、兩格而且可以空的 TOS cache，不做 pipeline；加法器不限定數量，需要的地方就放一個；全機一個 barrel shifter | 前三項照 SLM32 的實作說明。規格檔說全機一個加法器就夠，但那只是做得到，不是規定；只用一個時每個 state 都要選這一拍給誰用，同一條指令要算兩個加法就得拆成兩拍。FPGA 上 32 位元加法器有專用的進位線，很小，共用它要加的選擇器反而可能更大（2026-12-12 組員 1 改）。TOS cache 原本照實作說明是一級，2026-12-14 組員 1 改成兩格、可以空：二元運算的兩個運算元都在 cache 時不用讀記憶體，見 [cpu-internals.md](cpu-internals.md) |
+| Q2 | CPU 的微架構 | 多週期 FSM、單埠記憶體、兩格而且可以空的 TOS cache，不做 pipeline；加法器不限定數量，需要的地方就放一個；全機一個 barrel shifter | 前三項照 SLM32 的實作說明。規格檔說全機一個加法器就夠，但那只是做得到，不是規定；只用一個時每個 state 都要選這一拍給誰用，同一條指令要算兩個加法就得拆成兩拍。FPGA 上 32 位元加法器有專用的進位線，很小，共用它要加的選擇器反而可能更大（2026-12-12 組員 1 改）。TOS cache 原本照實作說明是一級，2026-12-14 組員 1 改成兩格、可以空：二元運算的兩個運算元都在 cache 時不用讀記憶體，見 [cpu-internals.md](cpu/cpu-internals.md) |
 | Q3 | SDRAM 放什麼 | 只放唯讀的大資料。CPU 用 load 讀，讀的時候停住，不做 cache | 影格和權重放不進 M9K。程式碼、stack、heap 留在 M9K，平常執行不用等 |
 | Q4 | frame buffer 放哪裡、幾張 | M9K；每個 task 一對 ping-pong，共 8 張，每張 160×120 × 4 bit | CPU 畫圖跟不上掃描，畫到一半不能被看到；背景 task 的畫面要留著，切回來才看得到 |
 | Q5 | 中斷怎麼加進 SLM32 | 新增 cause `vblank` 和系統暫存器 `status`，用現有的 `rdreg`、`wrreg`，不新增 opcode | encoding 不用改 |
@@ -264,7 +264,7 @@ Brian 逐題選的做法。每一題列出選了什麼、沒選的是什麼、�
 
 P1 和 P4 的速度估算用的是猜的數字：25 MHz 下一張畫面有 420,000 個時脈，假設一條指令平均 5 拍、迴圈裡每寫一次約 10 條指令。
 
-CPU 的 FSM 已經寫好（2026-12-13），每條指令幾拍見 [cpu-fsm.md](cpu-fsm.md) 的「每條指令幾拍」：正常做完的指令最少 7 拍，次數固定的指令最多 21 拍（2026-12-14 依 [cpu-internals.md](cpu-internals.md) 更新，原本是 19 拍）。所以「平均 5 拍」偏少，一張畫面最多只做得了 60,000 條指令（每條都 7 拍時），不是 84,000 條。實際的平均要看程式用哪些指令，等程式寫好才知道；「每寫一次約 10 條指令」也還是猜的。讀 SDRAM 時的等待不算在內，會更慢。
+CPU 的 FSM 已經寫好（2026-12-13），每條指令幾拍見 [cpu-fsm.md](cpu/cpu-fsm.md) 的「每條指令幾拍」：正常做完的指令最少 7 拍，次數固定的指令最多 21 拍（2026-12-14 依 [cpu-internals.md](cpu/cpu-internals.md) 更新，原本是 19 拍）。所以「平均 5 拍」偏少，一張畫面最多只做得了 60,000 條指令（每條都 7 拍時），不是 84,000 條。實際的平均要看程式用哪些指令，等程式寫好才知道；「每寫一次約 10 條指令」也還是猜的。讀 SDRAM 時的等待不算在內，會更慢。
 
 ## 還沒定的事
 
@@ -283,4 +283,4 @@ spec 的「待確認事項」已經列出的（開機時怎麼放資料進 SDRAM
 
 ---
 
-本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論整理。2026-12-13 由 Claude 依 [cpu-fsm.md](cpu-fsm.md) 的每條指令拍數更新「提案」最後的速度估算說明。2026-12-14 由 Claude 依 [cpu-internals.md](cpu-internals.md) 更新 Q2、Q8 的 TOS cache 寫法和最多幾拍；同日加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結。
+本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論整理。2026-12-13 由 Claude 依 [cpu-fsm.md](cpu/cpu-fsm.md) 的每條指令拍數更新「提案」最後的速度估算說明。2026-12-14 由 Claude 依 [cpu-internals.md](cpu/cpu-internals.md) 更新 Q2、Q8 的 TOS cache 寫法和最多幾拍；同日加上指向 [cpu-interfaces.md](cpu/cpu-interfaces.md) 的連結。

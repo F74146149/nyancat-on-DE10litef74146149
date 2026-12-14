@@ -2,7 +2,7 @@
 
 2026-12-14 · 依 [cpu-internals.md](cpu-internals.md)、[cpu-fsm.md](cpu-fsm.md) 和 `rtl/cpu/` 現有的程式整理
 
-[interfaces.md](interfaces.md) 列的是 `cpu` 和其他模組之間的線。這份文件往裡面走一層：把 cpu-internals.md 的「模組一覽」畫成接線圖，列出 CPU 裡面模組之間的每一條線。想先看整體怎麼接，讀「偽代碼版接線」那一節。
+[interfaces.md](../interfaces.md) 列的是 `cpu` 和其他模組之間的線。這份文件往裡面走一層：把 cpu-internals.md 的「模組一覽」畫成接線圖，列出 CPU 裡面模組之間的每一條線。想先看整體怎麼接，讀「偽代碼版接線」那一節。
 
 **狀態**：線是照 cpu-internals.md 的設計（組員 1 在 2026-12-14 選的）一條一條追出來的，還沒有實作。這些都是 CPU 內部的事，不改任何介面，所以不用全組同意，由組員 1 決定。
 
@@ -13,7 +13,7 @@
 - 追線時發現兩個地方 cpu-internals.md 沒有說由誰做（新的 `SP`、`allocv` 的大小）。組員 1 在 2026-12-14 定了：各多一個小模組，「新的 `SP` 選擇」和「新的 `HP`」，本檔已經照著改。
 - 同日再檢查一次時發現少一條線：寫回兩個值時 stack unit 不知道現在是第幾次。組員 1 定為 control unit 多給一條「第幾次寫回」（C10），本檔已經加上。同一次檢查找到的其他地方列在「還沒定的事」。
 
-每個模組做什麼、每條指令的每一拍誰改什麼，以 cpu-internals.md 為準；`fsm` 的行為以 cpu-fsm.md 和 [`rtl/cpu/fsm.v`](../rtl/cpu/fsm.v) 為準。本檔和它們不一致時以它們為準，並更新本檔。
+每個模組做什麼、每條指令的每一拍誰改什麼，以 cpu-internals.md 為準；`fsm` 的行為以 cpu-fsm.md 和 [`rtl/cpu/fsm.v`](../../rtl/cpu/fsm.v) 為準。本檔和它們不一致時以它們為準，並更新本檔。
 
 ## 怎麼看這張圖
 
@@ -33,7 +33,7 @@
 
 內容和圖 1、接線表相同，只是換一種寫法；寬度和備註仍然查接線表。
 
-讀法和 [interfaces.md](interfaces.md) 一樣：
+讀法和 [interfaces.md](../interfaces.md) 一樣：
 
 - 每一行是 `輸出 = 模組(輸入)`。一行就是一個模組和它全部的線。
 - 同一個名字出現在兩行，代表這兩個模組之間有一條線。
@@ -133,7 +133,7 @@ alu 的 out, alu 的 overflow = alu(opcode, in1, in2)
 
 ### E　`cpu` 對外的埠
 
-埠的名字和寬度是 [interfaces.md](interfaces.md) 的「`cpu` 的埠名稱」定的，這裡只列它在 CPU 裡面接到誰。
+埠的名字和寬度是 [interfaces.md](../interfaces.md) 的「`cpu` 的埠名稱」定的，這裡只列它在 CPU 裡面接到誰。
 
 | # | 埠 | 寬度 | 從 | 到 | 備註 |
 | --- | --- | --- | --- | --- | --- |
