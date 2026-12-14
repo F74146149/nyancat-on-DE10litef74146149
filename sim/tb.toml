@@ -68,3 +68,20 @@ outputs = [
   "stack_cache_refill_count:2", "stack_cache_writeback_count:2",
   "stack_cache_slot:1", "forwarded_readback:32",
 ]
+
+[tb.alu]
+mode = "comb"
+inputs = ["opcode:8", "in1:32", "in2:32"]
+outputs = ["out:32", "overflow:1"]     # overflow = 1 的列，out 在 CSV 寫 x，不檢查
+
+[tb.decode]
+mode = "comb"
+inputs = ["inst:32", "inst_nth_rd:2", "inst_nth_wr:2"]
+outputs = [
+  "inst_undefined:1", "inst_halt:1", "inst_trap:1", "loop_init:8",
+  "required_stack_cache_count:2", "inst_rd_per_loop:3", "inst_wr_per_loop:3",
+  "stack_op:4", "address_select:5", "write_data_select:4", "result_select:5",
+  "result_const:32", "pc_select:3", "sysreg_op:4", "run_check:3", "exec_check:5",
+  "alu_two_args:1", "opcode:8", "byte2:8", "imm16:16",
+  "new_sp_select:3", "alloc_size_select:2",
+]
