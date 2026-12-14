@@ -10,7 +10,7 @@
 - 其他的線只有中文名稱，方便討論，不是定案的訊號名稱；模組和埠的名字由組員 1 寫的時候定。所以這份文件還不能拿來照抄成模組宣告（[ai-policy.md](ai-policy.md) 使用規則 10 要的是已經寫出來的名字）。
 - **`[?]`** 是寬度或編號還沒定。
 - 備註裡寫「Claude 整理」的，是 cpu-internals.md 沒有明寫、整理時為了把表填完整選的一種接法，要組員 1 確認，列在最後的「整理時補上的」。
-- 追線時發現兩個地方 cpu-internals.md 沒有說由誰做（新的 `SP`、`allocv` 的大小），列在「還沒定的事」。
+- 追線時發現兩個地方 cpu-internals.md 沒有說由誰做（新的 `SP`、`allocv` 的大小）。組員 1 在 2026-12-14 定了：各多一個小模組，「新的 `SP` 選擇」和「新的 `HP`」，本檔已經照著改。
 
 每個模組做什麼、每條指令的每一拍誰改什麼，以 cpu-internals.md 為準；`fsm` 的行為以 cpu-fsm.md 和 [`rtl/cpu/fsm.v`](../rtl/cpu/fsm.v) 為準。本檔和它們不一致時以它們為準，並更新本檔。
 
@@ -54,7 +54,7 @@ read_enable, write_enable, irq_accepted, halted
 inst_undefined, inst_halt, inst_trap, loop_init,
 要用幾個, 自己讀幾次, 自己寫幾次,
 stack 動作, 位址選擇碼, 寫入資料選擇碼, 結果選擇碼, 常數, PC 來源,
-暫存器寫入選擇, 檢查項目, alu 用幾個值,
+暫存器寫入選擇, 檢查項目, alu 用幾個值, SP 來源, 大小來源,
 opcode, b2, imm16
         = decode(IR, 第幾次讀, 第幾次寫)
 # 位址選擇碼、寫入資料選擇碼跟著「第幾次」變，其他的只看 IR
@@ -70,8 +70,8 @@ rd_cnt_init, rd_cnt_loop, wr_cnt_init, wr_cnt_loop,
 
 run_fault, 早的 cause, exec_fault, 晚的 cause
         = 檢查模組(檢查項目, b2, imm16,
-                   T, N, R0, R1, FP, HP, HL, ENV,
-                   alu 的 trap)
+                   T, N, R0, R1, FP, HL, ENV,
+                   新的 HP, alu 的 trap)                   # HEAP_FULL：新的 HP > HL
 
 # ── 有暫存器的模組 ───────────────────────────────────────────
 PC = pc(PC 寫入, 新的 PC)
@@ -82,14 +82,13 @@ IR, R0, R1, R2, R3
 
 SP, T, N, 計數器, 要補幾次, 要寫回幾次,
 stack 的位址, stack 的資料, 換過的讀回資料
-        = stack_unit(要用幾個, stack 動作, 值,
+        = stack_unit(要用幾個, stack 動作, 值, 新的 SP,
                      補的載入, 指令自己的寫入, 生效,
                      readback, address, write_data)       # 這三條是拿來比對位址的
-# call、enter、callc、ret 的新 SP 從哪來還沒定，見「還沒定的事」
 
 FP, HP, HL, ENV, GB
         = 系統暫存器(暫存器寫入選擇, 生效,
-                     T, R0, R1, SP, 配置的大小)
+                     T, R0, R1, SP, 新的 HP)
 
 EPC, CAUSE, STATUS, ie, in_trap, 進入點位址
         = trap 模組(暫存器寫入選擇, 生效, 進 trap, 進中斷, trap_src,
@@ -110,6 +109,10 @@ write_data = 寫入資料選擇(寫入資料選擇碼, 匯流排聽誰的,
 值 = 結果選擇(結果選擇碼, 常數, 暫存器寫入選擇,          # 只用裡面 rdreg 的編號
               alu 的 out, T, N, R0, R1,
               SP, FP, HP, HL, ENV, GB, EPC, CAUSE, STATUS)
+
+新的 SP = 新的 SP 選擇(SP 來源, SP, FP, T, R3, b2)
+
+新的 HP = 新的 HP(大小來源, HP, T, b2, imm16)            # HP + 大小
 
 in1, in2 = alu 輸入選擇(alu 用幾個值, T, N, b2)          # b2 的高 3 bit 是指令裡的 tag
 
@@ -169,9 +172,11 @@ alu 的 out, alu 的 trap = alu(opcode, in1, in2)
 | K8 | 結果的選擇碼、常數 | `[?]` + 32 | `decode` | 結果選擇 | 上格的新值從哪來。常數是 `pushi` 這類指令要放上去的值 |
 | K9 | 下一個 `PC` 的來源 | `[?]` | `decode` | 下一個 PC 選擇 | |
 | K10 | 暫存器的寫入選擇 | `[?]` | `decode` | 系統暫存器、trap 模組、結果選擇 | 最後一拍哪個暫存器要寫、從哪來；`rdreg`／`wrreg` 的編號（指令的 bit 23–20）；是不是 `iret`。結果選擇只用編號，選 `rdreg` 讀哪一個（Claude 整理） |
-| K11 | 檢查項目、要的 tag、配置的大小 | `[?]` | `decode` | 檢查模組；大小也給系統暫存器 | 大小用來比 `HP + 大小 > HL`，也用來算新的 `HP`。`allocv` 的大小不在指令裡，見「還沒定的事」 |
+| K11 | 檢查項目、要的 tag | `[?]` | `decode` | 檢查模組 | 這條指令要做哪幾項檢查。HEAP_FULL 要比的 `HP + 大小` 不從這裡來，是 V17 |
 | K12 | `alu` 用幾個值 | 1 | `decode` | `alu` 輸入選擇 | 2 個：`in1` = `N`、`in2` = `T`。1 個：`in1` = `T`、`in2` = 指令裡的 tag |
-| K13 | 指令的欄位：`opcode`、`b2`、`imm16` | 8 + 8 + 16 | `decode` | `opcode` 給 `alu`；`b2`、`imm16` 給寫入資料選擇、檢查模組；`imm16` 給下一個 PC 選擇；`b2` 給 trap 模組、`alu` 輸入選擇 | 指令的 bit 31–24、23–16、15–0。`decode.v` 現在把 `b2` 叫 `byte2`。trap 模組用 `b2` 當 `trap %a` 的 cause；`alu` 輸入選擇用 `b2` 的高 3 bit 當 tag |
+| K13 | 指令的欄位：`opcode`、`b2`、`imm16` | 8 + 8 + 16 | `decode` | `opcode` 給 `alu`；`b2`、`imm16` 給寫入資料選擇、檢查模組、新的 `HP`；`imm16` 給下一個 PC 選擇；`b2` 給 trap 模組、`alu` 輸入選擇、新的 `SP` 選擇 | 指令的 bit 31–24、23–16、15–0。`decode.v` 現在把 `b2` 叫 `byte2`。trap 模組用 `b2` 當 `trap %a` 的 cause；`alu` 輸入選擇用 `b2` 的高 3 bit 當 tag |
+| K14 | 新的 `SP` 的來源 | `[?]` | `decode` | 新的 `SP` 選擇 | 五種：`SP + 16`、`SP + 12`、`T`、`FP + 16 + 4 × b2`、`FP − 4 × R3 + 4`。stack 動作分不出這五種，所以另外給 |
+| K15 | 配置大小的來源 | `[?]` | `decode` | 新的 `HP` | n 從哪來，四種：固定 8 bytes、`imm16`、`b2`、`T` 右移 3 位 |
 
 ### C　control unit 的輸出
 
@@ -196,18 +201,20 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、E9、K3、
 | V1 | `PC` | 32 | `pc` 的 `out` | 位址選擇、下一個 PC 選擇、寫入資料選擇、trap 模組 | 取指令的位址；`PC + 4`；frame 裡的返回位址；`EPC` |
 | V2 | 新的 `PC` | 32 | 下一個 PC 選擇 | `pc` 的 `write_data` | |
 | V3 | IR | 32 | 指令和讀取暫存器 | `decode` 的 `inst` | |
-| V4 | `R0`–`R3` | 各 32 | 指令和讀取暫存器 | 位址選擇（`R0`）、結果選擇（`R0`、`R1`）、下一個 PC 選擇（`R0`、`R2`）、系統暫存器（`R0`、`R1`）、檢查模組（`R0`、`R1`） | `R3` 只有 `ret` 算新的 `SP` 時用，接到誰還沒定 |
-| V5 | `SP` | 32 | stack unit | 位址選擇、結果選擇、系統暫存器 | 結果選擇：`rdreg sp`。系統暫存器：`call` 的 `FP` ← `SP`、`callc` 的 `FP` ← `SP − 4` |
-| V6 | 上格 `T`、下格 `N` | 各 32 | stack unit | `alu` 輸入選擇、位址選擇、寫入資料選擇、結果選擇、檢查模組；`T` 另外給下一個 PC 選擇、系統暫存器、trap 模組 | 系統暫存器和 trap 模組用 `T` 當 `wrreg` 寫進去的值 |
+| V4 | `R0`–`R3` | 各 32 | 指令和讀取暫存器 | 位址選擇（`R0`）、結果選擇（`R0`、`R1`）、下一個 PC 選擇（`R0`、`R2`）、系統暫存器（`R0`、`R1`）、檢查模組（`R0`、`R1`）、新的 `SP` 選擇（`R3`） | `R3` 只有 `ret` 算新的 `SP` 時用 |
+| V5 | `SP` | 32 | stack unit | 位址選擇、結果選擇、系統暫存器、新的 `SP` 選擇 | 結果選擇：`rdreg sp`。系統暫存器：`call` 的 `FP` ← `SP`、`callc` 的 `FP` ← `SP − 4` |
+| V6 | 上格 `T`、下格 `N` | 各 32 | stack unit | `alu` 輸入選擇、位址選擇、寫入資料選擇、結果選擇、檢查模組；`T` 另外給下一個 PC 選擇、系統暫存器、trap 模組、新的 `SP` 選擇、新的 `HP` | 系統暫存器和 trap 模組用 `T` 當 `wrreg` 寫進去的值。新的 `SP` 選擇用 `T` 當 `wrreg sp` 的新值；新的 `HP` 用 `T` 算 `allocv` 的大小 |
 | V7 | 計數器、要補幾次、要寫回幾次 | 各 2 | stack unit | control unit | 各 0–2。control unit 用後兩個算 C1 |
 | V8 | stack unit 的位址、資料 | 32 + 32 | stack unit | 位址選擇、寫入資料選擇 | 補和寫回用。位址是 `SP − 4` 或 `SP − 8`，資料是 `T` 或 `N` |
 | V9 | 換過的讀回資料 | 32 | stack unit | 指令和讀取暫存器 | 讀的位址對到 cache 時是 cache 的值，否則就是 E3 |
-| V10 | `FP`、`HP`、`HL`、`ENV`、`GB` | 各 32 | 系統暫存器 | 位址選擇（`FP`、`HP`、`GB`、`ENV`）、寫入資料選擇（`FP`、`ENV`）、結果選擇（五個都要）、檢查模組（`FP`、`HP`、`HL`、`ENV`） | |
+| V10 | `FP`、`HP`、`HL`、`ENV`、`GB` | 各 32 | 系統暫存器 | 位址選擇（`FP`、`HP`、`GB`、`ENV`）、寫入資料選擇（`FP`、`ENV`）、結果選擇（五個都要）、檢查模組（`FP`、`HL`、`ENV`）、新的 `SP` 選擇（`FP`）、新的 `HP`（`HP`） | |
 | V11 | `EPC`、`CAUSE`、`STATUS` | 各 32 | trap 模組 | 結果選擇；`EPC` 另外給下一個 PC 選擇 | `STATUS` 只有 bit 1（`in_trap`）和 bit 0（IE），其他是 0 |
 | V12 | 進入點位址 | 32 | trap 模組 | 下一個 PC 選擇 | 4 × cause |
 | V13 | `alu` 的 `in1`、`in2` | 各 32 | `alu` 輸入選擇 | `alu` | |
 | V14 | `alu` 的 `out` | 32 | `alu` | 結果選擇 | |
 | V15 | 值 | 32 | 結果選擇 | stack unit | 最後一拍寫進上格的值。下格的新值只有舊的 `T`，在 stack unit 裡面，不用線 |
+| V16 | 新的 `SP` | 32 | 新的 `SP` 選擇 | stack unit | stack 動作是 `FLUSH_SET`、`POP_FLUSH_SET`、`SET1` 時，最後一拍寫進 `SP`。其他動作的 `SP` 由 stack unit 自己加減 |
+| V17 | 新的 `HP` | 32 | 新的 `HP` | 系統暫存器、檢查模組 | `HP + 大小`。檢查模組拿它和 `HL` 比（HEAP_FULL）；系統暫存器在配置指令的最後一拍存進 `HP`。`allocv` 的值要等 `T` 補進來才對，所以它的 HEAP_FULL 在 `EXECUTE` 看 |
 
 ### H　檢查和 trap
 
@@ -275,22 +282,22 @@ cpu-internals.md 沒有明寫，整理時選了一種接法。組員 1 確認或
 - [ ] **K13 給原始的欄位**：寫入資料選擇、下一個 PC 選擇這幾個直接拿 `b2`、`imm16`。另一種做法是 `decode` 先算成常數，包進 K7、K9 裡。
 - [ ] **C9 也給下一個 PC 選擇**：進 trap、進中斷時 `PC` 要選進入點位址，這個時機只有 control unit 知道，`decode` 的 K9 不知道。
 - [ ] **H4 的 `in_trap` 也給 control unit**：在 `TRAP` 那一拍，`in_trap` 是 1 就不寫 `PC`。
-- [ ] **系統暫存器的新值在它自己裡面選**：`FP` 的新值有 `T`、`SP`、`SP − 4`、`R0` 四種來源，`ENV` 有 `T`、`R1`，`HP` 有 `T`、`HP + 大小`。本檔把這些來源直接接進系統暫存器，由 K10 選。
+- [ ] **系統暫存器的新值在它自己裡面選**：`FP` 的新值有 `T`、`SP`、`SP − 4`、`R0` 四種來源，`ENV` 有 `T`、`R1`，`HP` 有 `T`、新的 `HP`（V17）。本檔把這些來源直接接進系統暫存器，由 K10 選。
 - [ ] **E2 接到哪些模組**：照「reset 後有規定值的暫存器在哪個模組」列的。
 
 ## 還沒定的事
 
-追線時發現、cpu-internals.md 沒有說由誰做的：
+追線時發現、cpu-internals.md 原本沒有說由誰做的，組員 1 在 2026-12-14 定了：
 
-- [ ] **新的 `SP` 由誰算**。stack 動作 `FLUSH_SET`、`POP_FLUSH_SET`、`SET1` 的 `SP` 是「指定的值」，一共五種：`SP + 16`（`call`）、`FP + 16 + 4 × b2`（`enter`）、`SP + 12`（`callc`）、`T`（`wrreg sp`）、`FP − 4 × R3 + 4`（`ret`）。四個選擇器裡沒有這一項。由 stack unit 自己算的話，它要多接 `FP`（V10）、`R3`（V4）、`b2`（K13）；另外做一個選擇器的話，stack unit 多一個 32 bit 的輸入。
-- [ ] **`allocv` 的配置大小由誰算**。其他四條配置指令的大小只看指令，`decode` 算得出來（K11）；`allocv` 的大小是 4 × (`T` 右移 3 位 + 1) 再補齊到 8 的倍數，要看 `T`，`decode` 看不到 `T`。檢查模組（比 `HL`）和系統暫存器（新的 `HP`）都要用這個大小。
+- [x] **新的 `SP` 由誰算**：多一個小選擇器「新的 `SP` 選擇」（K14、V16）。沒選的做法是 stack unit 自己算，它要多接 `FP`、`R3`、`b2`。理由見 cpu-internals.md 的「為什麼這樣設計」。
+- [x] **`allocv` 的配置大小由誰算**：多一個小模組「新的 `HP`」，五條配置指令的 `HP + 大小` 都由它算（K15、V17），檢查模組和系統暫存器用同一個輸出。沒選的做法是檢查模組算、順便輸出給系統暫存器。
 
 從 cpu-internals.md 的「還沒定的事」帶過來、會改到這份表的：
 
-- [ ] 選擇碼的編號和寬度：K5–K11、C3、C5、H2 的 `[?]`。
+- [ ] 選擇碼的編號和寬度：K5–K11、K14、K15、C3、C5、H2 的 `[?]`。
 - [ ] 各模組的名稱和埠的名字。定了之後把表裡的中文名稱換掉。
 - [ ] `makeenv` 的做法。定了之後 K4 可能要分第一圈和之後每圈，F8 的 `iter_commit` 可能要接到 control unit，[cpu-fsm.md](cpu-fsm.md) 的 `rd_cnt_loop`、`wr_cnt_loop` 才用得到。
 
 ---
 
-本檔由 Claude 依 2026-12-14 Brian Duan 的要求整理：把 [cpu-internals.md](cpu-internals.md)（設計是 Brian 選的）和 `rtl/cpu/fsm.v`、`pc.v`、`alu.v`、`decode.v` 現有的埠整理成接線圖、偽代碼版接線和接線表。線的編號、中文名稱、圖的畫法是 Claude 定的；備註裡寫「Claude 整理」的接法和「會不會繞成一圈」的檢查是 Claude 照文件推的，還沒經過確認。內容是設計，沒有包含 Verilog。
+本檔由 Claude 依 2026-12-14 Brian Duan 的要求整理：把 [cpu-internals.md](cpu-internals.md)（設計是 Brian 選的）和 `rtl/cpu/fsm.v`、`pc.v`、`alu.v`、`decode.v` 現有的埠整理成接線圖、偽代碼版接線和接線表。線的編號、中文名稱、圖的畫法是 Claude 定的；備註裡寫「Claude 整理」的接法和「會不會繞成一圈」的檢查是 Claude 照文件推的，還沒經過確認。同日 Brian 選了「新的 `SP`」和「新的 `HP`」的做法，Claude 把兩個模組加進圖和表。內容是設計，沒有包含 Verilog。
