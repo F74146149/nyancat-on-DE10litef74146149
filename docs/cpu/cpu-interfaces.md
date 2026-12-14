@@ -219,7 +219,7 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、K4、V7、
 | C7 | 生效 | 1 | control unit | stack unit、系統暫存器、trap 模組 | `inst_commit` 那一拍：stack 動作、系統暫存器的寫入、`iret` 清 `in_trap` 在這一拍生效 |
 | C8 | `PC` 的 `write_enable` | 1 | control unit | `pc` | 三個時機：`inst_commit`；在 `TRAP` 而且 `in_trap` 是 0；在 `IRQ` |
 | C9 | 進 trap、進中斷 | 各 1 | control unit | trap 模組、下一個 PC 選擇 | 在 `TRAP`、在 `IRQ` 的那一拍。trap 模組寫 `CAUSE`、`EPC`、`in_trap`；下一個 PC 選擇改選進入點位址（Claude 整理，組員 1 在 2026-12-14 確認） |
-| C10 | 第幾次寫回 | 1 | control unit | stack unit | 這一次寫回是第一次還是第二次。只有 `FLUSH_SET` 在 cache 有 2 個值時會寫回兩次（`T` 到 `SP − 4`、`N` 到 `SP − 8`），其他動作最多一次。算法和 C2 一樣：`write_need_ram` − 指令自己寫幾次 = 還剩幾次寫回。stack unit 照它決定 V8 給哪一格；哪一次寫哪一格由組員 1 定。2026-12-14 加 |
+| C10 | 第幾次寫回 | 1 | control unit | stack unit | 這一次寫回是第一次還是第二次。只有 `FLUSH_SET` 在 cache 有 2 個值時會寫回兩次（`T` 到 `SP − 4`、`N` 到 `SP − 8`），其他動作最多一次。算法和 C2 一樣：`write_need_ram` − 指令自己寫幾次 = 還剩幾次寫回。stack unit 照它決定 V8 給哪一格。這條線是「還剩幾次寫回」的 bit 1（還剩 2 次是 1、還剩 1 次是 0）；`FLUSH_SET` 的 1 寫下格、0 寫上格，先寫下格（2026-12-14，組員 1 定，見 cpu-internals.md 的「補和寫回」）。2026-12-14 加 |
 
 ### V　資料路徑上的值
 
