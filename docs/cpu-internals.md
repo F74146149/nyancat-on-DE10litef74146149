@@ -11,6 +11,7 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 - 指令的行為以 [slm32-v0.2.4.toml](slm32-v0.2.4.toml) 為準。
 - state 怎麼走、每個 strobe 什麼時候拉，以 [cpu-fsm.md](cpu-fsm.md) 和 [`rtl/cpu/fsm.v`](../rtl/cpu/fsm.v) 為準。本檔對 `fsm.v` 只有一項改動：錯誤輸入的埠改成 `run_fault`、`exec_fault`，行為不變，見「錯誤在哪裡檢查」。組員 1 已經改好。
 - CPU 對外的線以 [interfaces.md](interfaces.md) 的 B1–B5、I2–I4 為準。
+- CPU 裡面模組之間的線，照本檔一條一條列在 [cpu-interfaces.md](cpu-interfaces.md)（接線圖和接線表）。兩邊不一致時以本檔為準。
 - 同時出現兩種錯誤時先報哪一個，以模擬器（`tools/emu/`）為準，因為 CPU 和模擬器的 trace 要一行一行比。
 
 ## 模組一覽
@@ -584,7 +585,8 @@ stack 操作：
 
 - [x] `enter n` 怎麼寫 n 次：進迴圈，每圈寫一格，位址用 `loop_n`（2026-12-14，見「`enter` 的迴圈」）
 - [ ] 選擇碼的編號：stack 動作、位址、寫入資料、結果、下一個 `PC`、檢查項目。測資檔要用
-- [ ] 各模組的名稱和埠
+- [ ] 各模組的名稱和埠。模組之間有哪些線已經列在 [cpu-interfaces.md](cpu-interfaces.md)，名字還沒定
+- [ ] 新的 `SP`（`FLUSH_SET`、`POP_FLUSH_SET`、`SET1` 的「指定的值」）由誰算、`allocv` 的配置大小由誰算：整理接線表時發現沒有寫，見 [cpu-interfaces.md](cpu-interfaces.md) 的「還沒定的事」
 - [x] 「結果選擇」這個模組、IR 和讀取暫存器放同一個模組、「先寫回再做指令自己的寫入」的順序：Claude 整理時補的，組員 1 在 2026-12-14 逐項確認，照原本寫的做
 - [ ] stack 動作的名字和分法（`PUSH`、`DROP1`、`BIN` 等）是 Claude 整理的，負責人寫 `decode` 和 stack unit 時可以改
 - [x] `alu` 的輸入選擇器放在哪個模組：自己一個小模組（2026-12-14）
@@ -603,4 +605,4 @@ stack 操作：
 
 ---
 
-本檔由 Claude 依 2026-12-14 與 Brian Duan 的討論起草。「為什麼這樣設計」裡的選擇是 Brian 逐題選的；control unit 是 Brian 加的。「每條指令的表」、stack 動作的整理、選擇器的來源清單、拍數是 Claude 照規格檔、`fsm.v`、`alu.v` 和模擬器整理和計算的，標「Claude 整理」的地方（stack 動作的名字、每條指令的表）還沒經過確認。內容是設計，沒有包含 Verilog。
+本檔由 Claude 依 2026-12-14 與 Brian Duan 的討論起草。「為什麼這樣設計」裡的選擇是 Brian 逐題選的；control unit 是 Brian 加的。「每條指令的表」、stack 動作的整理、選擇器的來源清單、拍數是 Claude 照規格檔、`fsm.v`、`alu.v` 和模擬器整理和計算的，標「Claude 整理」的地方（stack 動作的名字、每條指令的表）還沒經過確認。內容是設計，沒有包含 Verilog。同日由 Claude 加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結，和整理接線表時發現的兩項待定事項。

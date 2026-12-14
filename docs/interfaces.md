@@ -141,7 +141,7 @@ I2 只有 1 bit。中斷來不及處理時，連續兩次 vblank 只會記成一
 
 ### `cpu` 的埠名稱
 
-2026-12-12 由組員 1 定。這是 `cpu` 這一側的名字；頂層接上去的線、其他模組的埠叫什麼，由各自的負責人決定。
+2026-12-12 由組員 1 定。這是 `cpu` 這一側的名字；頂層接上去的線、其他模組的埠叫什麼，由各自的負責人決定。這些埠在 CPU 裡面接到哪個模組，見 [cpu-interfaces.md](cpu-interfaces.md)。
 
 | 文件裡的名稱 | 編號 | 埠 | 方向 | 寬度 |
 | --- | --- | --- | --- | --- |
@@ -283,4 +283,4 @@ spec 的「待確認事項」已經列出的（開機時怎麼放資料進 SDRAM
 
 ---
 
-本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論整理。2026-12-13 由 Claude 依 [cpu-fsm.md](cpu-fsm.md) 的每條指令拍數更新「提案」最後的速度估算說明。2026-12-14 由 Claude 依 [cpu-internals.md](cpu-internals.md) 更新 Q2、Q8 的 TOS cache 寫法和最多幾拍。
+本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論整理。2026-12-13 由 Claude 依 [cpu-fsm.md](cpu-fsm.md) 的每條指令拍數更新「提案」最後的速度估算說明。2026-12-14 由 Claude 依 [cpu-internals.md](cpu-internals.md) 更新 Q2、Q8 的 TOS cache 寫法和最多幾拍；同日加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結。
