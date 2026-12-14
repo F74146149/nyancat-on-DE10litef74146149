@@ -23,7 +23,7 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | `fsm` | 已寫好 | 有 | 走 state，數讀寫次數，拉 strobe。不知道現在是哪一條指令 |
 | `pc` | 已寫好 | 有 | 32 bit 的 `PC`，有 `write_enable` 和 `write_data` |
 | `alu` | 已寫好 | 沒有 | 算術、邏輯、移位、比較、tag 操作。直接看 opcode |
-| `decode` | 寫到一半 | 沒有 | 唯一認得 opcode 的地方。看指令和「現在是第幾次讀寫」，輸出給各模組的選擇碼 |
+| `decode` | 只有宣告（原本寫到一半，2026-12-14 稍晚組員 1 清掉重寫） | 沒有 | 唯一認得 opcode 的地方。看指令和「現在是第幾次讀寫」，輸出給各模組的選擇碼 |
 | control unit | 還沒寫 | 沒有 | 把 `decode`、`fsm`、stack unit 接起來：算讀寫次數、分辨這一次讀寫是誰的、決定每個暫存器哪一拍寫入 |
 | stack unit | 還沒寫 | 有 | `SP`、兩格 TOS cache、cache 裡有幾個值的計數器、比對位址 |
 | 指令和讀取暫存器 | 還沒寫 | 有 | IR，加上 4 個讀取暫存器 `R0`–`R3` |
@@ -517,7 +517,7 @@ stack 動作分不出這五種（`call` 和 `enter` 都是 `FLUSH_SET`，`callc`
 | 新的 `HP` | n 從哪來（固定、`imm16`、`byte2`、`T`） |
 | `alu` 的輸入選擇 | 用 2 個值還是 1 個 |
 
-[`decode.v`](../../rtl/cpu/decode.v) 現在輸出的 `trap`、`cause` 對應 `inst_undefined`；cause 固定是 9，由 trap 模組照 `trap_src` 給，`decode` 不用輸出。這個埠的名字定為 `inst_undefined`（2026-12-14），和 `fsm.v` 那一頭一樣；`decode.v` 由組員 1 自己改名。
+[`decode.v`](../../rtl/cpu/decode.v) 原本輸出的 `trap`、`cause` 對應 `inst_undefined`；cause 固定是 9，由 trap 模組照 `trap_src` 給，`decode` 不用輸出。這個埠的名字定為 `inst_undefined`（2026-12-14），和 `fsm.v` 那一頭一樣。`decode.v` 同日已經改名；稍晚重寫宣告時 `cause` 這個輸出沒有留。
 
 「每條指令的表」就是 `decode` 的真值表：一列對 `decode` 裡的一段。
 

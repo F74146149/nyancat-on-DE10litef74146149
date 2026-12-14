@@ -6,8 +6,8 @@
 
 **狀態**：線是照 cpu-internals.md 的設計（組員 1 在 2026-12-14 選的）一條一條追出來的，還沒有實作。這些都是 CPU 內部的事，不改任何介面，所以不用全組同意，由組員 1 決定。
 
-- 已經寫好的模組（`fsm`、`pc`、`alu`）和寫到一半的 `decode`，用的是程式裡現有的埠名，寫成 `像這樣`。
-- 其他的線在圖、偽代碼和接線表裡用中文名稱，方便討論。訊號和模組的名字列在「名字表」，組員 1 在 2026-12-14 都取了；每個模組有哪些埠列在「各模組的埠」。模組宣告還沒有寫：組員 1 說先不要寫（2026-12-14）。
+- 已經寫好的模組（`fsm`、`pc`、`alu`）和 `decode`，用的是程式裡原有的埠名，寫成 `像這樣`。`decode` 原本寫到一半；2026-12-14 稍晚組員 1 清掉內容，現在只有宣告。
+- 其他的線在圖、偽代碼和接線表裡用中文名稱，方便討論。訊號和模組的名字列在「名字表」，組員 1 在 2026-12-14 都取了；每個模組有哪些埠列在「各模組的埠」。模組宣告寫了（2026-12-14）：組員 1 原本說先不要寫，同日稍晚要 Claude 開始寫，還沒寫的 14 個模組各有一個只有宣告的檔案，在 `rtl/cpu/`。
 - **`[?]`** 是寬度或編號還沒定。2026-12-14 起接線表裡的寬度都定了，沒有 `[?]`。
 - 備註裡寫「Claude 整理」的，是 cpu-internals.md 沒有明寫、整理時為了把表填完整選的一種接法，要組員 1 確認，列在最後的「整理時補上的」。確認過的在備註和清單裡都有寫。
 - 追線時發現兩個地方 cpu-internals.md 沒有說由誰做（新的 `SP`、`allocv` 的大小）。組員 1 在 2026-12-14 定了：各多一個小模組，「新的 `SP` 選擇」和「新的 `HP`」，本檔已經照著改。
@@ -170,7 +170,7 @@ alu 的 out, alu 的 overflow = alu(opcode, in1, in2)
 
 | # | 訊號 | 寬度 | 從 | 到 | 備註 |
 | --- | --- | --- | --- | --- | --- |
-| K1 | `inst_undefined`、`inst_halt`、`inst_trap` | 各 1 | `decode` | `fsm` | 第一個的名字定為 `inst_undefined`，和 `fsm.v` 那一頭一樣（2026-12-14）。`decode.v` 已經改成 `inst_undefined`（2026-12-14 下午看到）；另外兩個還沒有 |
+| K1 | `inst_undefined`、`inst_halt`、`inst_trap` | 各 1 | `decode` | `fsm` | 第一個的名字定為 `inst_undefined`，和 `fsm.v` 那一頭一樣（2026-12-14）。`decode.v` 的宣告現在三個都有（2026-12-14 稍晚重寫宣告） |
 | K2 | `loop_init` | 8 | `decode` | `fsm` | 第一圈之後還要幾圈。不是迴圈的指令給 0 |
 | K3 | 要用幾個 | 2 | `decode` | stack unit | 0–2。執行前要在 cache 裡的值有幾個。stack unit 拿它和計數器算「要補幾次」。不接 control unit：control unit 只需要算好的次數（2026-12-14 定） |
 | K4 | 指令自己每圈讀幾次、寫幾次 | 各 3 | `decode` | control unit | 各 0–4。不含補和寫回 |
@@ -264,16 +264,17 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、K4、V7、
 | `alu` | `in1`、`in2` | input | 各 32 | V13 |
 | `alu` | `out` | output | 32 | V14 |
 | `alu` | `overflow` | output | 1 | H3。原本叫 `trap`；另外那個 `cause` 輸出組員 1 在 2026-12-14 拿掉了 |
-| `decode`（寫到一半） | `inst` | input | 32 | V3 |
-| `decode`（寫到一半） | `opcode`、`byte2`、`imm16` | output | 8 + 8 + 16 | K13 |
-| `decode`（寫到一半） | `inst_undefined` | output | 1 | K1。原本叫 `trap`，組員 1 在 2026-12-14 改了 |
-| `decode`（寫到一半） | `cause` | output | 8 | 用不到：UNIMPL 的 cause 由 trap 模組照 `trap_src` 給 |
+| `decode`（只有宣告） | `inst` | input | 32 | V3 |
+| `decode`（只有宣告） | `inst_nth_rd`、`inst_nth_wr` | input | 各 2 | C2 |
+| `decode`（只有宣告） | `opcode`、`byte2`、`imm16` | output | 8 + 8 + 16 | K13 |
+| `decode`（只有宣告） | `inst_undefined` | output | 1 | K1。原本叫 `trap`，組員 1 在 2026-12-14 改了 |
+| `decode`（只有宣告） | K1 的另外兩個、K2–K12、K14、K15 的 18 個輸出 | output | 照名字表 | 埠名就是線名，見「名字表」 |
 
-`fsm` 和 `pc` 另外有 `clock`、`reset`（E1、E2）。`decode` 還缺的輸入是 C2，還缺的輸出是 K1 的另外兩個、K2–K12、K14、K15。
+`fsm` 和 `pc` 另外有 `clock`、`reset`（E1、E2）。`decode` 的宣告在 2026-12-14 稍晚重寫：組員 1 清掉原本寫到一半的內容，要 Claude 照接線表和名字表寫宣告。現在是 3 個輸入、22 個輸出，接線表裡 `decode` 的線都有了；原本那個沒有人接的 8 bit `cause` 輸出沒有留。裡面的內容由組員 1 自己寫。
 
 ## 名字表
 
-取法是「一條線一個名字」（2026-12-14，組員 1 定）：接線表的每一條線取一個名字，線兩頭的新模組都用這個名字當埠名，`cpu.v` 裡的線也叫這個名字。已經寫好的 `fsm`、`pc`、`alu` 和寫到一半的 `decode` 不改，它們的埠名和線名不一樣的地方寫在備註。
+取法是「一條線一個名字」（2026-12-14，組員 1 定）：接線表的每一條線取一個名字，線兩頭的新模組都用這個名字當埠名，`cpu.v` 裡的線也叫這個名字。已經寫好的 `fsm`、`pc`、`alu` 和 `decode` 原有的埠不改，它們的埠名和線名不一樣的地方寫在備註。
 
 - 訊號的名字都填了，共 94 個（2026-12-14）。34 個是程式裡已經有的名字（`cpu.v`、`fsm.v`、`decode.v` 的埠）。18 個是暫存器的值，備註寫「文件寫 …」：16 個照文件現有的寫法改成小寫，上格和下格另外取名 `tos`、`nos`。其餘 42 個是組員 1 取的：K 組 15 個、C 組 10 個、V 組 15 個、H 組 3 個；其中 16 個同日又改了名，新的名字是 Claude 提、組員 1 同意的（K7、K8 的兩個、K12、K15、C4、C5、C7、C8、V7 的「要補幾次」、V8、V9、V15 和 V18 的三個），備註有寫原本的名字和改的理由。文件和說明文字裡還是寫大寫的 `SP`、`T`、`N`，只有 Verilog 的線名和埠名用這張表的名字。
 - 組員 1 給的時候打了問號的兩個（V9、V15）已經改名（2026-12-14），現在沒有標「可能再改」的。模組的名稱組員 1 也取了，在下面的「模組」表。
@@ -359,7 +360,7 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、K4、V7、
 | V10 | `ENV` | 32 | `env` | 文件寫 `ENV`，線名用小寫（2026-12-14 定） |
 | V10 | `GB` | 32 | `gb` | 文件寫 `GB`，線名用小寫（2026-12-14 定） |
 | V11 | `EPC` | 32 | `epc` | 文件寫 `EPC`，線名用小寫（2026-12-14 定） |
-| V11 | `CAUSE` | 32 | `cause` | 文件寫 `CAUSE`，線名用小寫（2026-12-14 定）。`decode` 有一個沒有接的 `cause` 埠，不是這條線 |
+| V11 | `CAUSE` | 32 | `cause` | 文件寫 `CAUSE`，線名用小寫（2026-12-14 定）。`decode` 原本有一個沒有接的 `cause` 埠，不是這條線；2026-12-14 稍晚重寫宣告時沒有留 |
 | V11 | `STATUS` | 32 | `status` | 文件寫 `STATUS`，線名用小寫（2026-12-14 定） |
 | V12 | 進入點位址 | 32 | `trap_entrypoint` | 組員 1 取的（2026-12-14） |
 | V13 | `alu` 的第一個輸入 | 32 | `alu_in1` | 組員 1 取的（2026-12-14）。`alu` 那一頭的埠叫 `in1` |
@@ -389,7 +390,7 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、K4、V7、
 | `fsm` | `fsm` | 已寫好 |
 | `pc` | `pc` | 已寫好 |
 | `alu` | `alu` | 已寫好 |
-| `decode` | `decode` | 寫到一半，宣告由組員 1 自己補 |
+| `decode` | `decode` | 只有宣告。原本寫到一半、宣告由組員 1 自己補；2026-12-14 稍晚組員 1 清掉內容，要 Claude 照接線表重寫宣告 |
 | control unit | `control_unit` | 組員 1 取的（2026-12-14） |
 | stack unit | `stack_unit` | 組員 1 取的（2026-12-14） |
 | 指令和讀取暫存器 | `ir_and_reg` | 組員 1 取的（2026-12-14） |
@@ -409,11 +410,11 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、K4、V7、
 
 還沒寫的 14 個模組，每個模組有哪些埠。這一節是照接線表和名字表列出來的，不是新的決定：一個模組的輸入是接線表裡「到」有它的線，輸出是「從」是它的線，埠名就是線名，寬度照名字表。和接線表不一致時以接線表為準。
 
-- 這是給組員 1 核對用的，也是之後照使用規則 10 抄成模組宣告的依據。**還沒有寫任何模組宣告**（2026-12-14，組員 1 說先不要寫）。
+- 這是給組員 1 核對用的，也是照使用規則 10 抄成模組宣告的依據。14 個模組的宣告已經照這一節寫在 `rtl/cpu/<名稱>.v`（2026-12-14，Claude 照表抄的，只有宣告、裡面沒有內容；組員 1 原本說先不要寫，同日稍晚要 Claude 開始寫）。組員 1 開始寫內容之後，那個檔案由組員 1 自己改。
 - 有暫存器的模組另外有 `clock`；`reset` 只接有規定 reset 值的（E2）。`ir_and_reg` 有 `clock`、沒有 `reset`。
 - `makeenv` 的做法定了之後，`write_data_selector` 和 `new_sp_selector` 會多輸入，這裡還沒有。
 - stack unit 的計數器沒有接出來。testbench 要看它的話怎麼看，由組員 1 定；要多一個輸出的話這張表要加。
-- 已經寫好的 `fsm`、`pc`、`alu` 和寫到一半的 `decode` 不在這裡，見「已經寫好的模組的埠」。
+- 已經寫好的 `fsm`、`pc`、`alu` 和只有宣告的 `decode` 不在這裡，見「已經寫好的模組的埠」。
 
 ### `control_unit`（control unit）
 
@@ -717,9 +718,9 @@ cpu-internals.md 沒有明寫，整理時選了一種接法。組員 1 確認或
 - [ ] 選擇碼的編號：寬度都定了，每個號碼代表什麼還沒定。原本有 13 條線的寬度是 `[?]`（K5–K11、K14–K16、C3、C5、H2）。編法定為二進位編號（2026-12-14，組員 1 定）：每個選項一個號碼，寬度是能放下選項數的最少 bit 數。線少，測資檔的一欄就是一個數字；代價是看波形要對照號碼表，選項超過 2 的次方時兩頭都要加 1 bit。沒選的做法是一個選項一條線。數得出選項的七條已經照選項數定了寬度（2026-12-14）：K5、K7 是 4 bit，K8 是 5 bit，K9、K14 是 3 bit，K15、C3 是 2 bit；選項是 Claude 照 cpu-internals.md 的來源表數的。C5 定為 1 bit，編號用 C2（2026-12-14；沒選的做法是四條各自的載入線，指令和讀取暫存器比較簡單，但多一條線，編法也和其他選擇碼不一樣）。H2 定為各 8 bit，照規格檔的 cause 欄位（2026-12-14；沒選的做法是 4 bit，線最少，但 trap 模組裡幾個來源寬度不一樣）。K10 和 K16 合成一個 4 bit 的「暫存器動作」（2026-12-14），14 種、剩 2 個空號，K16 拿掉；種類是 Claude 照「每條指令的表」的「還要改」那一欄數的。沒選的做法是分成兩組線：每個暫存器一條「要寫」的線加 `iret` 共 9 bit，再加三個來源的號碼 4 bit；各模組不用解動作碼，但 `decode` 這部分的輸出從 4 bit 變 13 bit，兩組線還要自己保證對得上。K11 定為兩個檢查的號碼，早的 3 bit、晚的 5 bit（2026-12-14）；組合是 Claude 照「每條指令的表」的「檢查」那一欄數的。沒選的做法是每個檢查項目一個欄位，共 16 bit：每項檢查只寫一次，但線多一倍，先報哪一個要另外定順序。K6 定為一個 5 bit 的號碼（2026-12-14），一種位址算式一個號碼，29 種、剩 3 個空號；算式是 Claude 照「每條指令的表」數的，`byte2`、`imm16` 多接到位址選擇。沒選的做法是拆成底（4 bit）、`decode` 算好的常數（19 bit）、加減項（3 bit）三個欄位，共 26 bit：位址選擇不認得算式，但線是 5 倍，`decode` 要做加法。到這裡 13 條線的寬度都定了，每個號碼代表什麼還沒定。每個號碼代表什麼都還沒定。K6 要帶三樣：底、常數、要不要加減右移的值（2026-12-14 更正，原本寫成常數和右移的值二選一）。
 - [x] **`byte2` 和 `b2` 又對不上**：統一用 `byte2`（2026-12-14，組員 1 定）。上午定名 `byte2` 之後，13:23 的 `decode.v` 這個埠一度叫 `b2`；組員 1 選了留 `byte2`，並把 `decode.v` 改回來（14:13 的版本是 `byte2`）。
 - [x] **V8 改成 1 bit 的「哪一格」**（2026-12-14，組員 1 定）。原本 stack unit 算好補和寫回的位址、資料給兩個選擇器（32 + 32 bit）。兩格的位址是固定的（上格 `SP − 4`、下格 `SP − 8`），兩個選擇器本來就收 `SP`、`T`、`N`，所以改成 stack unit 只說是哪一格，位址和資料由選擇器自己出。少 63 條線，stack unit 少兩個 32 bit 的輸出。代價：「上格在 `SP − 4`、下格在 `SP − 8`」變成 stack unit、位址選擇、寫入資料選擇三個模組都知道，改 cache 的擺法要改三個地方；位址選擇的測試表多兩列。
-- [ ] 各模組的名稱和埠的名字。取法定為一條線一個名字（2026-12-14，組員 1 定）：線兩頭的新模組都用線的名字當埠名。要取的名字最少，`cpu.v` 接線時線和埠同名，宣告可以直接從接線表抄。沒選的做法是各模組照自己的角度取埠名（像 `pc.v` 的 `write_data`、`out`）：單獨讀一個檔案比較自然，但同一條線兩頭名字不同，要取的名字多一倍。已經寫好的模組不改。暫存器的值照文件的寫法用小寫（2026-12-14，組員 1 定）：和 `fsm.v`、`cpu.v` 現有的埠一致，大寫留給 `localparam`；上格和下格例外，叫 `tos`、`nos`，因為 `t`、`n` 只有一個字母；代價是線名 `pc` 和模組名一樣，`cause` 和 `alu`、`decode` 沒接的埠同名。沒選的做法是照文件大寫。訊號和 14 個模組的名字組員 1 都取了（2026-12-14），列在「名字表」；打過問號的 `write_to_stack_tos`、`swapped_readback_data` 同日改成 `new_tos`、`forwarded_readback`。同日 Claude 檢查名字表，組員 1 同意改 9 個名字：32 bit 的值不叫 `_select`（V18 的三個改成 `fp_write_data`、`env_write_data`、`hp_write_data`），1 bit 的載入線不叫 `readback`（C4、C5 改成 `stack_cache_load`、`reg_load`），K12 改成 `alu_two_args`，C7 改成 `commit`，加上前面兩個。檢查時另外提的 7 項一致性的改名組員 1 同日也同意了：選擇碼都叫 `_select`（K7、K8 的 `write_from`、`result_from` 改成 `write_data_select`、`result_select`），K8 的常數 `imm` 改成 `result_const`，K15 的 `hp_size_select` 改成 `alloc_size_select`，V8 的 `stack_cache_select` 改成 `stack_cache_slot`，C8 的 `pc_write` 改成 `pc_write_enable`，V7 的 `stack_cache_readback_count` 改成 `stack_cache_refill_count`，模組 `trap` 改成 `trap_unit`。每個模組的埠列在「各模組的埠」，給組員 1 核對。模組宣告還沒寫，組員 1 說先不要寫。
+- [ ] 各模組的名稱和埠的名字。取法定為一條線一個名字（2026-12-14，組員 1 定）：線兩頭的新模組都用線的名字當埠名。要取的名字最少，`cpu.v` 接線時線和埠同名，宣告可以直接從接線表抄。沒選的做法是各模組照自己的角度取埠名（像 `pc.v` 的 `write_data`、`out`）：單獨讀一個檔案比較自然，但同一條線兩頭名字不同，要取的名字多一倍。已經寫好的模組不改。暫存器的值照文件的寫法用小寫（2026-12-14，組員 1 定）：和 `fsm.v`、`cpu.v` 現有的埠一致，大寫留給 `localparam`；上格和下格例外，叫 `tos`、`nos`，因為 `t`、`n` 只有一個字母；代價是線名 `pc` 和模組名一樣，`cause` 和 `alu`、`decode` 沒接的埠同名。沒選的做法是照文件大寫。訊號和 14 個模組的名字組員 1 都取了（2026-12-14），列在「名字表」；打過問號的 `write_to_stack_tos`、`swapped_readback_data` 同日改成 `new_tos`、`forwarded_readback`。同日 Claude 檢查名字表，組員 1 同意改 9 個名字：32 bit 的值不叫 `_select`（V18 的三個改成 `fp_write_data`、`env_write_data`、`hp_write_data`），1 bit 的載入線不叫 `readback`（C4、C5 改成 `stack_cache_load`、`reg_load`），K12 改成 `alu_two_args`，C7 改成 `commit`，加上前面兩個。檢查時另外提的 7 項一致性的改名組員 1 同日也同意了：選擇碼都叫 `_select`（K7、K8 的 `write_from`、`result_from` 改成 `write_data_select`、`result_select`），K8 的常數 `imm` 改成 `result_const`，K15 的 `hp_size_select` 改成 `alloc_size_select`，V8 的 `stack_cache_select` 改成 `stack_cache_slot`，C8 的 `pc_write` 改成 `pc_write_enable`，V7 的 `stack_cache_readback_count` 改成 `stack_cache_refill_count`，模組 `trap` 改成 `trap_unit`。每個模組的埠列在「各模組的埠」，給組員 1 核對。模組宣告原本組員 1 說先不要寫；同日稍晚組員 1 要 Claude 開始寫，14 個模組的宣告已經照「各模組的埠」寫在 `rtl/cpu/`。
 - [ ] `makeenv` 的做法。定了之後 K4 可能要分第一圈和之後每圈，F8 的 `iter_commit` 可能要接到 control unit，[cpu-fsm.md](cpu-fsm.md) 的 `rd_cnt_loop`、`wr_cnt_loop` 才用得到。
 
 ---
 
-本檔由 Claude 依 2026-12-14 Brian Duan 的要求整理：把 [cpu-internals.md](cpu-internals.md)（設計是 Brian 選的）和 `rtl/cpu/fsm.v`、`pc.v`、`alu.v`、`decode.v` 現有的埠整理成接線圖、偽代碼版接線和接線表。線的編號、中文名稱、圖的畫法是 Claude 定的；備註裡寫「Claude 整理」的接法和「會不會繞成一圈」的檢查是 Claude 照文件推的，還沒經過確認。同日 Brian 選了「新的 `SP`」和「新的 `HP`」的做法，Claude 把兩個模組加進圖和表。同日 Brian 要 Claude 再檢查一次有沒有沒討論到的介面：Claude 指出寫回兩個值時少一條線，Brian 選了由 control unit 給（C10），Claude 加進圖和表；同一次檢查找到的其他五點列在「還沒定的事」，K6 的備註照「每條指令的表」更正；五點裡 Brian 先定了 `alu` 的 `cause` 不接到檢查模組（H3 改成只有 `trap`），`decode` 那兩條線的名字（`byte2`、`inst_undefined`；Claude 把兩份文件的 `b2` 換成 `byte2`），和 control unit 不接計數器、「要用幾個」（K3、V7 跟著改），其他的還沒經過確認。同日 Brian 確認了「整理時補上的」裡的 E7、C9、H4、F4 四項，E9、C6 那一項選了另一種接法（`mem_wr` 直接進 stack unit，C6 拿掉），K10 那一項也選了另一種（`rdreg` 讀哪個暫存器併進 K8，K10 不接結果選擇），K13 那一項照原本的確認，系統暫存器的新值改成另外一個選擇器（多一個模組和 K16、V18 兩條線，Claude 加進圖和表），E2 那一項照原本的確認（IR 和 `R0`–`R3` 不接 reset）。到這裡「整理時補上的」十項都看過了。選擇碼的編法 Brian 選了二進位編號，並確認 K5、K7、K8、K9、K14、K15、C3 七條照選項數定寬度（選項是 Claude 數的），C5 定為 1 bit 加 C2 的編號，H2 定為各 8 bit，K10 和 K16 合成一個 4 bit 的暫存器動作（14 種是 Claude 數的），K11 定為早的 3 bit、晚的 5 bit 兩個檢查號碼（組合是 Claude 數的），K6 定為一個 5 bit 的號碼（29 種算式是 Claude 數的）。到這裡接線表裡沒有 `[?]` 了。名字的取法 Brian 選了一條線一個名字，Claude 加了「名字表」，只填程式裡已經有的名字，其他留空給 Brian 填；`byte2` 和 `b2` 又對不上一次，Brian 定為 `byte2`；18 個暫存器的值 Brian 選了小寫，其中上格、下格 Brian 取名 `tos`、`nos`，Claude 填進名字表。K、C、V、H 四組和 14 個模組的名字是 Brian 取的；取 V8 時 Brian 把它改成 1 bit 的「哪一格」（0 是上格）。Claude 照接線表和名字表列出「各模組的埠」，沒有寫模組宣告。同日下午 Brian 改了 `alu.v`（`trap` 改名 `overflow`、拿掉 `cause`），Claude 照著更新本檔。同日 Brian 要 Claude 檢查名字表裡的名字，Claude 提了 6 組值得改的，Brian 同意，Claude 把那 9 個名字改進名字表和「各模組的埠」。Brian 接著也同意了另外 7 項一致性的改名（7 個訊號和模組 `trap`），Claude 一併改了。內容是設計，沒有包含 Verilog。
+本檔由 Claude 依 2026-12-14 Brian Duan 的要求整理：把 [cpu-internals.md](cpu-internals.md)（設計是 Brian 選的）和 `rtl/cpu/fsm.v`、`pc.v`、`alu.v`、`decode.v` 現有的埠整理成接線圖、偽代碼版接線和接線表。線的編號、中文名稱、圖的畫法是 Claude 定的；備註裡寫「Claude 整理」的接法和「會不會繞成一圈」的檢查是 Claude 照文件推的，還沒經過確認。同日 Brian 選了「新的 `SP`」和「新的 `HP`」的做法，Claude 把兩個模組加進圖和表。同日 Brian 要 Claude 再檢查一次有沒有沒討論到的介面：Claude 指出寫回兩個值時少一條線，Brian 選了由 control unit 給（C10），Claude 加進圖和表；同一次檢查找到的其他五點列在「還沒定的事」，K6 的備註照「每條指令的表」更正；五點裡 Brian 先定了 `alu` 的 `cause` 不接到檢查模組（H3 改成只有 `trap`），`decode` 那兩條線的名字（`byte2`、`inst_undefined`；Claude 把兩份文件的 `b2` 換成 `byte2`），和 control unit 不接計數器、「要用幾個」（K3、V7 跟著改），其他的還沒經過確認。同日 Brian 確認了「整理時補上的」裡的 E7、C9、H4、F4 四項，E9、C6 那一項選了另一種接法（`mem_wr` 直接進 stack unit，C6 拿掉），K10 那一項也選了另一種（`rdreg` 讀哪個暫存器併進 K8，K10 不接結果選擇），K13 那一項照原本的確認，系統暫存器的新值改成另外一個選擇器（多一個模組和 K16、V18 兩條線，Claude 加進圖和表），E2 那一項照原本的確認（IR 和 `R0`–`R3` 不接 reset）。到這裡「整理時補上的」十項都看過了。選擇碼的編法 Brian 選了二進位編號，並確認 K5、K7、K8、K9、K14、K15、C3 七條照選項數定寬度（選項是 Claude 數的），C5 定為 1 bit 加 C2 的編號，H2 定為各 8 bit，K10 和 K16 合成一個 4 bit 的暫存器動作（14 種是 Claude 數的），K11 定為早的 3 bit、晚的 5 bit 兩個檢查號碼（組合是 Claude 數的），K6 定為一個 5 bit 的號碼（29 種算式是 Claude 數的）。到這裡接線表裡沒有 `[?]` 了。名字的取法 Brian 選了一條線一個名字，Claude 加了「名字表」，只填程式裡已經有的名字，其他留空給 Brian 填；`byte2` 和 `b2` 又對不上一次，Brian 定為 `byte2`；18 個暫存器的值 Brian 選了小寫，其中上格、下格 Brian 取名 `tos`、`nos`，Claude 填進名字表。K、C、V、H 四組和 14 個模組的名字是 Brian 取的；取 V8 時 Brian 把它改成 1 bit 的「哪一格」（0 是上格）。Claude 照接線表和名字表列出「各模組的埠」，沒有寫模組宣告。同日下午 Brian 改了 `alu.v`（`trap` 改名 `overflow`、拿掉 `cause`），Claude 照著更新本檔。同日 Brian 要 Claude 檢查名字表裡的名字，Claude 提了 6 組值得改的，Brian 同意，Claude 把那 9 個名字改進名字表和「各模組的埠」。Brian 接著也同意了另外 7 項一致性的改名（7 個訊號和模組 `trap`），Claude 一併改了。同日稍晚 Brian 要 Claude 開始寫模組宣告，Claude 照「各模組的埠」在 `rtl/cpu/` 建立 14 個只有宣告的檔案，並更新本檔寫「還沒有寫」的三個地方。接著 Brian 清掉 `decode.v` 原本寫到一半的內容，要 Claude 重寫；Claude 只照接線表和名字表寫了宣告（3 個輸入、22 個輸出，沒有留 `cause`），沒有寫內容，並更新本檔描述 `decode.v` 現況的地方。本檔的內容是設計，沒有包含 Verilog。
