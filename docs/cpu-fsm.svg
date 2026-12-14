@@ -75,8 +75,8 @@
 <g font-size="12" fill="#5F5E5A" dominant-baseline="central">
 <text x="212" y="128" text-anchor="middle">irq</text>
 <text x="174" y="368">undefined</text>
-<text x="308" y="425">type_error、heap_full、trap</text>
-<text x="445" y="404" text-anchor="middle">runtime_fault</text>
+<text x="308" y="425">run_fault、trap</text>
+<text x="445" y="404" text-anchor="middle">exec_fault</text>
 <text x="236" y="300" text-anchor="end">halt</text>
 <text x="298" y="300">in_trap</text>
 <text x="425" y="190" text-anchor="end">!in_trap</text>
