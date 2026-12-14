@@ -41,6 +41,9 @@
             pkgs.rust-analyzer
             pkgs.rustfmt
             pkgs.clippy
+            # Verilog editor tooling: a language server (diagnostics, hover, go to definition).
+            # Not verible: nixpkgs has no macOS binary of it, and it fails to build there.
+            pkgs.slang-server
           ];
 
           # nixpkgs' rustc ships without rust-src; rust-analyzer needs it to resolve `std`.
