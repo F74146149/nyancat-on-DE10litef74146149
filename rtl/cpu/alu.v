@@ -9,9 +9,7 @@ module alu(
     input  wire [31:0] in2,
 
     output reg [31:0] out,
-    output reg trap,
-    output reg [7:0] cause
-    
+    output reg overflow
 );
 
     wire [2:0] kind = opcode[7:5];
@@ -22,12 +20,10 @@ module alu(
                      : in2;
 
     reg [31:0] r;
-    reg overflow;
 
 
     always @(*) begin
-        trap = 0;
-        cause = 0;
+        overflow = 0;
         out = 114514;
         r = 0;
         overflow = 0;
@@ -37,13 +33,7 @@ module alu(
                 if (kind == 3'b100) begin
                     r = $signed(a) + $signed(b);
                     overflow = ((a[31] ^ r[31]) & (b[31] ^ r[31])) ;
-
-                    if (overflow) begin
-                        trap = 1;
-                        cause = 2;
-                    end else begin
-                        out = r;
-                    end
+                    out = r;
                 end else begin
                     out = a + b;
                 end
@@ -52,13 +42,7 @@ module alu(
                 if (kind == 3'b100) begin
                     r = $signed(a) - $signed(b);
                     overflow = ((a[31] ^ b[31]) & (a[31] ^ r[31])) ;
-
-                    if (overflow) begin
-                        trap = 1;
-                        cause = 2;
-                    end else begin
-                        out = r;
-                    end
+                    out = r;
                 end else begin
                     out = a - b;
                 end
@@ -69,8 +53,7 @@ module alu(
             5'b00101: out = ~a;
             5'b00110: begin
                 if (kind == 3'b101 && !(a[31] == a[30] && a[30] == a[29] && a[29] == a[28] )) begin
-                    trap = 1;
-                    cause = 2;
+                    overflow = 1;
                 end else begin
                     out = a << b;
                 end
@@ -80,13 +63,13 @@ module alu(
             5'b01001: out = a == b ? `T : `NIL;
             5'b01010: out = a < b ? `T : `NIL;
             5'b01011: out = $signed(a) < $signed(b) ? `T : `NIL;
-            5'b01100: begin trap = 1; cause = 9; end 
-            5'b01101: begin trap = 1; cause = 9; end 
-            5'b01110: begin trap = 1; cause = 9; end 
+            // [opt] fxmul, fxdiv, fxmod
+            // 5'b01100: begin  end 
+            // 5'b01101: begin  end 
+            // 5'b01110: begin  end 
             5'b01111: begin
                 if (kind == 3'b100 && a == {1'b1, 31'b0}) begin
-                    trap = 1;
-                    cause = 2;
+                    overflow = 1;
                 end else begin
                     out = ~a + 1;
                 end
