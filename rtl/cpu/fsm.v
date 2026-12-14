@@ -24,9 +24,8 @@ module fsm (
     input  wire [7:0] loop_init,       // 第一圈之後還要幾圈；非迴圈指令給 0
 
     // datapath 的錯誤判斷 
-    input  wire       type_error,      // RUN：只看 TOS 或暫存器就知道的
-    input  wire       heap_full,       // RUN：HP + 大小 > HL
-    input  wire       runtime_fault,   // EXECUTE：要讀完或算完才知道的
+    input  wire       run_fault,       // RUN：不用看stack就知道的 / HP + 大小 > HL
+    input  wire       exec_fault,      // EXECUTE：要讀完或算完才知道的
 
     // 給 datapath 
     output reg  [3:0] state,
@@ -62,7 +61,7 @@ module fsm (
 
     localparam [1:0]
         TS_UNIMPL     = 2'd0,   // DECODE
-        TS_RUN_FAULT  = 2'd1,   // RUN：type_error、HEAP_FULL
+        TS_RUN_FAULT  = 2'd1,   // RUN
         TS_TRAP_INST  = 2'd2,   // RUN：trap 指令（EPC = PC + 4，CAUSE = %a）
         TS_EXEC_FAULT = 2'd3;   // EXECUTE
 
@@ -102,7 +101,7 @@ module fsm (
             S_RUN: begin
                 if (chk_en & inst_halt)
                     state_n = S_HALT;
-                else if (chk_en & (type_error | heap_full | inst_trap))
+                else if (chk_en & (run_fault | inst_trap))
                     state_n = S_TRAP;
                 else if (rd_nz)
                     state_n = S_MEM_REQ_R;
@@ -115,7 +114,7 @@ module fsm (
             S_MEM_WAIT_R: if (mem_ready) state_n = S_MEM_REQ_R;
 
             S_EXECUTE: begin
-                if (chk_en & runtime_fault)
+                if (chk_en & exec_fault)
                     state_n = S_TRAP;
                 else if (wr_nz)
                     state_n = S_MEM_REQ_W;
@@ -211,7 +210,7 @@ module fsm (
         else if (state_n == S_TRAP) begin
             case (state)
                 S_DECODE:  trap_src <= TS_UNIMPL;
-                S_RUN:     trap_src <= (type_error | heap_full) ? TS_RUN_FAULT
+                S_RUN:     trap_src <= (run_fault) ? TS_RUN_FAULT
                                                                 : TS_TRAP_INST;
                 S_EXECUTE: trap_src <= TS_EXEC_FAULT;
                 default:   trap_src <= trap_src;
