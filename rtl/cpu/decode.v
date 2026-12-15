@@ -82,25 +82,32 @@ module decode (
 
 
         case (opcode)
+            // nop
             8'h00: ;
+            // halt
             8'h01: inst_halt = 1;
+            // pushi
             8'h10: begin
                 stack_op = 1;
                 result_select = 5;
                 result_const = {{16{imm16[15]}}, imm16} << 3;
             end
+            // radd
             8'h20: begin
                 required_stack_cache_count = 2;
                 stack_op = 5;
                 alu_two_args = 1;
             end
+            // jmp
             8'h40: pc_select = 1;
+            // ldlocal
             8'h73: begin
                 inst_rd_per_loop = 1;
                 address_select = 11;
                 stack_op = 1;
                 result_select = 3;
             end
+            // stlocal
             8'h74: begin
                 required_stack_cache_count = 1;
                 inst_wr_per_loop = 1;
