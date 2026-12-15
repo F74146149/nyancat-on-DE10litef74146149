@@ -86,6 +86,10 @@ module decode (
             8'h00: ;
             // halt
             8'h01: inst_halt = 1;
+            // trap
+            8'h02: inst_trap = 1;
+            // iret
+            8'h03: begin sysreg_op = 14; pc_select = 7; end 
             // rdreg
             8'h04: begin
                 stack_op = 1;
