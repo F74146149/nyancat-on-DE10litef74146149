@@ -197,8 +197,65 @@ module decode (
                 write_data_select = 0;
                 stack_op = 2;
             end
+            // fxadd, fxsub
+            8'h80, 8'h81: begin
+                stack_op = 5;
+                required_stack_cache_count = 2;
+                alu_two_args = 1;
+                exec_check = 1;
+            end
             
+            // fxeq, fxlt, fxle, fxgt, fxge
+            8'h89, 8'h8b, 8'h90, 8'h91, 8'h92: begin
+                stack_op = 5;
+                required_stack_cache_count = 2;
+                alu_two_args = 1;
+                exec_check = 2;
+            end
+            // eq
+            8'ha9: begin
+                required_stack_cache_count = 2;
+                alu_two_args = 1;
+                stack_op = 5;
+            end
             
+
+            // fxneg
+            8'h8f:begin 
+                exec_check=3;
+                stack_op = 4;
+                required_stack_cache_count = 1;
+            end
+            // rawfix
+            8'ha6:begin
+                exec_check=4;
+                stack_op = 4;
+                required_stack_cache_count = 1;
+            end
+            // fixraw
+            8'ha8:begin
+                exec_check=5;
+                stack_op = 4;
+                required_stack_cache_count = 1;
+            end
+            // codeaddr
+            8'ha7:begin
+                exec_check=6;
+                stack_op = 4;
+                required_stack_cache_count = 1;
+            end
+            // ptraddr
+            8'hb4:begin 
+                exec_check=7;
+                stack_op = 4;
+                required_stack_cache_count = 1;
+            end
+            // tagof, settag, tagp
+            8'hb3, 8'hb5, 8'hb6:begin 	
+                stack_op = 4;
+                required_stack_cache_count = 1;
+            end
+
         endcase
     end
 
