@@ -263,6 +263,17 @@ module decode (
                 stack_op = 2;
                 run_check = 4;
             end
+            // enter 
+            8'h70: begin 
+                stack_op = 7;
+                new_sp_select = 3;
+                write_data_select = 6;
+                address_select = 12;
+                if (byte2 != 0) begin
+                    inst_wr_per_loop = 1;
+                    loop_init = byte2 - 1;
+                end
+            end
             // ldlocal
             8'h73: begin
                 inst_rd_per_loop = 1;
