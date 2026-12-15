@@ -54,8 +54,8 @@ module tb_cpu;
 
   // 在上升沿記錄要印的值
   always @(posedge clock) begin
-    something_to_print <= u_cpu.inst_commit;
-    if (u_cpu.inst_commit) begin 
+    something_to_print <= u_cpu.inst_commit || (u_cpu.goto_trap && !u_cpu.in_trap);
+    if (u_cpu.inst_commit || (u_cpu.goto_trap && !u_cpu.in_trap)) begin 
       ir <= u_cpu.ir;
       pc <= u_cpu.pc;
     end
