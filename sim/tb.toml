@@ -133,3 +133,12 @@ inputs = [
   "loop_n:8", "byte2:8", "imm16:16",
 ]
 outputs = ["address:32"]
+
+[tb.sysreg]
+mode = "seq"
+inputs = [
+  "reset:1", "sysreg_op:4", "commit:1",
+  "fp_write_data:32", "env_write_data:32", "hp_write_data:32", "tos:32",
+]
+# reset 後只有 fp 有定義 (= 0)，其他四個在寫入之前寫 x，不檢查
+outputs = ["fp:32", "hp:32", "hl:32", "env:32", "gb:32"]
