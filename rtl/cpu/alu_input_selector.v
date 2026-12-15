@@ -8,4 +8,7 @@ module alu_input_selector (
     output wire [31:0] alu_in2
 );
 
+    assign alu_in1 = alu_two_args ? nos : tos;
+    assign alu_in2 = alu_two_args ? tos : byte2[7:5];
+
 endmodule
