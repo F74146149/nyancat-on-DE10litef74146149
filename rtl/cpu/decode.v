@@ -112,6 +112,63 @@ module decode (
                 result_select = 5;
                 result_const = imm16;
             end
+            // pushspecial
+            8'h12: begin
+                stack_op = 1;
+                result_select = 5;
+                result_const = {{21{1'b0}}, byte2, 3'b110};
+            end
+            // pushcode
+            8'h13: begin
+                stack_op = 1;
+                result_select = 5;
+                result_const = {{13{1'b0}}, imm16, 3'b101};
+            end
+            // dup
+            8'h14: begin
+                required_stack_cache_count = 1;
+                stack_op = 1;
+                result_select = 1;
+            end
+            // drop
+            8'h15: begin
+                stack_op = 2;
+            end
+            // swap
+            8'h16: begin
+                required_stack_cache_count = 2;
+                stack_op = 6;
+                result_select = 2;
+            end
+            // over
+            8'h17: begin
+                required_stack_cache_count = 2;
+                stack_op = 1;
+                result_select = 2;
+            end
+            // rot
+            8'h18: begin
+                required_stack_cache_count = 2;
+                inst_rd_per_loop = 1;
+                inst_wr_per_loop = 1;
+                address_select = 0;
+                write_data_select = 1;
+                stack_op = 6;
+                result_select = 3;
+            end
+            // pick 
+            8'h19: begin
+                inst_rd_per_loop = 1;
+                address_select = 1;
+                stack_op = 1;
+                result_select = 3;
+            end
+            // pushptr
+            8'h1a: begin
+                stack_op = 1;
+                result_select = 5;
+                result_const = {{16{1'b0}}, imm16[15:3], inst[23:21]};
+            end
             // radd
             8'h20: begin
                 required_stack_cache_count = 2;
