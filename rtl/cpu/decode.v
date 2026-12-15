@@ -200,6 +200,39 @@ module decode (
                 stack_op = 2;
                 required_stack_cache_count = 1;
             end
+            // load_32
+            8'h52: begin
+                required_stack_cache_count = 1;
+                inst_rd_per_loop = 1;
+                address_select = 17;
+                stack_op = 4;
+                result_select = 3;
+                exec_check = 8;
+            end
+            // store_32
+            8'h55: begin
+                required_stack_cache_count = 2;
+                inst_wr_per_loop = 1;
+                address_select = 18;
+                stack_op = 3;
+                exec_check = 9;
+            end
+            // load_abs
+            8'h56: begin
+                inst_rd_per_loop = 1;
+                address_select = 16;
+                stack_op = 1;
+                result_select = 3;
+                run_check = 4;
+            end
+            // store_abs
+            8'h57: begin
+                required_stack_cache_count =1;
+                inst_wr_per_loop = 1;
+                address_select = 16;
+                stack_op = 2;
+                run_check = 4;
+            end
             // ldlocal
             8'h73: begin
                 inst_rd_per_loop = 1;
@@ -213,6 +246,20 @@ module decode (
                 inst_wr_per_loop = 1;
                 address_select = 11;
                 write_data_select = 0;
+                stack_op = 2;
+            end
+            // ldglobal
+            8'h7b: begin
+                inst_rd_per_loop = 1;
+                address_select = 15;
+                stack_op = 1;
+                result_select = 3;
+            end
+            // stglobal
+            8'h7c: begin
+                required_stack_cache_count =1;
+                inst_wr_per_loop = 1;
+                address_select = 15;
                 stack_op = 2;
             end
             // fxadd, fxsub
