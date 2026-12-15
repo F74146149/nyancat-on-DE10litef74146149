@@ -85,3 +85,11 @@ outputs = [
   "alu_two_args:1", "opcode:8", "byte2:8", "imm16:16",
   "new_sp_select:3", "alloc_size_select:2",
 ]
+
+[tb.pc_selector]
+mode = "comb"
+inputs = [
+  "pc_select:3", "goto_trap:1", "goto_irq:1",
+  "pc:32", "imm16:16", "tos:32", "r0:32", "r2:32", "epc:32", "trap_entrypoint:32",
+]
+outputs = ["new_pc:32"]
