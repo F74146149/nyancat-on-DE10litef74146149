@@ -142,3 +142,9 @@ inputs = [
 ]
 # reset 後只有 fp 有定義 (= 0)，其他四個在寫入之前寫 x，不檢查
 outputs = ["fp:32", "hp:32", "hl:32", "env:32", "gb:32"]
+
+[tb.sysreg_new_data_selector]
+mode = "comb"
+inputs = ["sysreg_op:4", "tos:32", "sp:32", "r0:32", "r1:32", "new_hp:32"]
+# 每個輸出只在 sysreg 會存它的號碼檢查，其他號碼寫 x，不檢查
+outputs = ["fp_write_data:32", "env_write_data:32", "hp_write_data:32"]
