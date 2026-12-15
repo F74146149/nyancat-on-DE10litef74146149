@@ -200,6 +200,36 @@ module decode (
                 stack_op = 2;
                 required_stack_cache_count = 1;
             end
+            // call 
+            8'h44: begin
+                inst_wr_per_loop = 4;
+                stack_op = 7;
+                sysreg_op = 10;
+                pc_select = 1;
+                case (inst_nth_wr) 
+                    0: begin address_select = 3; write_data_select = 2; end
+                    1: begin address_select = 4; write_data_select = 3; end
+                    2: begin address_select = 5; write_data_select = 4; end
+                    3: begin address_select = 6; write_data_select = 5; end
+                endcase
+            end
+            // ret 
+            8'h46: begin
+                required_stack_cache_count = 1;
+                inst_rd_per_loop = 4;
+                run_check = 3;
+                stack_op = 9;
+                result_select = 1;
+                new_sp_select = 4;
+                sysreg_op = 12;
+                pc_select = 5;
+                case (inst_nth_rd)
+                    0: address_select=7; 
+                    1: address_select=8; 
+                    2: address_select=9; 
+                    3: address_select=10; 
+                endcase
+            end
             // load_32
             8'h52: begin
                 required_stack_cache_count = 1;
