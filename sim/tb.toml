@@ -124,3 +124,12 @@ inputs = [
   "tos:32", "nos:32", "fp:32", "env:32", "pc:32", "byte2:8", "imm16:16",
 ]
 outputs = ["write_data:32"]
+
+[tb.address_selector]
+mode = "comb"
+inputs = [
+  "address_select:5", "bus_select:2", "stack_cache_slot:1",
+  "pc:32", "sp:32", "fp:32", "hp:32", "gb:32", "env:32", "tos:32", "nos:32", "r0:32",
+  "loop_n:8", "byte2:8", "imm16:16",
+]
+outputs = ["address:32"]
