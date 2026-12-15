@@ -86,11 +86,31 @@ module decode (
             8'h00: ;
             // halt
             8'h01: inst_halt = 1;
+            // wrreg
+            8'h05: begin
+                required_stack_cache_count = 1;
+                run_check = 2;
+                sysreg_op = byte2[7:4];
+
+                if (byte2[7:4] == 0) begin
+                    stack_op = 8;
+                    new_sp_select = 2;
+                end else begin
+                    stack_op = 2;
+                    new_sp_select = 0;
+                end
+            end
             // pushi
             8'h10: begin
                 stack_op = 1;
                 result_select = 5;
                 result_const = {{16{imm16[15]}}, imm16} << 3;
+            end
+            // pushraw
+            8'h11: begin
+                stack_op = 1;
+                result_select = 5;
+                result_const = imm16;
             end
             // radd
             8'h20: begin
