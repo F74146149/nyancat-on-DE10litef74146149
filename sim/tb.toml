@@ -93,3 +93,13 @@ inputs = [
   "pc:32", "imm16:16", "tos:32", "r0:32", "r2:32", "epc:32", "trap_entrypoint:32",
 ]
 outputs = ["new_pc:32"]
+
+[tb.runtime_check]
+mode = "comb"
+inputs = [
+  "run_check:3", "exec_check:5", "byte2:8", "imm16:16",
+  "tos:32", "nos:32", "r0:32", "r1:32", "fp:32", "hl:32", "env:32", "new_hp:32",
+  "alu_overflow:1",
+]
+# fault = 0 的列，cause 在 CSV 寫 x，不檢查
+outputs = ["run_fault:1", "exec_fault:1", "run_cause:8", "exec_cause:8"]
