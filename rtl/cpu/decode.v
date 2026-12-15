@@ -86,6 +86,12 @@ module decode (
             8'h00: ;
             // halt
             8'h01: inst_halt = 1;
+            // rdreg
+            8'h04: begin
+                stack_op = 1;
+                run_check = 1;
+                result_select = 16 + byte2[7:4];
+            end
             // wrreg
             8'h05: begin
                 required_stack_cache_count = 1;
@@ -274,6 +280,25 @@ module decode (
                     loop_init = byte2 - 1;
                 end
             end
+            // ldarg
+            8'h71: begin
+                inst_rd_per_loop = 2;
+                exec_check = 10;
+                stack_op = 1;
+                result_select = 4;
+                if (inst_nth_rd == 0) address_select = 10;
+                else if (inst_nth_rd == 1) address_select = 13;
+            end
+            // starg
+            8'h72: begin
+                required_stack_cache_count =1;
+                inst_rd_per_loop = 1;
+                inst_wr_per_loop = 1;
+                stack_op = 2;
+                exec_check = 10;
+                if (inst_nth_rd == 0) address_select = 10;
+                else if (inst_nth_rd == 1) address_select = 13;
+            end
             // ldlocal
             8'h73: begin
                 inst_rd_per_loop = 1;
@@ -302,6 +327,23 @@ module decode (
                 inst_wr_per_loop = 1;
                 address_select = 15;
                 stack_op = 2;
+            end
+            // argc
+            8'h7d: begin
+                inst_rd_per_loop = 1;
+                address_select = 10;
+                stack_op = 1;
+                result_select = 6;
+            end
+            // argref
+            8'h7e: begin
+                required_stack_cache_count = 1;
+                inst_rd_per_loop = 2;
+                exec_check =11;
+                stack_op =4;
+                result_select =4;
+                if(inst_nth_rd==0)address_select=10;
+                else if(inst_nth_rd==1)address_select=14;
             end
             // fxadd, fxsub
             8'h80, 8'h81: begin
