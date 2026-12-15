@@ -1,0 +1,144 @@
+# tbgen 規格檔。路徑都是相對於執行 tbgen 時的目錄 (或 --root)。
+#
+# 欄位語法: "[#]name[:width][:h|d|b]"
+#   name          寬度從 dut 檔讀，格式預設 %h
+#   name:4        自己指定寬度 (沒有 dut 檔時一定要寫；有的話會跟 DUT 比對)
+#   name:d        用 %d 讀
+#   #name:2       info 欄位：只讀進來，失敗時印出，不驅動也不檢查
+#
+# CSV 欄位順序 = inputs，然後 outputs (期望值)，最後一欄是 name。
+# 期望值裡的 x bit 代表不在乎。
+#
+# mode:
+#   comb     組合電路：套用輸入 → #settle → 檢查 → 等到下一列
+#   seq      負緣套用 → 正緣 DUT 取樣 → #settle → 檢查暫存器結果
+#   seq_pre  負緣套用 → #settle → 檢查 (正緣前的組合輸出)，下一個正緣才寫入
+#
+# 有給 dut 的話：
+#   - 寬度自動從 DUT 讀出來
+#   - inputs / outputs 沒寫，就照 DUT 宣告順序 (seq 模式會自動拿掉 clock)
+#   - DUT 有、CSV 沒有的 input 固定接 0，output 不檢查 (會印出警告)
+
+[defaults]
+golden_dir = "sim/golden"
+out_dir    = "sim/tb"
+# rtl_dir  = "rtl"            # 有設定的話，dut 預設為 rtl/<module>.v
+timescale  = "1ns/1ps"
+period     = 10
+settle     = 1
+clock      = "clock"
+name_width = 64
+fatal      = true             # 有錯就 $fatal → exit code 1
+# vcd      = "sim/wave/{module}.vcd"
+
+[tb.control_unit]
+mode = "comb"
+# dut = "rtl/control_unit.v"
+inputs = [
+  "state:4", "read_need_ram:3", "write_need_ram:3",
+  "rd_data_load:1", "inst_commit:1",
+  "inst_rd_per_loop:3", "inst_wr_per_loop:3",
+  "stack_cache_refill_count:2", "stack_cache_writeback_count:2",
+  "in_trap:1",
+]
+outputs = [
+  "rd_cnt_init:3", "rd_cnt_loop:3", "wr_cnt_init:3", "wr_cnt_loop:3",
+  "inst_nth_rd:2", "inst_nth_wr:2", "bus_select:2",
+  "stack_cache_load:1", "reg_load:1", "commit:1", "pc_write_enable:1",
+  "goto_trap:1", "goto_irq:1", "nth_writeback:1",
+]
+
+[tb.ir_and_reg]
+mode = "seq"
+inputs = [
+  "ir_load:1", "readback:32", "reg_load:1", "inst_nth_rd:2:d", "forwarded_readback:32",
+]
+outputs = ["ir:32", "r0:32", "r1:32", "r2:32", "r3:32"]
+
+[tb.stack_unit]
+mode = "seq_pre"
+inputs = [
+  "reset:1", "required_stack_cache_count:2", "stack_op:4", "new_tos:32", "new_sp:32",
+  "stack_cache_load:1", "nth_writeback:1", "commit:1",
+  "readback:32", "address:32", "write_data:32", "write_enable:1",
+]
+outputs = [
+  "#count:2",                       # golden model 的內部狀態，只在失敗時印出
+  "sp:32", "tos:32", "nos:32",
+  "stack_cache_refill_count:2", "stack_cache_writeback_count:2",
+  "stack_cache_slot:1", "forwarded_readback:32",
+]
+
+[tb.alu]
+mode = "comb"
+inputs = ["opcode:8", "in1:32", "in2:32"]
+outputs = ["out:32", "overflow:1"]     # overflow = 1 的列，out 在 CSV 寫 x，不檢查
+
+[tb.decode]
+mode = "comb"
+inputs = ["inst:32", "inst_nth_rd:2", "inst_nth_wr:2"]
+outputs = [
+  "inst_undefined:1", "inst_halt:1", "inst_trap:1", "loop_init:8",
+  "required_stack_cache_count:2", "inst_rd_per_loop:3", "inst_wr_per_loop:3",
+  "stack_op:4", "address_select:5", "write_data_select:4", "result_select:5",
+  "result_const:32", "pc_select:3", "sysreg_op:4", "run_check:3", "exec_check:5",
+  "alu_two_args:1", "opcode:8", "byte2:8", "imm16:16",
+  "new_sp_select:3", "alloc_size_select:2",
+]
+
+[tb.pc_selector]
+mode = "comb"
+inputs = [
+  "pc_select:3", "goto_trap:1", "goto_irq:1",
+  "pc:32", "imm16:16", "tos:32", "r0:32", "r2:32", "epc:32", "trap_entrypoint:32",
+]
+outputs = ["new_pc:32"]
+
+[tb.runtime_check]
+mode = "comb"
+inputs = [
+  "run_check:3", "exec_check:5", "byte2:8", "imm16:16",
+  "tos:32", "nos:32", "r0:32", "r1:32", "fp:32", "hl:32", "env:32", "new_hp:32",
+  "alu_overflow:1",
+]
+# fault = 0 的列，cause 在 CSV 寫 x，不檢查
+outputs = ["run_fault:1", "exec_fault:1", "run_cause:8", "exec_cause:8"]
+
+[tb.result_selector]
+mode = "comb"
+inputs = [
+  "result_select:5", "result_const:32", "alu_out:32", "tos:32", "nos:32", "r0:32", "r1:32",
+  "sp:32", "fp:32", "hp:32", "hl:32", "env:32", "gb:32", "epc:32", "cause:32", "status:32",
+]
+outputs = ["new_tos:32"]
+
+[tb.alu_input_selector]
+mode = "comb"
+inputs = ["alu_two_args:1", "tos:32", "nos:32", "byte2:8"]
+outputs = ["alu_in1:32", "alu_in2:32"]
+
+[tb.write_data_selector]
+mode = "comb"
+inputs = [
+  "write_data_select:4", "bus_select:2", "stack_cache_slot:1",
+  "tos:32", "nos:32", "fp:32", "env:32", "pc:32", "byte2:8", "imm16:16",
+]
+outputs = ["write_data:32"]
+
+[tb.address_selector]
+mode = "comb"
+inputs = [
+  "address_select:5", "bus_select:2", "stack_cache_slot:1",
+  "pc:32", "sp:32", "fp:32", "hp:32", "gb:32", "env:32", "tos:32", "nos:32", "r0:32",
+  "loop_n:8", "byte2:8", "imm16:16",
+]
+outputs = ["address:32"]
+
+[tb.sysreg]
+mode = "seq"
+inputs = [
+  "reset:1", "sysreg_op:4", "commit:1",
+  "fp_write_data:32", "env_write_data:32", "hp_write_data:32", "tos:32",
+]
+# reset 後只有 fp 有定義 (= 0)，其他四個在寫入之前寫 x，不檢查
+outputs = ["fp:32", "hp:32", "hl:32", "env:32", "gb:32"]

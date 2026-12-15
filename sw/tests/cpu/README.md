@@ -68,6 +68,17 @@ python3 sw/tests/cpu/check.py trap_        # 只跑名稱含有 trap_ 的
 
 照下面的順序做，每一步只多用到前面已經通過的指令。被測的指令本身不算在「要先會的指令」裡。
 
+### 0. 最小流程（2026-12-15 加）
+
+這兩支是給 `decode` 只做了幾條指令時，先把取指令到最後一拍整個串起來用的，同時會用到 TOS cache 的補和寫回。
+
+| 測試 | 測什麼 | 要先會的指令 |
+| --- | --- | --- |
+| `bringup` | 往前跳、往後跳各一次，各跳過一條 `pushi 9`；連續 push 4 個值寫回兩次，接著兩次 `radd` 要補；`0xfffffff8 + 8` 繞回 0 | `nop`、`halt`、`pushi`、`radd`、`jmp` 五條自己就夠 |
+| `bringup_local` | 不用 `call`、`enter`，直接把 `FP` 設成 `0x8000`，寫 3 個 local（第三次要補）再換順序讀回；`stlocal 200` 的 `byte2` bit 7 是 1，要補 0 不能做符號擴充 | `pushraw`、`wrreg fp`、`pushi`、`halt` |
+
+`bringup_local` 不能只用 `FP` = 0：reset 後 `FP` 是 0，模擬器在 `FP` = 0 時執行 `ldlocal`、`stlocal` 會停下來（「no frame」），硬體不檢查。所以要先用 `wrreg fp` 設一個 frame。
+
 ### 1. 停機和放常數
 
 | 測試 | 測什麼 | 要先會的指令 |
