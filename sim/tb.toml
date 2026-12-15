@@ -116,3 +116,11 @@ outputs = ["new_tos:32"]
 mode = "comb"
 inputs = ["alu_two_args:1", "tos:32", "nos:32", "byte2:8"]
 outputs = ["alu_in1:32", "alu_in2:32"]
+
+[tb.write_data_selector]
+mode = "comb"
+inputs = [
+  "write_data_select:4", "bus_select:2", "stack_cache_slot:1",
+  "tos:32", "nos:32", "fp:32", "env:32", "pc:32", "byte2:8", "imm16:16",
+]
+outputs = ["write_data:32"]
