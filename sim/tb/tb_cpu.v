@@ -1,4 +1,3 @@
-
 `timescale 1ns/1ps
 
 module tb_cpu;
@@ -21,7 +20,9 @@ module tb_cpu;
   wire        irq_accepted;  
   wire        halted;         
 
-  integer fd;
+  reg [8*256-1:0] hex_file;
+  reg [8*256-1:0] trace_file;
+  integer         probe, fd;
 
   always #5 clock = ~clock;
 
@@ -79,9 +80,27 @@ module tb_cpu;
 
   // 主迴圈
   initial begin
-    // 檔案IO
-    $readmemh("build/hex/tests/cpu/bringup.hex", memory);
-    fd = $fopen("sim/out/tb_cpu/trace.txt", "w");
+    // 讀命令列參數，沒給就用預設值
+    if (!$value$plusargs("HEX=%s", hex_file))
+      hex_file = "build/hex/tests/cpu/bringup.hex";
+    if (!$value$plusargs("TRACE=%s", trace_file))
+      trace_file = "sim/out/tb_cpu/trace.txt";
+
+    // $readmemh 找不到檔案時通常只會給 warning，所以先自己檢查
+    probe = $fopen(hex_file, "r");
+    if (probe == 0) begin
+      $display("ERROR: cannot open hex file: %0s", hex_file);
+      $fatal;
+    end
+    $fclose(probe);
+
+    $readmemh(hex_file, memory);
+    fd = $fopen(trace_file, "w");
+    if (fd == 0) begin
+      $display("ERROR: cannot open trace file: %0s", trace_file);
+      $fatal;
+    end
+    $display("Loaded %0s", hex_file);
   
     // 初始狀態設定
     clock = 1;
