@@ -182,6 +182,24 @@ module decode (
             end
             // jmp
             8'h40: pc_select = 1;
+            // jmp_star
+            8'h41: begin
+                pc_select = 4;
+                stack_op = 2;
+                required_stack_cache_count = 1;
+            end
+            // brnil
+            8'h42: begin
+                pc_select = 2;
+                stack_op = 2;
+                required_stack_cache_count = 1;
+            end
+            // br_true
+            8'h43: begin
+                pc_select = 3;
+                stack_op = 2;
+                required_stack_cache_count = 1;
+            end
             // ldlocal
             8'h73: begin
                 inst_rd_per_loop = 1;
