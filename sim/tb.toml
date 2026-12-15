@@ -111,3 +111,8 @@ inputs = [
   "sp:32", "fp:32", "hp:32", "hl:32", "env:32", "gb:32", "epc:32", "cause:32", "status:32",
 ]
 outputs = ["new_tos:32"]
+
+[tb.alu_input_selector]
+mode = "comb"
+inputs = ["alu_two_args:1", "tos:32", "nos:32", "byte2:8"]
+outputs = ["alu_in1:32", "alu_in2:32"]
