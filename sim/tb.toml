@@ -154,3 +154,12 @@ mode = "comb"
 inputs = ["new_sp_select:3", "sp:32", "fp:32", "tos:32", "r3:32", "byte2:8"]
 # 空號 5–7 文件沒有定值，不列
 outputs = ["new_sp:32"]
+
+[tb.trap_unit]
+mode = "seq"
+inputs = [
+  "reset:1", "sysreg_op:4", "commit:1", "goto_trap:1", "goto_irq:1", "trap_src:2",
+  "pc:32", "tos:32", "byte2:8", "run_cause:8", "exec_cause:8",
+]
+# EPC、CAUSE reset 後沒有定義，寫入之前寫 x；trap_entrypoint 只在 TRAP、IRQ 那一拍有人用，其他列寫 x
+outputs = ["epc:32", "cause:32", "status:32", "ie:1", "in_trap:1", "trap_entrypoint:32"]
