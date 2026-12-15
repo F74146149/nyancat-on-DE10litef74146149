@@ -169,11 +169,16 @@ module decode (
                 result_select = 5;
                 result_const = {{16{1'b0}}, imm16[15:3], inst[23:21]};
             end
-            // radd
-            8'h20: begin
+            // radd rsub rand ror rxor rshl rshr rsar req rult rslt
+            8'h20,8'h21,8'h22,8'h23,8'h24,8'h26,8'h27,8'h28,8'h29,8'h2a,8'h2b: begin
                 required_stack_cache_count = 2;
                 stack_op = 5;
                 alu_two_args = 1;
+            end
+            // rnot
+            8'h25: begin
+                required_stack_cache_count = 1;
+                stack_op = 4;
             end
             // jmp
             8'h40: pc_select = 1;
