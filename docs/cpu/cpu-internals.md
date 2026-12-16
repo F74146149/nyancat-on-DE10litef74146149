@@ -235,8 +235,8 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | 入口 | 檢查什麼 | 為什麼在這裡 |
 | --- | --- | --- |
 | `DECODE` | UNIMPL | 看指令就知道 |
-| `RUN` | `trap` 指令、`halt`、INVALID、BAD_FRAME、`ldenv`／`stenv` 的 `ENV` 型別、`load_abs`／`store_abs` 的 ALIGNMENT、大小寫在指令裡的 HEAP_FULL（`cons`、`makeclosure`、`alloc`、`makeenv`） | 只看指令和系統暫存器就知道，讀記憶體之前就擋掉 |
-| `EXECUTE` | 運算元的型別、`load_32`／`store_32` 的 ALIGNMENT、BOUNDS、OVERFLOW、`allocv` 的 HEAP_FULL | 要看 stack 上的值，或要先讀記憶體才知道 |
+| `RUN` | `trap` 指令、`halt`、INVALID、BAD_FRAME、`ldenv`／`stenv` 的 `ENV` 型別、`load_abs`／`store_abs` 的 ALIGNMENT、大小寫在指令裡的 HEAP_FULL（`cons`、`alloc`、`makeenv`） | 只看指令和系統暫存器就知道，讀記憶體之前就擋掉 |
+| `EXECUTE` | 運算元的型別、`load_32`／`store_32` 的 ALIGNMENT、BOUNDS、OVERFLOW、`allocv` 和 `makeclosure` 的 HEAP_FULL | 要看 stack 上的值，或要先讀記憶體才知道 |
 
 - 看 stack 上的值可能要先從記憶體補，所以這類檢查排在讀完之後。`EXECUTE` 第一次進來是在全部讀完之後、任何寫入之前，這時候要用的值一定都在 cache 了。
 - 其他的在讀之前就擋掉。例如 `ret` 在 `FP` 是 0 時完全不會去讀記憶體。
@@ -256,7 +256,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | `%a` 是保留的編號或 `tvec` → INVALID | `wrreg`（`wrreg sp` 不會中，給這個號碼或「不檢查」都一樣） |
 | `FP` 是 0 → BAD_FRAME | `ret` |
 | `imm16` 低 2 bit 不是 0 → ALIGNMENT | `load_abs`、`store_abs` |
-| 新的 `HP` > `HL` → HEAP_FULL | `cons`、`alloc`、`makeclosure`、`makeenv` |
+| 新的 `HP` > `HL` → HEAP_FULL | `cons`、`alloc`、`makeenv` |
 | `ENV` 不是 OBJECT → TYPE_ERROR | `ldenv`、`stenv` |
 
 晚的，20 種，5 bit，剩 12 個空號：
@@ -281,13 +281,13 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | `N` 是 OBJECT；`T` 是 FIXNUM；index 在範圍內（看 `R0`） | `objref` |
 | `R0` 是 OBJECT；`N` 是 FIXNUM；index 在範圍內（看 `R1`） | `objset` |
 | `T` 是 OBJECT | `objlen`、`objtype` |
-| `T` 是 NIL 或 OBJECT | `makeclosure` |
+| `T` 是 NIL 或 OBJECT；新的 `HP` ≤ `HL` | `makeclosure` |
 | `T` 是 CLOSURE | `closureenv`、`closurecode`、`callc` |
 
 - 表裡寫的是「要成立的條件」，不成立就報錯；每一項報哪個 cause 見下面的「各種錯誤的條件」。
-- `makeclosure` 早的和晚的都有，各一個號碼。
+- `makeclosure` 只有晚的：型別先查，HEAP_FULL 排在後面（2026-12-16，組員 1 定，見「還沒定的事」）。早的給「不檢查」。
 - 兩張表是 Claude 照「每條指令的表」的「檢查」那一欄整理的，負責人要對過；號碼由負責人定。
-- `makeenv` 的做法定了之後，晚的可能多一種。
+- `makeenv` 只用早的 HEAP_FULL，晚的不用多一種（2026-12-16）。
 
 ### 讀了才發現錯
 
@@ -346,6 +346,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | `FP` 加上小的常數 | frame header、local、argument |
 | `FP − 4 − (T >> 1)` | `argref` |
 | `FP + 16 + 4 × loop_n` | `enter`。`loop_n` 是 `fsm` 的圈數計數器 |
+| `SP − 4 × (byte2 − loop_n)`、`HP + 4 + 4 × loop_n` | `makeenv` |
 | `HP`、`HP + 4` | 配置指令 |
 | `GB + 4 × imm16` | 全域變數 |
 | `ptr(ENV) + 4 + 4 × byte2` | `ldenv`、`stenv` |
@@ -381,7 +382,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | `imm16` | `load_abs`、`store_abs` |
 | `T` | `load_32` |
 | `N` | `store_32` |
-| `HP` | `cons`、`alloc`、`allocv`、`makeclosure` 的第一次寫 |
+| `HP` | `cons`、`alloc`、`allocv`、`makeclosure` 的第一次寫；`makeenv` 的 header |
 | `HP + 4` | `cons`、`makeclosure` 的第二次寫 |
 | `ptr(T)` | `car`、`objlen`、`objtype`、`closurecode`、`callc` 的第一次讀 |
 | `ptr(T) + 4` | `cdr`、`closureenv`、`callc` 的第二次讀 |
@@ -391,8 +392,10 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | `ptr(R0)` | `objset` 的第二次讀 |
 | `ptr(R0) + 4 + (N >> 1)` | `objset` 的寫 |
 | `ptr(ENV) + 4 + 4 × byte2` | `ldenv`、`stenv` |
+| `SP − 4 × (byte2 − loop_n)` | `makeenv` 的讀 |
+| `HP + 4 + 4 × loop_n` | `makeenv` 的第 0 次寫 |
 
-- 一共 29 種，剩 3 個空號。`makeenv` 定了之後大概多 1 到 2 種；超過 32 種要加到 6 bit，`decode` 和位址選擇都要改。
+- 一共 31 種，剩 1 個空號（2026-12-16 `makeenv` 加了 2 種）。超過 32 種要加到 6 bit，`decode` 和位址選擇都要改。
 - 取指令的 `PC`、補和寫回的位址不在這張表裡，那兩種由 control unit 的「匯流排聽誰的」決定。
 - `imm16` 和 `byte2` 當位址或位移時補 0，不做符號擴充：規格檔裡這幾條指令的運算元是 U16、U8。
 - 這張表是 Claude 照「每條指令的表」的「讀」和「寫」兩欄整理的，負責人要對過；號碼由負責人定。
@@ -409,6 +412,8 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | NIL | `enter` |
 | header：type 在 bit 31–24、bit 23–16 是 0、length 在 bit 15–0 | `alloc`（type 是 `byte2`、length 是 `imm16`）、`allocv`（length 是 `T` 右移 3 位） |
 | `imm16` | `makeclosure` 的程式位址 |
+| `R0` | `makeenv` 搬到 heap 的值 |
+| environment 的 header：type 5、length 是 `byte2` | `makeenv` |
 
 ### 結果
 
@@ -430,7 +435,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 
 ### 新的 `SP`
 
-直接改 `SP` 的五條指令，最後一拍寫進 `SP` 的值。輸出接到 stack unit，stack 動作是 `FLUSH_SET`、`POP_FLUSH_SET`、`SET1` 時才用。
+直接改 `SP` 的六條指令，最後一拍寫進 `SP` 的值。輸出接到 stack unit，stack 動作是 `FLUSH_SET`、`POP_FLUSH_SET`、`SET1` 時才用。
 
 | 來源 | 用在哪 |
 | --- | --- |
@@ -439,6 +444,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | `T` | `wrreg sp` |
 | `FP + 16 + 4 × byte2` | `enter` |
 | `FP − 4 × R3 + 4` | `ret`。`R3` 是讀回來的 `argc` |
+| `SP − 4 × byte2 + 4` | `makeenv`，n ≥ 2（2026-12-16） |
 
 stack 動作分不出這五種（`call` 和 `enter` 都是 `FLUSH_SET`，`callc` 和 `wrreg sp` 都是 `POP_FLUSH_SET`），所以 `decode` 另外給一個選擇碼。
 
@@ -670,18 +676,51 @@ stack 操作：
 | `objset` | 2 | `[SP − 12] → R0`；`[ptr(R0)] → R1` | `E:` `R0` 不是 OBJECT → TYPE_ERROR；`N` 不是 FIXNUM → TYPE_ERROR；index 不在 0 到 `R1` 的低 16 bit − 1 → BOUNDS | `[ptr(R0) + 4 + (N >> 1)] ← T` | `DROP2` | — |
 | `objlen` | 1 | `[ptr(T)] → R0` | `E:` `T` 不是 OBJECT → TYPE_ERROR | — | `REPL`（`R0` 的 bit 15–0 左移 3 位） | — |
 | `objtype` | 1 | `[ptr(T)] → R0` | `E:` `T` 不是 OBJECT → TYPE_ERROR | — | `REPL`（`R0` 的 bit 31–24 左移 3 位） | — |
-| `makeclosure %a` | 1 | — | `R:` `HP + 8 > HL` → HEAP_FULL。`E:` `T` 不是 NIL 而且不是 OBJECT → TYPE_ERROR | `[HP] ← imm16`；`[HP + 4] ← T` | `REPL`（`HP` 加 CLOSURE tag） | `HP` ← `HP + 8` |
+| `makeclosure %a` | 1 | — | `E:` `T` 不是 NIL 而且不是 OBJECT → TYPE_ERROR；`HP + 8 > HL` → HEAP_FULL | `[HP] ← imm16`；`[HP + 4] ← T` | `REPL`（`HP` 加 CLOSURE tag） | `HP` ← `HP + 8` |
 | `closureenv` | 1 | `[ptr(T) + 4] → R0` | `E:` `T` 不是 CLOSURE → TYPE_ERROR | — | `REPL`（`R0`） | — |
 | `closurecode` | 1 | `[ptr(T)] → R0` | `E:` `T` 不是 CLOSURE → TYPE_ERROR | — | `REPL`（`R0`） | — |
 | `ldenv %a` | 0 | `[ptr(ENV) + 4 + 4 × byte2] → R0` | `R:` `ENV` 不是 OBJECT → TYPE_ERROR | — | `PUSH`（`R0`） | — |
 | `stenv %a` | 1 | — | `R:` `ENV` 不是 OBJECT → TYPE_ERROR | `[ptr(ENV) + 4 + 4 × byte2] ← T` | `DROP1` | — |
 | `callc %a` | 1 | `[ptr(T)] → R0`；`[ptr(T) + 4] → R1` | `E:` `T` 不是 CLOSURE → TYPE_ERROR | `[SP − 4] ← FP`；`[SP] ← ENV`；`[SP + 4] ← PC + 4`；`[SP + 8] ← byte2` | `POP_FLUSH_SET`（`SP` ← `SP + 12`） | `FP` ← `SP − 4`；`ENV` ← `R1`；`PC` ← `R0` |
-| `makeenv %a` | 還沒定 | | `R:` `HP + 大小 > HL` → HEAP_FULL | | | |
+| `makeenv %a` | n = 1 時 1，其他 0 | n ≥ 1：每圈 `[SP − 4 × (byte2 − loop_n)] → R0` | `R:` `HP + 大小 > HL` → HEAP_FULL | n ≥ 1：每圈 `[HP + 4 + 4 × loop_n] ← R0`、`[HP] ← header`；n = 0：`[HP] ← header` | n = 0：`PUSH`；n = 1：`REPL`；n ≥ 2：`SET1`（`SP` ← `SP − 4 × byte2 + 4`）。三種都放 `HP` 加 OBJECT tag | `HP` ← 新的 `HP` |
 
 - `objset` 有三個運算元：value 是 `T`，index 是 `N`，物件在 `SP − 12`，要讀出來。做完之後物件還在 stack 上（新的 `SP − 4`），但不在 cache。
 - `callc` 的 frame 從 `SP − 4` 開始，也就是 closure 原本佔的那一格。第一次寫入的位址會對到上格，上格跟著變成舊的 `FP`；這時候 closure 的兩個欄位已經在 `R0`、`R1` 了，不受影響。
-- `makeclosure` 同時有兩種錯時，硬體先報 HEAP_FULL（`RUN` 比 `EXECUTE` 早），模擬器先報 TYPE_ERROR。見「還沒定的事」。
-- `makeenv` 是迴圈指令，stack 這一邊怎麼做還沒定，見「還沒定的事」。
+- `makeclosure` 的兩種錯都在 `EXECUTE` 檢查，同時發生時先報 TYPE_ERROR，和模擬器、`allocv` 一樣（2026-12-16，組員 1 定）。
+- `makeenv` 是迴圈指令。stack 動作照 n 分三種、header 每圈都寫（2026-12-16，組員 1 定），見下面「`makeenv` 的 stack 動作」和「`makeenv` 的迴圈」。
+
+### `makeenv` 的 stack 動作
+
+2026-12-16 組員 1 定：照 n（`byte2`）分三種，都用現有的 stack 動作，`stack_unit.v` 不用改。
+
+| n | stack 動作 | 要用 | 為什麼 |
+| --- | --- | --- | --- |
+| 0 | `PUSH` | 0 | 沒有要拿走的值，只放上 environment 的指標，和 `pushi` 一樣。cache 有 2 個時照 `PUSH` 的規則寫回一個 |
+| 1 | `REPL` | 1 | 最上面那個值換成指標。要用 1：cache 空的時候先補一格，不然 `REPL` 只改 `tos`、計數器還是 0，值就不見了 |
+| ≥ 2 | `SET1`，新的 `SP` = `SP − 4 × byte2 + 4` | 0 | cache 的兩格（`SP − 4`、`SP − 8`）一定都是要搬的值，直接丟掉、不用寫回，再放上指標 |
+
+- 要搬的值每圈從記憶體位址讀。值在 cache 裡時，比對位址會直接拿到 cache 的值，所以 n ≥ 2 不用先補。
+- `SP` 和 cache 只在 `inst_commit` 那一拍改，和 `enter` 一樣，所以「每一圈要不要改 `SP`」的答案是不改。
+- 新的 `SP` 選擇要多一種算式 `SP − 4 × byte2 + 4`，從空號拿，和其他要多接的線一起補。
+- 沒選的做法：不管 n 是多少，開始前一律把 cache 寫回，迴圈都從記憶體讀，最後一拍用一個新的 stack 動作設 `SP`、放指標。`decode` 不用分情況，但要加新的 stack 動作、改 `stack_unit.v` 並重測，最多多寫 2 次，寫回的值大多馬上被拿走。
+
+### `makeenv` 的迴圈
+
+和 `enter` 用同一條 `EXECUTE → RUN` 的線。`loop_n` 從 n − 1 數到 0，這一圈搬第 `loop_n` 個值（capture 的編號），所以和 `enter` 一樣從最後一個往回搬。先搬哪一個結果都一樣：heap 和 stack 不重疊。
+
+| | n = 0 | n ≥ 1 |
+| --- | --- | --- |
+| `loop_init` | 0 | n − 1 |
+| 指令自己每圈讀幾次 | 0 | 1：`[SP − 4 × (byte2 − loop_n)] → R0` |
+| 指令自己每圈寫幾次 | 1：`[HP] ← header` | 2：第 0 次 `[HP + 4 + 4 × loop_n] ← R0`，第 1 次 `[HP] ← header` |
+| 一共幾圈 | 1 | n |
+
+- **header 每圈都寫**（2026-12-16，組員 1 定）。`control_unit.v` 每一圈的「自己寫幾次」只有一個值（`inst_wr_per_loop`），第一圈和之後一樣，所以每圈都寫一次 header，寫的是同一個值、同一個位址。`fsm.v`、`control_unit.v` 都不用改。代價是多寫 n − 1 次，每次 1 拍，n = 8 時多 7 拍。沒選的做法是只有第一圈多寫一次：`decode` 多一組「第一圈自己寫幾次」，`control_unit` 多接 `fsm` 的 `iter_first`；不會多寫，但兩個模組的埠、測資和 testbench 都要改。
+- **header** 是 type 5（environment，規格檔的 otype）、flags 0、length n：`{8'h05, 8'h00, 8'h00, byte2}`。
+- **讀的值在 cache 裡時**，比對位址會拿到 cache 的值，所以 n ≥ 2 不用先補。n = 1 先補一格（要用 1），讀的時候一樣從 cache 拿。
+- **檢查只在第一圈的 `RUN`**（HEAP_FULL），之後的圈不會出錯，所以出錯時一定還沒寫任何東西。
+- **`HP`、`SP` 和 cache 中間都不動**，等 `inst_commit` 那一拍才改，所以每一圈算出來的位址都用同一個 `HP`、`SP`。
+- `makeenv` 每圈的拍數還沒照這個做法重算（[cpu-fsm.md](cpu-fsm.md) 的數字是舊的假設）。
 
 ## 讀寫次數和拍數
 
@@ -786,10 +825,10 @@ stack 操作：
 
 第二批指令之前要定的：
 
-- [ ] `makeenv n` 的 stack 動作。有了比對位址，每一圈都可以直接從記憶體位址讀（值在 cache 時自動拿到 cache 的），不用像 [cpu-fsm.md](cpu-fsm.md) 寫的那樣第一圈特別處理。做完之後 `SP` 少 4 × (n − 1)、上格是新的 environment。要注意 n 是 0 或 1 時，cache 裡可能還有不屬於這條指令的值，不能直接丟掉
-- [ ] `makeclosure` 同時 HEAP_FULL 和 TYPE_ERROR 時，硬體和模擬器報的不一樣。可以把這一條的 HEAP_FULL 也放到 `EXECUTE`、排在型別檢查後面，或改模擬器的順序
-- [ ] `makeenv` 每一圈要不要改 `SP`（`enter` 不改，等最後一拍）
-- [ ] `makeenv` 要多接的線：從 stack 讀出來的值要寫進 heap，寫入資料選擇現在沒有接 `R0`–`R3`；做完之後的 `SP` 不在新的 `SP` 選擇的五種來源裡。上面三項定了之後一起補（2026-12-14 檢查時發現）
+- [x] `makeenv n` 的 stack 動作：照 n 分三種，n = 0 用 `PUSH`、n = 1 用 `REPL`（要用 1）、n ≥ 2 用 `SET1`（2026-12-16，組員 1 定，見「`makeenv` 的 stack 動作」）
+- [x] `makeclosure` 同時 HEAP_FULL 和 TYPE_ERROR 時先報哪一個：改硬體，HEAP_FULL 移到 `EXECUTE`、排在型別檢查後面，先報 TYPE_ERROR（2026-12-16，組員 1 定）。和模擬器一致，也和 `allocv`（型別、BOUNDS、HEAP_FULL）一樣是「型別錯先報」。用現有的晚的號碼 18 多查一項，早的改成 0，不用新的號碼。代價：HEAP_FULL 晚幾拍才抓到，中間可能多補一次 `T`，但還在寫入之前，仍是 precise；「大小寫在指令裡的 HEAP_FULL 在 `RUN`」多一個例外。沒選的做法是改模擬器先查 HEAP_FULL：硬體不用動，但 `makeclosure` 和 `allocv` 的順序不一致，而且模擬器報錯的時機是核心邏輯，要負責人自己改
+- [x] `makeenv` 每一圈要不要改 `SP`：不改，等 `inst_commit` 那一拍，和 `enter` 一樣（2026-12-16，跟著 stack 動作那一項定）
+- [x] `makeenv` 要多接的線（2026-12-16，跟著 stack 動作和 header 的做法定）：寫入資料選擇多接 `R0`，多兩種來源（`R0`、environment 的 header）；位址選擇多兩種算式；新的 `SP` 選擇多一種 `SP − 4 × byte2 + 4`。`fsm`、`control_unit`、`stack_unit` 不用改。號碼見 [cpu-codes.md](cpu-codes.md)
 
 前提，變了要回來重看：
 
@@ -798,4 +837,4 @@ stack 操作：
 
 ---
 
-本檔由 Claude 依 2026-12-14 與 Brian Duan 的討論起草。「為什麼這樣設計」裡的選擇是 Brian 逐題選的；control unit 是 Brian 加的。「每條指令的表」、stack 動作的整理、選擇器的來源清單、拍數是 Claude 照規格檔、`fsm.v`、`alu.v` 和模擬器整理和計算的，標「Claude 整理」的地方（stack 動作的名字、每條指令的表）還沒經過確認。內容是設計，沒有包含 Verilog。同日由 Claude 加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結，和整理接線表時發現的兩項待定事項；Brian 逐題選了做法之後，再加上「新的 `SP`」「新的 `HP`」兩個模組（來源表是 Claude 照「每條指令的表」整理的）。同日 Brian 要 Claude 再檢查一次有沒有沒討論到的介面：Claude 指出寫回兩個值時 stack unit 分不出第幾次，Brian 選了由 control unit 給；Claude 把這個決定寫進「補和寫回」「control unit」「為什麼這樣設計」，更正位址位移的說明，並把檢查時找到的其他幾點加進「還沒定的事」；其中 `alu` 的 `cause` 不接到檢查模組、指令的 bit 23–16 叫 `byte2`（Claude 把本檔的 `b2` 全部換掉）、不認得的 opcode 叫 `inst_undefined`、control unit 不接計數器和「要用幾個」、`ir_load` 直接接到 IR、stack unit 直接看 `mem_wr`、`rdreg` 讀哪個暫存器併進結果選擇碼、`byte2` 和 `imm16` 原樣送給各模組、`FP`／`ENV`／`HP` 的新值另外用一個選擇器選（來源表是 Claude 照「每條指令的表」整理的）、IR 和 `R0`–`R3` 不接 reset、選擇碼用二進位編號、`Rk` 的載入用一條線加「第幾次讀」的編號、cause 給 8 bit、系統暫存器的寫入和來源合成一個暫存器動作碼（動作表是 Claude 整理的）、檢查用早的和晚的兩個號碼（兩張檢查表是 Claude 整理的）、位址用一個號碼（算式表是 Claude 整理的）、埠的名字一條線一個、暫存器的值當線名用小寫（上格、下格叫 `tos`、`nos`）、補和寫回時 stack unit 只給「哪一格」，也是 Brian 同日選的。
+本檔由 Claude 依 2026-12-14 與 Brian Duan 的討論起草。「為什麼這樣設計」裡的選擇是 Brian 逐題選的；control unit 是 Brian 加的。「每條指令的表」、stack 動作的整理、選擇器的來源清單、拍數是 Claude 照規格檔、`fsm.v`、`alu.v` 和模擬器整理和計算的，標「Claude 整理」的地方（stack 動作的名字、每條指令的表）還沒經過確認。內容是設計，沒有包含 Verilog。同日由 Claude 加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結，和整理接線表時發現的兩項待定事項；Brian 逐題選了做法之後，再加上「新的 `SP`」「新的 `HP`」兩個模組（來源表是 Claude 照「每條指令的表」整理的）。同日 Brian 要 Claude 再檢查一次有沒有沒討論到的介面：Claude 指出寫回兩個值時 stack unit 分不出第幾次，Brian 選了由 control unit 給；Claude 把這個決定寫進「補和寫回」「control unit」「為什麼這樣設計」，更正位址位移的說明，並把檢查時找到的其他幾點加進「還沒定的事」；其中 `alu` 的 `cause` 不接到檢查模組、指令的 bit 23–16 叫 `byte2`（Claude 把本檔的 `b2` 全部換掉）、不認得的 opcode 叫 `inst_undefined`、control unit 不接計數器和「要用幾個」、`ir_load` 直接接到 IR、stack unit 直接看 `mem_wr`、`rdreg` 讀哪個暫存器併進結果選擇碼、`byte2` 和 `imm16` 原樣送給各模組、`FP`／`ENV`／`HP` 的新值另外用一個選擇器選（來源表是 Claude 照「每條指令的表」整理的）、IR 和 `R0`–`R3` 不接 reset、選擇碼用二進位編號、`Rk` 的載入用一條線加「第幾次讀」的編號、cause 給 8 bit、系統暫存器的寫入和來源合成一個暫存器動作碼（動作表是 Claude 整理的）、檢查用早的和晚的兩個號碼（兩張檢查表是 Claude 整理的）、位址用一個號碼（算式表是 Claude 整理的）、埠的名字一條線一個、暫存器的值當線名用小寫（上格、下格叫 `tos`、`nos`）、補和寫回時 stack unit 只給「哪一格」，也是 Brian 同日選的。 2026-12-16 Brian 逐題定了第二批之前要定的事：`makeenv` 的 stack 動作照 n 分三種、header 每圈都寫、`makeclosure` 的 HEAP_FULL 移到 `EXECUTE`；Claude 照這些決定寫了「`makeenv` 的 stack 動作」「`makeenv` 的迴圈」兩節，補了各張來源表和檢查表，多接的線和號碼是 Claude 照這些決定推的，負責人寫 `decode` 時可以改。
