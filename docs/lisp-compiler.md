@@ -335,7 +335,30 @@ ref 就是一個 cdr 放 `nil` 的 cons。closure 抓的是 ref 本身，外層�
 | `(vector-length v)` | `objlen` | |
 | `(char->integer c)`、`(integer->char n)` | `settag fixnum`、`settag char` | |
 
-`make-vector` 還沒定，見最後一節。問題在 `allocv` 配出來的內容沒有初始化，下一次 GC 之前一定要全部填好。
+`(make-vector <n> <x>)`：用一個 pass 改寫成填值的迴圈（負責人決定，12/16）。沒寫 `<x>` 時填 `nil`。
+
+問題在 `allocv`：它照長度配一個 object，但規格檔寫 payload 未初始化，裡面是上一次留下的垃圾。GC 會把垃圾當成指標，所以下一次可能觸發 GC 的指令之前，每一格都要填好。
+
+這個 pass 把 `make-vector` 節點換成下面這些節點：
+
+1. 算 `<n>`、`<x>`，各放進一格沒有名字的 local。
+2. 一個只有 compiler 能產生的 `allocv` 節點，原始碼寫不出來。
+3. 一個 `while` 迴圈：用一格沒有名字的 local 當索引，從 0 數到 `n − 1`，每一圈做一次 `objset`。
+4. 最後留下 vector。
+
+為什麼這樣是安全的：
+
+- `<n>`、`<x>` 在 `allocv` 之前算完，所以 `<x>` 本身要配置記憶體也沒關係。
+- 從 `allocv` 到迴圈結束，只有 `objset`、比較、`fxadd` 和跳躍，沒有會配置記憶體的指令，也沒有 `call`。這幾條都不是 `[opt]`，不會進 UNIMPL handler。
+- 索引最大到 `n`，`n` 是 FIXNUM，所以 `fxadd` 不會溢位。
+- vblank 中斷可能發生在迴圈中間，但 OS 的 GC 只掃自己這個 task 的 stack 和 heap，而且只在這個 task 自己配置記憶體時才跑（見「和 GC 的約定」、[spec.md](spec.md) 的 X1）。
+- `n` 是負數或不是 FIXNUM 時，`allocv` 照規格檔觸發 TYPE_ERROR 或 BOUNDS，迴圈還沒開始。
+
+pass 的位置（提案）：放在最佳化的 pass 之後、產生指令之前。這樣後面不會有 pass 把會配置記憶體的運算式搬進 `allocv` 和迴圈之間。
+
+- 好處：完全是 compiler 自己的事，不用另外寫一個每支程式都要一起組譯的函式；產生指令的那一步不用知道 `make-vector`，只看到 `let`、`while`、`vector-set!` 這些已經有的節點，加上一個 `allocv`。
+- 代價：每個用到 `make-vector` 的地方多十幾條指令。程式通常只在開頭配幾個 buffer，影響很小。
+- 沒選的做法：另外寫一個共用的函式，compiler 產生呼叫它的指令。程式碼只有一份，但用 Lisp 寫的話要給 Lisp 一個「配好但還沒填」的寫法，GC 的規則變成寫的人自己守；用組合語言寫的話，它算不算 compiler、能不能用 AI 寫都要先定。
 
 ### 直接讀寫記憶體
 
@@ -366,6 +389,8 @@ pushnil
 這裡的順序是故意的：先把 `<addr>` 和 `<v>` 兩個運算式都算完，才開始轉成 raw。如果先把 `<addr>` 轉成 raw 再去算 `<v>`，而 `<v>` 裡面有函式呼叫，raw 的位址就會留在 stack 上跨過一次可能的 GC，違反下一節的規則。
 
 ### 32 位元的字（提案，2026-12-09）
+
+> 2026-12-16：負責人先照這個提案寫 compiler，全組還沒確認。
 
 問題：FIXNUM 只有 29 位元，但 frame buffer 的一個字是 8 個像素共 32 位元，SDRAM 一次也讀 32 位元。`rawfix` 遇到裝不下的值會觸發 OVERFLOW。所以只靠上面兩個寫法，Lisp 程式畫不出完整的 8 個像素。
 
@@ -525,18 +550,50 @@ compiler 對 OS 的假設（要和寫 GC 的人確認，剛好是同一個人）
 
 assembler 還沒有放進 repo，但寫法已經有提案，見 [assembler.md](assembler.md)。compiler 原本的四個要求和那份提案的答案：
 
-- **label 可以用哪些字元**：只有英文字母、數字、`_`、`.`，不能用數字開頭。Lisp 的名字會有 `-`、`?`、`!`，compiler 要自己換掉（例如 `make-adder` 換成 `make_adder`），並檢查換完會不會撞名（`make-adder` 和 `make_adder` 同時存在）。
+- **label 可以用哪些字元**：只有英文字母、數字、`_`、`.`，不能用數字開頭。Lisp 的名字會有 `-`、`?`、`!`，所以 compiler 不拿 Lisp 的名字當 label，而是把函式編號（負責人決定，12/16）：
+  - 函式（包括 `lambda`）的 label 是 `程式名.f編號`，例如 `bad.f0`、`bad.f1`。
+  - compiler 在函式裡產生的 label（分支、迴圈）是 `程式名.f編號.編號`，例如 `bad.f3.0`。
+  - 每個函式的 label 旁邊用註解寫原本的名字，例如 `bad.f3:  ; make-adder`。
+  - 程式名是原始檔的檔名：`bad.lisp` 的程式名是 `bad`。檔名不符合 label 的規則時 compiler 報錯。
+  - 好處：永遠不會撞名，compiler 不用換字元，也不用檢查換完有沒有撞名。
+  - 代價：模擬器和 IDE 只顯示 `bad.f3`，除錯時要對照組合語言檔裡的註解，才知道是哪個函式。
+  - 沒選的做法：照一張表把 `-`、`?`、`!` 換成 `_`、`_p`、`_x`，換完撞名就報錯。label 看得懂，但多一張表和一個撞名檢查。
 - **`call f, 2`、`settag char`、`tagp cons` 這些寫法**：assembler 照規格檔每條指令的寫法收，都支援。
 - **多支程式和 OS 怎麼合成一份 `.hex`**：所有檔案一次交給 assembler，共用一份 label 表，重複的 label 會報錯。所以 compiler 自動在每個 label 前面加程式的名字。
 - **程式碼超過 64 KB 的檢查**：由 assembler 做，因為只有它知道最後的位址。
 
 本檔例子裡的寫法（`;` 註解、`名字:` 當 label、逗號分開運算元）和那份提案一致。
 
-## 需要 OS 配合的事（都還沒定）
+## 需要 OS 配合的事
 
-- **程式從哪裡開始**：compiler 會產生一個起始 label。提案是在那裡先呼叫一個設定全域變數初始值的函式，再呼叫程式的 `main`。
-- **`main` 回傳之後做什麼**：停住、重跑，還是通知 OS，要 OS 決定。規格檔 v0.2.4（提案）讓這件事有一條現成的路：OS 啟動 task 時把 `FP` 設成 0，最外層的函式執行 `ret` 就會觸發 BAD_FRAME，OS 可以在那個 handler 裡處理「這個 task 做完了」。
-- **全域區多大**：compiler 知道程式用了幾個全域變數，要有辦法告訴 OS，OS 才能設 `GB` 並留空間。
+- **程式從哪裡開始**（負責人決定，12/16）：compiler 產生的起始 label 叫 `程式名.start`，例如 `bad.start`。OS 用這個名字找到程式的進入點。起始程式先設 `GB`、呼叫設定全域變數初始值的函式，再呼叫 `main`。它不會和函式的 `bad.f3`、`bad.f3.0` 撞名，也和手寫程式「程式名.用途」的寫法一致。沒選的寫法：只用程式名（`bad`），最短，但看不出它是進入點。
+- **`main` 回傳之後做什麼**（負責人決定，12/16）：起始程式丟掉 `main` 的回傳值，然後一直呼叫系統呼叫 `yield`（[os.md](os.md) 的 8b）空轉：
+
+  ```text
+  call   bad.f0, 0   ; main，編號只是示意
+  drop             ; 丟掉 main 的回傳值
+  L_idle:
+  pushi  0         ; yield 的編號
+  trap   user
+  jmp    L_idle
+  ```
+
+  - 好處：OS 不用多寫任何東西，v1 就能用。到 X1，`yield` 會切換到下一個 task，做完的 task 幾乎不佔時間。
+  - 代價：做完的 task 不會消失，它的 stack 和 heap 一直佔著。
+  - 沒選的做法：加一個 `exit` 系統呼叫，讓 OS 結束這個 task。語意清楚，X1 可以收回記憶體；但 v1 只有一個 task，`exit` 之後也只能 `halt`，和出錯的路分不太出來，OS 在 12/22 前也多一塊工作。之後要收回記憶體時再加。
+  - 也沒選：讓 `ret` 在 `FP` = 0 時觸發 BAD_FRAME，由 OS 當成「做完了」。[os.md](os.md) 第 4 題定了出錯一律 `halt`，BAD_FRAME 又是真的錯誤，兩者會混在一起。
+- **全域區放哪裡、多大**（負責人決定，12/16）：照 [os.md](os.md) 第 3a 題，`GB` 由程式自己設。compiler 在輸出裡留全域區，前面一格放格數：
+
+  ```text
+  .word  N         ; 全域變數有幾個
+  L_globals:
+  .word  0, 0, ... ; N 個，0 是 FIXNUM 0，GC 掃到也安全
+  ```
+
+  起始程式把 `GB` 設成 `L_globals` 的位址，再呼叫設定全域變數初始值的函式。X1 的 GC 從 `GB − 4` 讀出格數，掃 `GB` 起的 N 格。
+  - 好處：OS 不用維護任何表，全域區自己帶著大小，加程式不用改 OS。
+  - 代價：「`GB` 前面那一格是格數」是一條約定，硬體不檢查，寫錯 GC 會掃錯範圍。彩虹貓不配置記憶體，GC 不會在它身上跑，所以只有 Lisp 程式要遵守。
+  - 沒選的做法：compiler 輸出 `.equ 程式名.nglobals, N`，OS 的 task 表引用它。GC 不用讀程式的記憶體，但每加一支程式 OS 的表就要多一個名字。
 - **stack 和 heap 多大**：由 OS 決定，compiler 不管。
 - **UNIMPL handler 要做 `tailcall`、`tailcallc`**：compiler 會輸出這兩條 `[opt]` 指令，min 版 CPU 上要由 handler 用軟體搬 frame。搬的方法照規格檔（v0.2.4 的 `tailcall`，2026-12-11 提案）：先讀出 saved FP、saved ENV、return PC，再由低往高把新參數搬到 frame 的底（`FP − 4 × 舊 argc`）開始的位置，`FP` 移到「底 + 4 × 新 argc」並寫回 header 和新的 argc，`SP` = `FP` + 16。
 
@@ -609,11 +666,11 @@ fact_L2:
 要全組決定：
 
 - [x] Lisp compiler 的程式由負責人自己寫，測試可以用 AI 寫（[ai-policy.md](ai-policy.md)，2026-12-09）
-- [ ] 讀寫 32 位元的字用什麼寫法（影響 TinyLM 和畫圖的程式）。提案是拆成兩個 16 位元：`mem-set2!`、`let-word`、`mem-hi`、`mem-lo`，見「32 位元的字」。要不要加有號的版本還沒定
+- [ ] 讀寫 32 位元的字用什麼寫法（影響 TinyLM 和畫圖的程式）。負責人 12/16 先照提案寫 compiler：拆成兩個 16 位元，`mem-set2!`、`let-word`、`mem-hi`、`mem-lo`，見「32 位元的字」。全組還要確認；要不要加有號的版本，和寫 TinyLM 的人一起定
 
 負責人決定：
 
-- [ ] 語法用 Scheme 的名字（`define`、`set!`、`begin`，本檔暫用）還是 Common Lisp 的名字（`defun`、`setq`、`progn`）。本檔暫用 Scheme 的名字，因為函式和變數共用一種名字，呼叫 closure 不用另外寫 `funcall`
+- [x] 語法用 Scheme 的名字（`define`、`set!`、`begin`），不用 Common Lisp 的名字（`defun`、`setq`、`progn`）：函式和變數共用一種名字，呼叫 closure 不用另外寫 `funcall`（12/16）
 - [x] 先建 AST 再跑 pass，不是一趟做完（12/8，提案）
 - [x] 算術最佳化用 egg，而且不能改變 trap 行為（12/8，提案）
 - [x] 被 closure 抓走的變數仍然不能 `set!`；要共用可以改的狀態用 `ref`、`deref`、`set-ref!`（12/8，提案）
@@ -622,11 +679,14 @@ fact_L2:
 - [x] compiler 用 Rust 寫：egg 是 Rust 的函式庫，也可以和 assembler 共用讀規格檔的程式（12/8，提案）
 - [ ] `fxmul`、`fxdiv`、`fxmod` 的成本設多少（等模擬器能量）
 - [x] 原始碼放 `tools/` 的 Cargo workspace，和 assembler 共用讀規格檔的 crate；測試放 `tests/`，不寫在 `src/` 裡；輸出的組合語言放 `build/asm/`，不進版控（2026-12-09，提案，見 [project-structure.md](project-structure.md)）
-- [ ] `make-vector` 怎麼把內容填好：compiler 直接輸出一段填值的迴圈，或另外寫一個用 Lisp 寫的小函式庫。後者是在 SLM32 上跑的程式，算不算 compiler 的一部分要先定（compiler 本身不能用 AI 寫，見 [ai-policy.md](ai-policy.md)）
+- [x] `make-vector` 怎麼把內容填好：用一個 pass 改寫成填值的迴圈，沒寫填的值時填 `nil`，見「cons 和 vector」（12/16）。pass 放在最佳化之後是提案
 - [x] tail call：自己呼叫自己編成 `starg` 加 `jmp`；其他的輸出 `tailcall`、`tailcallc`（12/8，提案）
-- [ ] 上面「需要 OS 配合的事」
-- [ ] 換掉 `-`、`?`、`!` 的規則，和 label 前面加的程式名字怎麼寫（assembler 那一邊的答案見 [assembler.md](assembler.md)）
+- [x] `main` 回傳之後一直呼叫 `yield` 空轉，見「需要 OS 配合的事」（12/16）
+- [x] 全域區前面一格放格數，GC 從 `GB − 4` 讀，見「需要 OS 配合的事」（12/16）
+- [x] 起始 label 叫 `程式名.start`，例如 `bad.start`（12/16）
+- [x] Lisp 的名字怎麼變成 label：不換字元，函式編號成 `程式名.f編號`，旁邊用註解寫原本的名字，見「需要 assembler 配合的事」（12/16）
+- [x] label 前面加的程式名字用原始檔的檔名：`bad.lisp` 的程式名是 `bad`。檔名不符合 label 的規則（英文字母、數字、`_`，不能用數字開頭）時 compiler 報錯；兩支程式同名時 assembler 報 label 重複（12/16）
 
 ---
 
-本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論起草；同日依討論改成「先建 AST 再跑 pass」，並加上「最佳化」一節，closure 一節加上 `ref` 和「`lambda` 呼叫自己」，並定了 tail call 的做法。2026-12-09 加上「什麼時候要能用」和「32 位元的字」。內容是設計提案，沒有包含 compiler 的程式碼。
+本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論起草；同日依討論改成「先建 AST 再跑 pass」，並加上「最佳化」一節，closure 一節加上 `ref` 和「`lambda` 呼叫自己」，並定了 tail call 的做法。2026-12-09 加上「什麼時候要能用」和「32 位元的字」。2026-12-16 記下負責人的決定：用 Scheme 的名字，32 位元的字先照提案做，函式的 label 用編號，程式名用檔名，`make-vector` 用一個 pass 改寫成迴圈，`main` 回傳之後呼叫 `yield` 空轉，全域區前面一格放格數，起始 label 叫 `程式名.start`。內容是設計提案，沒有包含 compiler 的程式碼。

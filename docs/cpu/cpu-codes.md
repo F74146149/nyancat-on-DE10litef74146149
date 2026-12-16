@@ -38,13 +38,13 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 7 | 0111 | `FLUSH_SET` | `call`、`enter` |
 | 8 | 1000 | `POP_FLUSH_SET` | `callc`、`wrreg sp` |
 | 9 | 1001 | `SET1` | `ret` |
-| 10–15 | 1010–1111 | 空號 | `makeenv` 可能用到 |
+| 10–15 | 1010–1111 | 空號 | （`makeenv` 用現有的 `PUSH`、`REPL`、`SET1`，2026-12-16） |
 
 用新的 `SP`（V16）的三種動作是 7、8、9，排在一起。
 
 ## K6　位址的選擇碼（`address_select`，5 bit）
 
-29 種，剩 3 個空號。照 cpu-internals.md「位址的號碼」那張表的順序。只有 `bus_select` 選到「指令自己的」時才有人看這條線。
+31 種，剩 1 個空號。照 cpu-internals.md「位址的號碼」那張表的順序。只有 `bus_select` 選到「指令自己的」時才有人看這條線。
 
 | 號碼 | 二進位 | 算式 | 用在哪 |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 16 | 10000 | `imm16` | `load_abs`、`store_abs` |
 | 17 | 10001 | `T` | `load_32` |
 | 18 | 10010 | `N` | `store_32` |
-| 19 | 10011 | `HP` | `cons`、`alloc`、`allocv`、`makeclosure` 的第一次寫 |
+| 19 | 10011 | `HP` | `cons`、`alloc`、`allocv`、`makeclosure` 的第一次寫；`makeenv` 的 header |
 | 20 | 10100 | `HP + 4` | `cons`、`makeclosure` 的第二次寫 |
 | 21 | 10101 | `ptr(T)` | `car`、`objlen`、`objtype`、`closurecode`、`callc` 的第一次讀 |
 | 22 | 10110 | `ptr(T) + 4` | `cdr`、`closureenv`、`callc` 的第二次讀 |
@@ -77,13 +77,15 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 26 | 11010 | `ptr(R0)` | `objset` 的第二次讀 |
 | 27 | 11011 | `ptr(R0) + 4 + (N >> 1)` | `objset` 的寫 |
 | 28 | 11100 | `ptr(ENV) + 4 + 4 × byte2` | `ldenv`、`stenv` |
-| 29–31 | 11101–11111 | 空號 | `makeenv` 大概要 1 到 2 個 |
+| 29 | 11101 | `SP − 4 × (byte2 − loop_n)` | `makeenv` 的讀（2026-12-16） |
+| 30 | 11110 | `HP + 4 + 4 × loop_n` | `makeenv` 的第 0 次寫（2026-12-16） |
+| 31 | 11111 | 空號 | |
 
 `imm16`、`byte2` 當位址或位移時補 0，不做符號擴充（cpu-internals.md 已經寫了）。
 
 ## K7　寫入資料的選擇碼（`write_data_select`，4 bit）
 
-10 種，剩 6 個空號。順序照 cpu-interfaces.md K7 的備註。只有 `bus_select` 選到「指令自己的」寫入時才有人看這條線；寫回的資料由 V8 選。
+12 種，剩 4 個空號。順序照 cpu-interfaces.md K7 的備註。只有 `bus_select` 選到「指令自己的」寫入時才有人看這條線；寫回的資料由 V8 選。
 
 | 號碼 | 二進位 | 資料 | 用在哪 |
 | --- | --- | --- | --- |
@@ -97,7 +99,9 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 7 | 0111 | `alloc` 的 header：type 是 `byte2`、length 是 `imm16` | `alloc` |
 | 8 | 1000 | `allocv` 的 header：type 是 `byte2`、length 是 `T` 右移 3 位 | `allocv` |
 | 9 | 1001 | `imm16`，補 0 | `makeclosure` 的第一次寫（程式位址） |
-| 10–15 | 1010–1111 | 空號 | `makeenv` 要寫從 stack 讀出來的值時可能用到 |
+| 10 | 1010 | `R0` | `makeenv` 搬到 heap 的值（2026-12-16） |
+| 11 | 1011 | environment 的 header：type 5、flags 0、length 是 `byte2` | `makeenv`（2026-12-16） |
+| 12–15 | 1100–1111 | 空號 | |
 
 `allocv` 的 type：cpu-internals.md「寫入資料」那張表只寫了 length，沒寫 type。規格檔 `allocv` 的 pattern 是 `01100110 aaaaaaaa 00000000 00000000`，`%a` 是 otype，就在 `byte2`，和 `alloc` 一樣。
 
@@ -190,7 +194,7 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 2 | 010 | `%a` 是保留的編號或 `tvec` → INVALID | `wrreg` |
 | 3 | 011 | `FP` 是 0 → BAD_FRAME | `ret` |
 | 4 | 100 | `imm16` 低 2 bit 不是 0 → ALIGNMENT | `load_abs`、`store_abs` |
-| 5 | 101 | 新的 `HP` > `HL` → HEAP_FULL | `cons`、`alloc`、`makeclosure`、`makeenv` |
+| 5 | 101 | 新的 `HP` > `HL` → HEAP_FULL | `cons`、`alloc`、`makeenv`（`makeclosure` 2026-12-16 移到晚的 18） |
 | 6 | 110 | `ENV` 不是 OBJECT → TYPE_ERROR | `ldenv`、`stenv` |
 | 7 | 111 | 空號 | |
 
@@ -216,15 +220,15 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 15 | 01111 | `N` 是 OBJECT；`T` 是 FIXNUM；index 在範圍內（看 `R0`） | `objref` |
 | 16 | 10000 | `R0` 是 OBJECT；`N` 是 FIXNUM；index 在範圍內（看 `R1`） | `objset` |
 | 17 | 10001 | `T` 是 OBJECT | `objlen`、`objtype` |
-| 18 | 10010 | `T` 是 NIL 或 OBJECT | `makeclosure` |
+| 18 | 10010 | `T` 是 NIL 或 OBJECT；新的 `HP` ≤ `HL`（2026-12-16 加） | `makeclosure` |
 | 19 | 10011 | `T` 是 CLOSURE | `closureenv`、`closurecode`、`callc` |
-| 20–31 | 10100–11111 | 空號 | `makeenv` 可能多一種 |
+| 20–31 | 10100–11111 | 空號 | |
 
 第一批指令用到的晚的檢查是 0–11，第二批是 12–19。
 
 ## K14　新的 `SP` 的來源（`new_sp_select`，3 bit）
 
-5 種，剩 3 個空號。只有 stack 動作是 7、8、9 時有人看這條線。
+6 種，剩 2 個空號。只有 stack 動作是 7、8、9 時有人看這條線。
 
 | 號碼 | 二進位 | 新的 `SP` | 用在哪 |
 | --- | --- | --- | --- |
@@ -233,7 +237,8 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 2 | 010 | `T` | `wrreg sp` |
 | 3 | 011 | `FP + 16 + 4 × byte2` | `enter` |
 | 4 | 100 | `FP − 4 × R3 + 4` | `ret` |
-| 5–7 | 101–111 | 空號 | `makeenv` 做完之後的 `SP` 可能要一個 |
+| 5 | 101 | `SP − 4 × byte2 + 4` | `makeenv`，n ≥ 2（2026-12-16） |
+| 6–7 | 110–111 | 空號 | |
 
 ## K15　配置大小的來源（`alloc_size_select`，2 bit）
 
