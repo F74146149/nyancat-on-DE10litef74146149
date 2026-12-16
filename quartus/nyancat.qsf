@@ -30,6 +30,7 @@ set_global_assignment -name SDC_FILE nyancat.sdc
 
 # ---- top ----
 set_global_assignment -name VERILOG_FILE ../rtl/top/nyancat_top.v
+set_global_assignment -name VERILOG_FILE ../rtl/top/reset_gen.v
 
 # ---- cpu ----
 set_global_assignment -name VERILOG_FILE ../rtl/cpu/address_selector.v
