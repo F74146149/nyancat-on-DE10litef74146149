@@ -22,7 +22,9 @@ module tb_cpu;
 
   reg [8*256-1:0] hex_file;
   reg [8*256-1:0] trace_file;
-  integer         probe, fd;
+  reg [31:0]      mem_wait_address;
+  integer         probe, fd, vblank_clock, vblank_counter, max_steps, mem_wait, mem_wait_counter;
+  integer         sp_bottom, sp_top;
 
   always #5 clock = ~clock;
 
@@ -45,9 +47,32 @@ module tb_cpu;
 
   // 在上升沿讀取/寫回記憶體
   always @(posedge clock) begin
-    if (read_enable) begin
-      readback <= memory[address[31:2]];
-    end else if (write_enable) begin
+    // 讀取（含延遲）
+    if (mem_wait_counter != 0) begin
+      // 等待中：不看 read_enable，只倒數
+      mem_wait_counter <= mem_wait_counter - 1;
+      if (mem_wait_counter == 1) begin
+        // 這一拍減到 0：交出記下位址的資料
+        wait_request <= 0;
+        readback     <= memory[mem_wait_address[31:2]];
+      end
+    end else if (read_enable) begin
+      // 送請求那一拍：記下位址，計數器設成 K
+      mem_wait_address <= address;
+      mem_wait_counter <= mem_wait;
+      if (mem_wait == 0) begin
+        // K = 0：和改之前一樣，直接給資料
+        wait_request <= 0;
+        readback     <= memory[address[31:2]];
+      end else begin
+        // K > 0：拉起 wait_request，readback 給 x
+        wait_request <= 1;
+        readback     <= 'bx;
+      end
+    end
+
+    // 寫入
+    if (!read_enable && write_enable) begin
       memory[address[31:2]] <= write_data;
     end
   end
@@ -68,23 +93,33 @@ module tb_cpu;
     end
   end
   
-
-
-  // 防止無窮迴圈
-  initial begin
-    #1919810;
-    $display("TIMEOUT: Is cpu in dead loop?");
-    $fclose(fd);
-    $fatal;
+  always @(posedge clock) begin
+    // 在 irq_accepted 時清0
+    if (irq_accepted) begin vblank_counter <= 0; vblank <= 0; end
+    else begin 
+      // 模擬vblank，接受後再過vblank plusargs週期拉高vblank
+      vblank_counter <= vblank_counter + 1;
+      vblank <= (vblank_counter >= vblank_clock);
+    end
   end
+
+
+
 
   // 主迴圈
   initial begin
     // 讀命令列參數，沒給就用預設值
+    if (!$value$plusargs("MEM_WAIT=%d", mem_wait))
+      mem_wait = 0;
+    if (!$value$plusargs("MAX_STEPS=%d", max_steps))
+      max_steps = 1919810;
+    if (!$value$plusargs("VBLANK_CLOCK=%d", vblank_clock))
+      vblank_clock = 84000;
     if (!$value$plusargs("HEX=%s", hex_file))
       hex_file = "build/hex/tests/cpu/bringup.hex";
     if (!$value$plusargs("TRACE=%s", trace_file))
       trace_file = "sim/out/tb_cpu/trace.txt";
+
 
     // $readmemh 找不到檔案時通常只會給 warning，所以先自己檢查
     probe = $fopen(hex_file, "r");
@@ -107,6 +142,8 @@ module tb_cpu;
     reset = 1;
     wait_request = 0;
     vblank = 0;
+    vblank_counter = 0;
+    mem_wait_counter = 0;
 
     // 在一定時間後關閉reset
     #14;
@@ -120,11 +157,39 @@ module tb_cpu;
     $display("PC=%h SP=%h tos=%h nos=%h cached=%h ",
      u_cpu.pc,
      u_cpu.u_stack_unit.sp, u_cpu.u_stack_unit.tos,
-     u_cpu.u_stack_unit.nos, u_cpu.u_stack_unit.cached );
+     u_cpu.u_stack_unit.nos, u_cpu.u_stack_unit.cached);
+    $display("EPC=%h CAUSE=%h STATUS=%h",
+     u_cpu.u_trap_unit.epc, u_cpu.u_trap_unit.cause, u_cpu.u_trap_unit.status);
+
+
+    // print stack
+    $display("stack", );
+    sp_bottom = 32'h10000;
+    sp_top = u_cpu.u_stack_unit.sp;
+    if (sp_bottom == sp_top) $display(" (empty)", );
+    else while (sp_bottom + 4 <= sp_top) begin 
+      if (sp_bottom == u_cpu.u_stack_unit.sp - 4 && u_cpu.u_stack_unit.cached >= 1) 
+        $display(" %h", u_cpu.u_stack_unit.tos );
+      else if (sp_bottom == u_cpu.u_stack_unit.sp - 8 && u_cpu.u_stack_unit.cached == 2) 
+        $display(" %h", u_cpu.u_stack_unit.nos );
+      else
+        $display(" %h", memory[sp_bottom[31:2]] );
+
+      sp_bottom = sp_bottom + 4;
+    end
 
     // 清理並退出
     $fclose(fd);
     $finish;
+  end
+
+
+  // 防止無窮迴圈
+  initial begin
+    #max_steps;
+    $display("TIMEOUT: Is cpu in dead loop?");
+    $fclose(fd);
+    $fatal;
   end
 
 endmodule
