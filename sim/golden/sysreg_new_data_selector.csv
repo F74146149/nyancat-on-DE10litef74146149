@@ -1,0 +1,16 @@
+sysreg_op,tos,sp,r0,r1,new_hp,fp_write_data,env_write_data,hp_write_data,name
+1,00000b18,00010010,00008000,00004012,00020048,00000b18,xxxxxxxx,xxxxxxxx,wrreg_fp_takes_tos
+2,00000b18,00010010,00008000,00004012,00020048,xxxxxxxx,xxxxxxxx,00000b18,wrreg_hp_takes_tos
+4,00000b18,00010010,00008000,00004012,00020048,xxxxxxxx,00000b18,xxxxxxxx,wrreg_env_takes_tos
+a,00000b18,00010010,00008000,00004012,00020048,00010010,xxxxxxxx,xxxxxxxx,call_fp_takes_sp
+b,00000b18,00010010,00008000,00004012,00020048,0001000c,00004012,xxxxxxxx,callc_fp_sp_minus_4_env_r1
+c,00000b18,00010010,00008000,00004012,00020048,00008000,00004012,xxxxxxxx,ret_fp_r0_env_r1
+d,00000b18,00010010,00008000,00004012,00020048,xxxxxxxx,xxxxxxxx,00020048,alloc_hp_takes_new_hp
+1,7ffffff8,00010004,00009ff0,0000a01a,00030010,7ffffff8,xxxxxxxx,xxxxxxxx,wrreg_fp_all_32_bits
+2,7ffffff8,00010004,00009ff0,0000a01a,00030010,xxxxxxxx,xxxxxxxx,7ffffff8,wrreg_hp_all_32_bits
+4,7ffffff8,00010004,00009ff0,0000a01a,00030010,xxxxxxxx,7ffffff8,xxxxxxxx,wrreg_env_all_32_bits
+a,7ffffff8,00010004,00009ff0,0000a01a,00030010,00010004,xxxxxxxx,xxxxxxxx,call_fp_takes_sp_2
+b,7ffffff8,00010004,00009ff0,0000a01a,00030010,00010000,0000a01a,xxxxxxxx,callc_sp_minus_4_2
+b,7ffffff8,00010000,00009ff0,0000a01a,00030010,0000fffc,0000a01a,xxxxxxxx,callc_sp_minus_4_borrow
+c,7ffffff8,00010004,00009ff0,0000a01a,00030010,00009ff0,0000a01a,xxxxxxxx,ret_fp_r0_env_r1_2
+d,7ffffff8,00010004,00009ff0,0000a01a,00030010,xxxxxxxx,xxxxxxxx,00030010,alloc_hp_takes_new_hp_2

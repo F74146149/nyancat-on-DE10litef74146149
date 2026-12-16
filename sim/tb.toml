@@ -142,3 +142,24 @@ inputs = [
 ]
 # reset 後只有 fp 有定義 (= 0)，其他四個在寫入之前寫 x，不檢查
 outputs = ["fp:32", "hp:32", "hl:32", "env:32", "gb:32"]
+
+[tb.sysreg_new_data_selector]
+mode = "comb"
+inputs = ["sysreg_op:4", "tos:32", "sp:32", "r0:32", "r1:32", "new_hp:32"]
+# 每個輸出只在 sysreg 會存它的號碼檢查，其他號碼寫 x，不檢查
+outputs = ["fp_write_data:32", "env_write_data:32", "hp_write_data:32"]
+
+[tb.new_sp_selector]
+mode = "comb"
+inputs = ["new_sp_select:3", "sp:32", "fp:32", "tos:32", "r3:32", "byte2:8"]
+# 空號 5–7 文件沒有定值，不列
+outputs = ["new_sp:32"]
+
+[tb.trap_unit]
+mode = "seq"
+inputs = [
+  "reset:1", "sysreg_op:4", "commit:1", "goto_trap:1", "goto_irq:1", "trap_src:2",
+  "pc:32", "tos:32", "byte2:8", "run_cause:8", "exec_cause:8",
+]
+# EPC、CAUSE reset 後沒有定義，寫入之前寫 x；trap_entrypoint 只在 TRAP、IRQ 那一拍有人用，其他列寫 x
+outputs = ["epc:32", "cause:32", "status:32", "ie:1", "in_trap:1", "trap_entrypoint:32"]
