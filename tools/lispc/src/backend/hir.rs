@@ -92,6 +92,8 @@ pub enum ExprKind {
     Lambda(Box<Lambda>),
     Call(Box<Expr>, Vec<Expr>),
 
+    PrimOp(PrimOpKind, Vec<Expr>),
+
     Error,
 }
 
@@ -190,4 +192,11 @@ pub enum PrimOpKind {
     MemHi,
     /// `(mem-lo addr)`：讀一個字，留下低 16 位元
     MemLo,
+}
+
+impl PrimOpKind {
+    pub fn arity(self) -> usize {
+        use PrimOpKind as PK;
+        match self {}
+    }
 }
