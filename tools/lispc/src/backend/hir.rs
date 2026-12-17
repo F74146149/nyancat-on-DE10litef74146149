@@ -1,0 +1,104 @@
+mod lower;
+pub use lower::*;
+
+use crate::{I29, frontend::ast::Span};
+
+macro_rules! id {
+    ($($name:ident),*) => {$(
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $name(pub u32);
+        impl $name {
+            pub fn idx(self) -> usize { self.0 as usize }
+        }
+    )*};
+}
+id!(LocalId, GlobalId, FuncId, ExternId);
+
+#[derive(Debug, Default)]
+pub struct Program<'src> {
+    /// 索引 = GlobalId
+    pub globals: Vec<GlobalDef<'src>>,
+    /// 索引 = FuncId（只有頂層的 define 函式）
+    pub funcs: Vec<FuncDef<'src>>,
+    /// 索引 = ExternId
+    pub externs: Vec<ExternDef<'src>>,
+    /// 索引 = LocalId；整個程式共用一張表，每個綁定都有唯一 ID
+    pub locals: Vec<LocalInfo<'src>>,
+}
+
+#[derive(Debug)]
+pub struct GlobalDef<'src> {
+    pub name: &'src str,
+    pub span: Span,
+    pub init: Expr,
+}
+
+#[derive(Debug)]
+pub struct FuncDef<'src> {
+    pub name: &'src str,
+    pub span: Span,
+    pub params: Vec<LocalId>,
+    pub body: Expr,
+}
+
+#[derive(Debug)]
+pub struct ExternDef<'src> {
+    pub name: &'src str,
+    pub span: Span,
+    pub arity: usize,
+    pub label: &'src str,
+}
+
+#[derive(Debug)]
+pub struct LocalInfo<'src> {
+    /// 原始名字，只給錯誤訊息和除錯輸出用
+    pub name: &'src str,
+    pub span: Span,
+    /// 有沒有被某個內層 lambda 捕獲（之後決定要不要 box 起來）
+    pub captured: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ExprKind {
+    Int(I29),
+    Nil,
+    True,
+    Char(char),
+
+    // 解析後的變數參照：四種名字各一個節點
+    Local(LocalId),
+    Global(GlobalId),
+    Func(FuncId),
+    Extern(ExternId),
+
+    SetLocal(LocalId, Box<Expr>),
+    SetGlobal(GlobalId, Box<Expr>),
+
+    /// else 一定存在（沒寫的話補 Nil）
+    If(Box<Expr>, Box<Expr>, Box<Expr>),
+    While(Box<Expr>, Box<Expr>),
+    /// begin 和多個 expr 的 body 都變成 Seq
+    Seq(Vec<Expr>),
+    Let(Vec<(LocalId, Expr)>, Box<Expr>),
+    /// named let 拆成：letrec 一個 lambda，再呼叫它
+    LetRec(LocalId, Box<Lambda>, Box<Expr>),
+    LetWord(LocalId, LocalId, Box<Expr>, Box<Expr>),
+    Lambda(Box<Lambda>),
+    Call(Box<Expr>, Vec<Expr>),
+
+    Error,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lambda {
+    pub params: Vec<LocalId>,
+    /// 這個 lambda 用到、但定義在它外面的 local
+    pub captures: Vec<LocalId>,
+    pub body: Expr,
+}

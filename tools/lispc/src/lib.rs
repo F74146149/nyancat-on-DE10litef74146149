@@ -3,7 +3,6 @@ use std::{fmt::Display, num::ParseIntError};
 pub mod backend;
 pub mod codegen;
 pub mod frontend;
-pub mod passes;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 #[repr(transparent)]
