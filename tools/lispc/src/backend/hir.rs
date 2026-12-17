@@ -1,5 +1,7 @@
 mod lower;
+mod semantic;
 pub use lower::*;
+pub use semantic::*;
 
 use crate::{I29, frontend::ast::Span};
 
@@ -338,6 +340,63 @@ impl PrimOpKind {
             | PK::MemSet => 2,
 
             PK::VectorSet | PK::MemSet2 => 3,
+        }
+    }
+}
+
+pub fn for_each_child<'a>(expr: &'a Expr, mut f: impl FnMut(&'a Expr)) {
+    match &expr.kind {
+        ExprKind::Int(_)
+        | ExprKind::Nil
+        | ExprKind::True
+        | ExprKind::Char(_)
+        | ExprKind::Local(_)
+        | ExprKind::Global(_)
+        | ExprKind::Func(_)
+        | ExprKind::Extern(_)
+        | ExprKind::Error => {}
+
+        ExprKind::SetLocal(_, value) | ExprKind::SetGlobal(_, value) => f(value),
+
+        ExprKind::If(cond, then, else_) => {
+            f(cond);
+            f(then);
+            f(else_);
+        }
+        ExprKind::While(cond, body) => {
+            f(cond);
+            f(body);
+        }
+        ExprKind::Seq(exprs) => {
+            for e in exprs {
+                f(e);
+            }
+        }
+        ExprKind::Let(bindings, body) => {
+            for (_, init) in bindings {
+                f(init);
+            }
+            f(body);
+        }
+        ExprKind::LetRec(_, lambda, body) => {
+            f(&lambda.body);
+            f(body);
+        }
+        ExprKind::LetWord(_, _, value, body) => {
+            f(value);
+            f(body);
+        }
+        ExprKind::Lambda(lambda) => f(&lambda.body),
+        ExprKind::Call(callee, args) => {
+            f(callee);
+            for arg in args {
+                f(arg);
+            }
+        }
+        ExprKind::PrimOp(_, args) => {
+            for arg in args {
+                f(arg);
+            }
         }
     }
 }

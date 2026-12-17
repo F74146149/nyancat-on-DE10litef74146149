@@ -19,7 +19,8 @@ pub fn lower_to_hir<'src>(tops: &[TopLevel<'src>]) -> (Program<'src>, Vec<Diag>)
     l.collect(tops);
     // To HIR
     l.lower_tops(tops);
-    // Senmentic checks
+    // Semantic checks
+    hir::semantic_checks(&l.program, &mut l.diags);
     // assignment conversion
     // closure conversion
     (l.program, l.diags)
