@@ -390,26 +390,67 @@ impl<'src> Lowerer<'src> {
             }
 
             A::App(f, args) => {
-                let f = self.lower_box(f);
-                let args: Vec<_> = args.iter().map(|a| self.lower_expr(a)).collect();
-                // 直接呼叫已知函式時，順便檢查參數個數
-                let expected = match f.kind {
-                    ExprKind::Func(id) => Some(self.func_arity[id.idx()]),
-                    ExprKind::Extern(id) => Some(self.extern_arity[id.idx()]),
-                    _ => None,
+                let mut other = || {
+                    let f = self.lower_box(f);
+                    let args: Vec<_> = args.iter().map(|a| self.lower_expr(a)).collect();
+                    // 直接呼叫已知函式時，順便檢查參數個數
+                    let expected = match f.kind {
+                        ExprKind::Func(id) => Some(self.func_arity[id.idx()]),
+                        ExprKind::Extern(id) => Some(self.extern_arity[id.idx()]),
+                        _ => None,
+                    };
+                    if let Some(n) = expected
+                        && n != args.len()
+                    {
+                        self.error(
+                            span,
+                            format!(
+                                "expected {n} argument(s) but {} argument(s) supplied",
+                                args.len()
+                            ),
+                        );
+                    }
+                    ExprKind::Call(f, args)
                 };
-                if let Some(n) = expected
-                    && n != args.len()
-                {
-                    self.error(
-                        span,
-                        format!(
-                            "expected {n} argument(s) but {} argument(s) supplied",
-                            args.len()
-                        ),
-                    );
+
+                // 處理內建運算
+                if let A::Var(name) = &f.0 {
+                    match PrimOpKind::from_name(name, args.len()) {
+                        Ok(Some(kind)) => {
+                            let mut args: Vec<_> =
+                                args.iter().map(|item| self.lower_expr(item)).collect();
+                            use PrimOpKind as PK;
+
+                            if matches!(kind, PK::MakeVector) && args.len() == 1 {
+                                args.push(Expr {
+                                    kind: ExprKind::Nil,
+                                    span,
+                                });
+                                ExprKind::PrimOp(kind, args)
+                            } else if matches!(kind, PK::Add | PK::Mul) {
+                                let make = |a: Expr, b: Expr| Expr {
+                                    span: Span::from(a.span.start..b.span.end),
+                                    kind: ExprKind::PrimOp(kind, vec![a, b]),
+                                };
+                                let mut it = args.into_iter();
+                                let first = it.next().unwrap();
+                                let second = it.next().unwrap();
+
+                                it.fold(make(first, second), make).kind
+                            } else {
+                                ExprKind::PrimOp(kind, args)
+                            }
+                        }
+                        Ok(None) => other(),
+                        Err(err) => {
+                            let _: Vec<_> = args.iter().map(|a| self.lower_expr(a)).collect();
+                            self.error(span, err);
+                            ExprKind::Error
+                        }
+                    }
+                } else {
+                    other()
                 }
-                ExprKind::Call(f, args)
             }
         };
         Expr { kind, span }

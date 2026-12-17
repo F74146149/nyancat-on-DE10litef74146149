@@ -195,6 +195,29 @@ pub enum PrimOpKind {
 }
 
 impl PrimOpKind {
+    pub fn from_name(name: &str, argc: usize) -> Result<Option<Self>, String> {
+        match name {
+            "-" => {
+                if argc == 1 {
+                    Ok(Some(Self::Neg))
+                } else if argc == 2 {
+                    Ok(Some(Self::Sub))
+                } else {
+                    Err(format!("expected 1 or 2 argument(s) but found {argc}"))
+                }
+            }
+            "+" | "*" => {
+                if argc < 2 {
+                    Err(format!("expected 2 or more arguments but found {argc}"))
+                } else {
+                    Ok(Some(if name == "+" { Self::Add } else { Self::Mul }))
+                }
+            }
+            // TODO: add all variants
+            _ => Ok(None),
+        }
+    }
+
     /// HIR 節點固定有幾個運算元。原始碼可以寫幾個參數不看這裡：
     /// `(+ a b c)` 進 HIR 前拆成兩個 `Add`，`(make-vector n)` 補上 `#nil`。
     pub fn arity(self) -> usize {
