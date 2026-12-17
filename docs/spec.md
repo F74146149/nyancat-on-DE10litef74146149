@@ -28,7 +28,7 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 
 **變更紀錄（v15，2026-12-09）**：把 SLM32 規格檔沒寫清楚的地方逐題選了做法，升成 v0.2.4，都是提案：`SP` 指下一個空格；`FP` = 0 代表沒有 frame，`ret` 這時觸發 BAD_FRAME；`ldarg`、`starg` 每次讀 `argc` 來檢查，之後再改成 CPU 自己記一份；不認得的 opcode 一律 UNIMPL；`ldenv`、`stenv`、`makeclosure` 硬體只檢查 tag；位元組順序是小端；stack 滿了硬體不擋，由 OS 放哨兵。見「SLM32 為這個專題補的部分」。CPU 的指令分兩批做：12/15 前做完組合語言用得到的，12/22 前補完 heap 和 closure 的 18 條，見「時程與里程碑」。12/22 之後所有人新寫的程式都用 Lisp，Lisp compiler 從 X3 提早到 12/22 前要能用，X3 改成只有 TinyLM；彩虹貓和在 trap 裡執行的程式留在組合語言，見「功能清單」。介面多一條「已停機」的線：CPU 停機時 `io_periph` 點亮一顆固定的 LED，見 [interfaces.md](interfaces.md) 的 P16。
 
-**變更紀錄（v14，2026-12-08）**：Lisp compiler 從「一趟做完、不做最佳化」改成「先建 AST，再跑 pass」，都是提案：算術最佳化用 egg，規定最佳化前後 trap 行為不變；tail call 用另一個 pass 標出來，自己呼叫自己編成 `starg` 加 `jmp`，其他的輸出 `tailcall`、`tailcallc`（min 版 CPU 上由 OS 的 UNIMPL handler 做）；compiler 用 Rust 寫；closure 和外層要共用可以改的狀態時，用明確的 `ref`；`lambda` 可以呼叫自己，寫法用 named let。設計見 [lisp-compiler.md](lisp-compiler.md)。
+**變更紀錄（v14，2026-12-08）**：Lisp compiler 從「一趟做完、不做最佳化」改成「先建 AST，再跑 pass」，都是提案：算術最佳化用 egg，規定最佳化前後 trap 行為不變；tail call 用另一個 pass 標出來，自己呼叫自己編成 `starg` 加 `jmp`，其他的輸出 `tailcall`、`tailcallc`（min 版 CPU 上由 OS 的 UNIMPL handler 做）；compiler 用 Rust 寫；closure 和外層要共用可以改的狀態時，用明確的 `ref`；`lambda` 可以呼叫自己，寫法用 named let。設計見 [lispc/README.md](lispc/README.md)。
 
 **變更紀錄（v13，2026-12-08）**：SLM32 模擬器的設計逐題選了做法，寫成 [emulator.md](emulator.md)，都是提案：`[opt]` 的指令預設由模擬器自己做，加一個開關讓它和 CPU 一樣觸發 UNIMPL；vblank 用指令數換算；和 CPU 比對時兩邊每條指令各印一行；畫面只存圖檔；開關和按鈕用腳本檔；比硬體嚴格的檢查；`out` 當除錯輸出；用 Rust 寫，編碼從規格檔讀；分三版做。assembler 多輸出一份給模擬器讀的對照表。
 
@@ -46,7 +46,7 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 - [SLM32 v0.2.4](slm32-v0.2.4.toml)：指令集的正式定義
 - [Assembler 設計](assembler.md)：組合語言的寫法、指示詞、怎麼產生 `.hex`（提案）
 - [SLM32 模擬器設計](emulator.md)：模擬到多細、和 CPU 怎麼比對、畫面和按鈕怎麼進出（已實作的部分已接受，其他是提案）
-- [Lisp compiler 設計](lisp-compiler.md)：接受哪些寫法、各自變成哪些指令、最佳化的規定（提案）
+- [Lisp compiler 設計](lispc/README.md)：接受哪些寫法、各自變成哪些指令、最佳化的規定（提案）
 - [AI 使用政策](ai-policy.md)：AI 可以用在哪裡、怎麼記錄
 - [專案結構與工具流程](project-structure.md)：目錄和指令
 - [proposal.pdf](proposal.pdf)：12/8 的提案簡報，內容是改版前的設計
@@ -88,7 +88,7 @@ Nov 21, 2026 建立 · Dec 8, 2026 改版 · [Brian Duan](https://github.com/ice
 - **12/22 前上板的程式用組合語言**：彩虹貓（N4）、N3 的 I/O 程式和 OS v1（N5）。核心不靠 Lisp compiler 這一點沒有變。
 - **在 trap 裡執行的程式一律用組合語言**，不管哪一天寫：trap 的進出、切換 task、GC、UNIMPL 的 handler，還有在 vblank 中斷裡讀按鈕的程式。理由有兩個。在 trap 裡再觸發一次 trap，CPU 會 HALT，而 Lisp 程式隨時可能觸發（配置記憶體會遇到 heap 滿，`tailcall` 和乘除法在 min 版是 UNIMPL）。切換 task 要換掉整個 stack，Lisp 函式自己的 frame 就在那個 stack 上，寫不出來。
 - 好處：12/22 之後全組用同一種語言，「自己的 CPU 跑自己的 Lisp」在 demo 上看得到的部分變多。
-- 代價：四個人的進度都靠 compiler，它有 bug 時全組一起被卡住；其他三位要學這個 Lisp 的寫法；Lisp 程式比手寫的組合語言慢，Bad Apple 的 fps 會受影響；FIXNUM 只有 29 位元，Lisp 程式不能直接拿一個完整的 32 位元的字（8 個像素），要拆成兩個 16 位元來讀寫，寫法見 [lisp-compiler.md](lisp-compiler.md) 的「32 位元的字」（提案）。
+- 代價：四個人的進度都靠 compiler，它有 bug 時全組一起被卡住；其他三位要學這個 Lisp 的寫法；Lisp 程式比手寫的組合語言慢，Bad Apple 的 fps 會受影響；FIXNUM 只有 29 位元，Lisp 程式不能直接拿一個完整的 32 位元的字（8 個像素），要拆成兩個 16 位元來讀寫，寫法見 [lispc/codegen.md](lispc/codegen.md) 的「32 位元的字」（提案）。
 - 沒選的做法：只有組員 1 的程式用 Lisp，其他人自己選。compiler 出問題時不會卡住別人，但專題裡會有兩種語言寫的程式。
 
 ## 使用的 I/O
@@ -262,7 +262,7 @@ OS v1 還沒定的事，見「待確認事項」：trap 的進出（組員 1）�
 | --- | --- | --- |
 | assembler | 組員 1 | 用 Rust 重寫（提案）：執行時讀 SLM32 的規格檔當指令表，把多個組合語言檔一次組成一份 Quartus 和 Icarus 都能讀的 `.hex`。舊的 [turing-complete-assembler](https://github.com/iceice666/turing-complete-assembler) 讀過之後只沿用「掃兩遍」的做法，程式幾乎都要重寫。另外輸出一份給模擬器讀的對照表。設計見 [assembler.md](assembler.md) |
 | SLM32 模擬器 | 組員 1 | 在電腦上跑的普通程式，不是 Verilog。讀 assembler 產生的同一份 `.hex`，一條一條執行指令，把 frame buffer 存成圖檔。不管時脈和 TOS cache，只管每條指令做完的結果。用 Rust 寫，分三版做。2026-12-11 全組同意正式採用，當作 CPU 的行為對照。設計和實作進度見 [emulator.md](emulator.md) |
-| Lisp compiler | 組員 1 | 12/22 前要能用，之後所有人新寫的程式都靠它（提案）。用 Rust 寫；先建 AST，再跑幾個 pass 做最佳化（算術用 egg，tail call 另一個 pass），最佳化不能改變程式會不會觸發 trap；每一種 Lisp 寫法對應一段固定的堆疊機指令；輸出組合語言，再交給 assembler。設計見 [lisp-compiler.md](lisp-compiler.md) |
+| Lisp compiler | 組員 1 | 12/22 前要能用，之後所有人新寫的程式都靠它（提案）。用 Rust 寫；先建 AST，再跑幾個 pass 做最佳化（算術用 egg，tail call 另一個 pass），最佳化不能改變程式會不會觸發 trap；每一種 Lisp 寫法對應一段固定的堆疊機指令；輸出組合語言，再交給 assembler。設計見 [lispc/README.md](lispc/README.md) |
 | GIF 轉 `.hex` 工具 | 還沒定 | 沿用舊版的工具，改成產生程式要用的圖塊資料。提案是輸出組合語言檔（label、`.word`、`.equ`），和程式一起交給 assembler，見 [assembler.md](assembler.md) |
 | Bad Apple 壓縮工具（X2） | 組員 3 | 把影片轉成放進 SDRAM 的資料 |
 
@@ -581,7 +581,7 @@ Brian 的提案，要全組同意（每一題的理由見 [interfaces.md](interf
 - [ ] 12/15 檢查點（CPU 第一批指令、assembler）、12/22 完成核心（各模組通過自己的 testbench 也在這天，2026-12-12 從 12/15 移過來）；CPU 的指令分兩批，12/15 第一批、12/22 第二批（見「時程與里程碑」）
 - [x] 寫一個電腦上跑的 SLM32 模擬器，由組員 1 負責，當作 CPU 的行為對照；和規格檔不一致時以規格檔為準（見「工具」，2026-12-11 全組同意）
 - [ ] 12/22 之後所有人新寫的程式都用 Lisp；彩虹貓和在 trap 裡執行的程式用組合語言；Lisp compiler 12/22 前要能用（見「功能清單」下面的說明）
-- [ ] Lisp compiler 的設計（見 [lisp-compiler.md](lisp-compiler.md)）：先建 AST 再跑 pass，最佳化不改變 trap 行為，用 Rust 寫
+- [ ] Lisp compiler 的設計（見 [lispc/README.md](lispc/README.md)）：先建 AST 再跑 pass，最佳化不改變 trap 行為，用 Rust 寫
 - [ ] assembler 的設計（見 [assembler.md](assembler.md)）：用 Rust 寫，預設開發環境加 Rust；GIF 工具改成輸出組合語言檔；label 用程式的名字當前綴；SLM32 規格檔 v0.2.3 把 `pushi` 改標 `S16`
 - [x] 模擬器已經實作的設計（見 [emulator.md](emulator.md)，2026-12-11 全組接受）：`[opt]` 的指令預設由模擬器自己做，另有開關；vblank 用指令數換算；畫面只存圖檔；比硬體嚴格的檢查；`out` 當除錯輸出；用 Rust 寫
 - [ ] 模擬器還沒實作的設計（見 [emulator.md](emulator.md)）：編碼從規格檔讀；設定檔；開關和按鈕用腳本檔；assembler 多輸出一份對照表；SDRAM 的內容從檔案讀

@@ -107,7 +107,7 @@ pub struct Lambda {
     pub body: Expr,
 }
 
-/// 內建運算。照 docs/lisp-compiler.md「每種寫法對應的指令」的表抄的，
+/// 內建運算。照 docs/lispc/codegen.md「每種寫法對應的指令」的表抄的，
 /// 一個寫法一個成員；註解是原始碼的寫法和產生的指令。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PrimOpKind {
@@ -245,7 +245,7 @@ impl PrimOpKind {
         matches!(name, "+" | "-" | "*" | "make-vector") || Self::by_name(name).is_some()
     }
 
-    /// 名字對到哪個運算，照 docs/lisp-compiler.md 的表抄的。只查名字，不檢查參數個數。
+    /// 名字對到哪個運算，照 docs/lispc/codegen.md 的表抄的。只查名字，不檢查參數個數。
     /// `+`、`-`、`*`、`make-vector` 不在這裡：它們的參數個數不固定
     /// （例如 `-` 要看個數才知道是 `Neg` 還是 `Sub`），由 `from_name` 自己處理。
     pub fn by_name(name: &str) -> Option<Self> {

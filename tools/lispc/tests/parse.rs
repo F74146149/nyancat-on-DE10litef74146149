@@ -1,6 +1,6 @@
 //! Tests for the reader: lexer + parser (`lispc::frontend::parse`).
 //!
-//! Every expected value comes from the 語法 section of docs/lisp-compiler.md
+//! Every expected value comes from docs/lispc/language.md
 //! (詞法 and EBNF), worked out by hand. None was copied from lispc's output.
 //! What each test checks is in tests/README.md.
 //!

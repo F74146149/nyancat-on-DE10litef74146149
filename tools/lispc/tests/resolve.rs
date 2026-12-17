@@ -5,9 +5,9 @@
 //! still changing. Every case parses cleanly, so an error here comes from
 //! name resolution or the semantic checks, not from the parser.
 //!
-//! The rules come from docs/lisp-compiler.md: the name table in
-//! 「compiler 的結構」, 「全域變數」, 「函式呼叫」, 「區域變數」, closure and
-//! 「`lambda` 呼叫自己」. What each test checks is in tests/README.md.
+//! The rules come from docs/lispc/: the name table in pipeline.md
+//! 「compiler 的結構」, and in codegen.md 「全域變數」, 「函式呼叫」,
+//! 「區域變數」, closure and 「`lambda` 呼叫自己」. What each test checks is in tests/README.md.
 
 mod common;
 

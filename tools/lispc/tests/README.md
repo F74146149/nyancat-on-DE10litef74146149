@@ -1,6 +1,6 @@
 # Lisp compiler 的測試
 
-這個資料夾放 Lisp compiler（lispc）的測試，可以用 AI 寫（[ai-policy.md](../../../docs/ai-policy.md)）。compiler 本身在 `../src/`，由負責人自己寫。設計見 [lisp-compiler.md](../../../docs/lisp-compiler.md)。
+這個資料夾放 Lisp compiler（lispc）的測試，可以用 AI 寫（[ai-policy.md](../../../docs/ai-policy.md)）。compiler 本身在 `../src/`，由負責人自己寫。設計見 [docs/lispc/](../../../docs/lispc/README.md)。
 
 ```bash
 cd tools
@@ -17,7 +17,7 @@ cargo test -p lispc --test resolve                    # 只跑名字解析
 | `resolve.rs` | 名字解析：AST 變成 HIR | `lispc::backend::lower_to_hir` |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
 
-答案都是照 lisp-compiler.md 手算的，沒有拿 lispc 的輸出當答案。
+答案都是照 `docs/lispc/` 的文件手算的，沒有拿 lispc 的輸出當答案。
 
 ## 怎麼比
 

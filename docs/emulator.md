@@ -145,7 +145,7 @@ reset 後的狀態照規格檔和 spec 的提案：`PC` = 0、`SP` = `0x0001_000
 
 規格檔沒寫清楚的地方（2026-12-11，Brian 決定，同日全組接受；第 4、5 點會影響硬體，要寫進規格檔的話要全組同意）：
 
-1. **`makeenv` 的順序**：`capture0` 在 stack 最深處，放進 `payload[0]`；最上面的放進最後一格。和 `lisp-compiler.md` 的寫法一致：先 push `n` 再 push `m`，`makeenv 2` 之後 `n` 是 `ldenv 0`。
+1. **`makeenv` 的順序**：`capture0` 在 stack 最深處，放進 `payload[0]`；最上面的放進最後一格。和 `lispc/codegen.md` 的寫法一致：先 push `n` 再 push `m`，`makeenv 2` 之後 `n` 是 `ldenv 0`。
 2. **`makeenv 0` 合法**：配置長度 0 的 environment，佔 8 byte，和 `alloc 5, 0` 一樣。
 3. **`makeclosure` 的 code 位址**是指令裡的 16 位元立即值，所以 closure 的本體要放在前 64KB。這是編碼的限制，不用改；位址沒對齊的話，在跳過去取指令時才被抓到，和 `jmp` 一樣。
 4. **檢查的順序**：先檢查運算元，再檢查 `HP`、空間或 frame。
