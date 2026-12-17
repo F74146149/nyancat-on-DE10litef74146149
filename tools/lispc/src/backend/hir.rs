@@ -195,8 +195,51 @@ pub enum PrimOpKind {
 }
 
 impl PrimOpKind {
+    /// HIR 節點固定有幾個運算元。原始碼可以寫幾個參數不看這裡：
+    /// `(+ a b c)` 進 HIR 前拆成兩個 `Add`，`(make-vector n)` 補上 `#nil`。
     pub fn arity(self) -> usize {
         use PrimOpKind as PK;
-        match self {}
+        match self {
+            PK::Neg
+            | PK::Not
+            | PK::IsNull
+            | PK::Car
+            | PK::Cdr
+            | PK::IsPair
+            | PK::IsFixnum
+            | PK::IsChar
+            | PK::IsProcedure
+            | PK::VectorLength
+            | PK::CharToInteger
+            | PK::IntegerToChar
+            | PK::MemRef
+            | PK::MemHi
+            | PK::MemLo => 1,
+
+            PK::Add
+            | PK::Sub
+            | PK::Mul
+            | PK::Div
+            | PK::Mod
+            | PK::NumEq
+            | PK::Lt
+            | PK::Le
+            | PK::Gt
+            | PK::Ge
+            | PK::Eq
+            | PK::LogAnd
+            | PK::LogIor
+            | PK::LogXor
+            | PK::Shl
+            | PK::Shr
+            | PK::Cons
+            | PK::SetCar
+            | PK::SetCdr
+            | PK::MakeVector
+            | PK::VectorRef
+            | PK::MemSet => 2,
+
+            PK::VectorSet | PK::MemSet2 => 3,
+        }
     }
 }
