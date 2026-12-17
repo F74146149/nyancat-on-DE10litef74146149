@@ -14,7 +14,7 @@ spec 原本對 compiler 的要求是：做最簡單的版本，一趟做完，�
 
 | 做 | 不做（第一版） |
 | --- | --- |
-| 整數（FIXNUM）、`nil`、`t`、字元 | 浮點數、bignum |
+| 整數（FIXNUM）、`#nil`、`#t`、字元 | 浮點數、bignum |
 | 函式、區域變數、全域變數 | macro、`eval` |
 | `if`、`while`、`and`、`or`、named let | 例外處理、continuation |
 | closure（`lambda` 抓外層變數）、`ref` | 用 `set!` 修改被 closure 抓走的變數（改用 `ref`） |
@@ -69,7 +69,79 @@ compiler 輸出的是組合語言，所以它排在兩個工具後面：
 
 有了這條規則，每種寫法的樣式都可以單獨看：它不用管子運算式裡面做了什麼，只要知道子運算式做完後 stack 頂端多一個結果。`if` 的兩個分支也因此一定留下一樣多的東西。
 
-沒有結果的動作（例如寫記憶體）也要留一個值，統一留 `nil`。`begin` 裡不是最後一個的運算式，結果用 `drop` 丟掉。
+沒有結果的動作（例如寫記憶體）也要留一個值，統一留 `#nil`。`begin` 裡不是最後一個的運算式，結果用 `drop` 丟掉。
+
+## 語法（2026-12-17）
+
+這一節定原始碼長什麼樣子，也就是「compiler 的結構」第 1、2 步要讀的東西。每種寫法變成什麼指令在下一節。
+
+### 詞法
+
+- **空白**：空格、tab、換行分開 token。`(`、`)` 自己就是一個 token，前後不用空白。
+- **註解**：`;` 到行尾（負責人決定，12/17）。
+- **整數**：十進位，例如 `42`、`-7`；十六進位，例如 `#xFF`（負責人決定支援十六進位，12/17；`#x` 這個寫法是提案）。`#x` 後面接 `0`–`9`、`a`–`f`、`A`–`F`，不能加負號。範圍是 FIXNUM 的 29 位元：−268435456 到 268435455（`#xFFFFFFF`），超出範圍時報錯。一個 32 位元的像素字放不進一個整數，要照「32 位元的字」拆成兩個 16 位元，例如 `(mem-set2! addr #xFFFF #x0000)`。
+- **`#nil`、`#t`**：假和真，只有 `#nil` 算假（負責人決定，12/17）。
+- **字元**：`#\` 接一個看得見的字元，例如 `#\A`。
+- **名字**：一個 token 寫得像整數就是整數，否則就是名字，所以 `-7` 是整數，`-` 和 `-x` 是名字。內建運算的名字用到 `+`、`-`、`*`、`/`、`<`、`>`、`=`、`?`、`!`，所以名字至少要能用這些字元和英文字母、數字。完整的字元表還沒定。
+- **保留字**：特殊形式的名字（`define`、`set!`、`if`、`while`、`and`、`or`、`begin`、`let`、`let-word`、`lambda`）不能當變數或函式的名字（提案）。
+
+為什麼用 `#nil`、`#t`，不用 `nil`、`t`：
+
+- `t` 可以當變數名。動畫程式常想用 `t` 當時間或幀數，例如 `(let loop ((t 0)) ...)`。
+- `#` 開頭的都是常數：`#nil`、`#t`、`#\A`、`#xFF`。讀取時看到 `#` 就知道不是名字，名字的規則也不用另外扣掉 `nil`、`t`。
+- 不用 Scheme 的 `#f`：Scheme 的 `#f` 和空 list `'()` 是兩個不同的值，我們只有一個 `#nil`，它同時是假和空 list。寫成 `#f` 會讓人以為有兩個值。
+- 代價：`#nil` 不是標準 Scheme，也不是 Common Lisp 的寫法（Guile Scheme 有），要另外解釋。指令名 `pushnil`、`pusht`、`brnil` 不變。
+
+### EBNF
+
+```ebnf
+(* ===== 程式 ===== *)
+program      = { toplevel } ;
+toplevel     = fun-def | global-def ;
+fun-def      = "(" "define" "(" name { name } ")" body ")" ;
+global-def   = "(" "define" name expr ")" ;
+
+body         = expr { expr } ;
+
+(* ===== 運算式 ===== *)
+expr         = literal | name
+             | set | if | while | and | or | begin
+             | let | named-let | let-word | lambda
+             | application ;
+
+set          = "(" "set!" name expr ")" ;
+if           = "(" "if" expr expr [ expr ] ")" ;      (* 沒有 else 時結果是 #nil *)
+while        = "(" "while" expr body ")" ;
+and          = "(" "and" expr expr { expr } ")" ;
+or           = "(" "or" expr expr { expr } ")" ;
+begin        = "(" "begin" body ")" ;
+let          = "(" "let" "(" { binding } ")" body ")" ;
+named-let    = "(" "let" name "(" { binding } ")" body ")" ;
+binding      = "(" name expr ")" ;
+let-word     = "(" "let-word" "(" name name ")" expr body ")" ;
+lambda       = "(" "lambda" "(" { name } ")" body ")" ;
+application  = "(" expr { expr } ")" ;
+
+(* ===== 詞法 ===== *)
+literal      = integer | "#nil" | "#t" | char ;
+integer      = decimal | hex ;
+decimal      = [ "-" ] digit { digit } ;
+hex          = "#x" hex-digit { hex-digit } ;
+char         = "#\" visible-char ;
+name         = name-char { name-char } ;              (* 不能是整數、保留字 *)
+name-char    = ? 還沒定，見「詞法」的「名字」 ? ;
+comment      = ";" { any-char - newline } newline ;
+digit        = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+hex-digit    = digit | "a" | "b" | "c" | "d" | "e" | "f"
+             | "A" | "B" | "C" | "D" | "E" | "F" ;
+```
+
+幾點說明：
+
+- 內建運算（`+`、`car`、`cons`、`ref`、`mem-set2!`、`make-vector`、`vector-ref`……）在語法上都只是 `application`，讀取時不用認得它們。名字是哪一種、參數數量對不對，在第 2 步建 AST 時查表決定。`(make-vector n)` 省略填的值、`(- a)` 只有一個運算元，也是在這一步處理。
+- `let` 和 named let 看第二個元素就分得出來：`(` 是一般的 `let`，名字是 named let。
+- `define` 只能出現在最外層。`(define (f ...) ...)` 是函式，`(define x ...)` 是全域變數，看 `define` 後面是 `(` 還是名字。
+- `application` 的第一個元素也可以是運算式，例如 `((make-adder 1) 2)`，見「函式呼叫」。
 
 ## 每種寫法對應的指令
 
@@ -81,7 +153,7 @@ compiler 輸出的是組合語言，所以它排在兩個工具後面：
 | --- | --- |
 | −32768 到 32767 的整數 | `pushi n` |
 | 更大的整數（最多 29 位元） | `pushraw 高16位元`、`pushraw 16`、`rshl`、`pushraw 低16位元`、`ror` |
-| `nil`、`t` | `pushnil`、`pusht` |
+| `#nil`、`#t` | `pushnil`、`pusht` |
 | 字元 `#\A` | `pushi 65`、`settag char` |
 
 大整數那一列：compiler 先算出 tag 過的 32 位元字（數值左移 3 位），再把它切成高低兩半。組出來的位元樣式本身就是合法的 FIXNUM，所以不用 `rawfix`。五條指令中間沒有會觸發 GC 的指令，raw value 不會被 GC 看到。
@@ -109,7 +181,7 @@ st... n        ; 依 x 的種類用 starg / stlocal / stglobal
 | `(+ a b)`、`(- a b)` | `fxadd`、`fxsub` | 溢位會觸發 OVERFLOW trap |
 | `(- a)` | `fxneg` | |
 | `(* a b)`、`(/ a b)`、`(mod a b)` | `fxmul`、`fxdiv`、`fxmod` | 這三條是 `[opt]`。硬體沒做的話由 OS 的 UNIMPL handler 模擬，會慢很多 |
-| `(= a b)`、`(< a b)`、`(<= a b)`、`(> a b)`、`(>= a b)` | `fxeq`、`fxlt`、`fxle`、`fxgt`、`fxge` | 結果是 `t` 或 `nil` |
+| `(= a b)`、`(< a b)`、`(<= a b)`、`(> a b)`、`(>= a b)` | `fxeq`、`fxlt`、`fxle`、`fxgt`、`fxge` | 結果是 `#t` 或 `#nil` |
 | `(eq? a b)` | `eq` | 比整個 32 位元 |
 | `(not a)`、`(null? a)` | `pushnil`、`eq` | |
 | `(logand a b)`、`(logior a b)`、`(logxor a b)` | `rand`、`ror`、`rxor` | 見下面說明 |
@@ -140,7 +212,7 @@ L_else:
 L_end:
 ```
 
-只有 `nil` 算假，其他值都算真，這和 `brnil` 的定義一致。沒寫 `<b>` 時，`L_else` 後面放 `pushnil`。
+只有 `#nil` 算假，其他值都算真，這和 `brnil` 的定義一致。沒寫 `<b>` 時，`L_else` 後面放 `pushnil`。
 
 `(while <c> <body>...)`：
 
@@ -154,9 +226,42 @@ L_end:
 pushnil
 ```
 
-`(and <a> <b>)`：`<a>`、`brnil L_false`、`<b>`、`jmp L_end`、`L_false:` `pushnil`、`L_end:`。
+`and`、`or` 可以接兩個以上的運算元（負責人決定，12/17），由左到右算，結果一確定就不算後面的。
 
-`(or <a> <b>)`：`<a>`、`dup`、`brtrue L_end`、`drop`、`<b>`、`L_end:`。`dup` 是因為 `brtrue` 會把條件 pop 掉，而 `<a>` 的值在為真時就是結果。
+`(and <a1> <a2> ... <an>)`：
+
+```text
+<a1>
+brnil  L_false
+<a2>
+brnil  L_false
+...            ; 最後一個以外，每個運算元後面都接 brnil L_false
+<an>
+jmp    L_end
+L_false:
+pushnil
+L_end:
+```
+
+全部為真時，結果是最後一個運算元的值。
+
+`(or <a1> <a2> ... <an>)`：
+
+```text
+<a1>
+dup
+brtrue L_end
+drop
+<a2>
+dup
+brtrue L_end
+drop
+...            ; 最後一個以外，每個運算元後面都接 dup、brtrue L_end、drop
+<an>
+L_end:
+```
+
+`dup` 是因為 `brtrue` 會把條件 pop 掉，而為真的那個值就是結果。跳到 `L_end` 時 stack 上剩下那個值，走到底時剩下 `<an>` 的值，兩條路都剛好多一個值。
 
 `(begin <a> <b> <c>)`：`<a>`、`drop`、`<b>`、`drop`、`<c>`。
 
@@ -174,7 +279,7 @@ stlocal i+1
 <body>
 ```
 
-每個 `let` 變數分到 frame 裡的一格 local。`let` 結束後這幾格可以給後面的 `let` 重用。函式開頭的 `enter n` 一次把最多會用到的格數配好，並全部填成 `nil`。填 `nil` 很重要：GC 掃 stack 時會看到這些格子，裡面不能是垃圾。
+每個 `let` 變數分到 frame 裡的一格 local。`let` 結束後這幾格可以給後面的 `let` 重用。函式開頭的 `enter n` 一次把最多會用到的格數配好，並全部填成 `#nil`。填 `#nil` 很重要：GC 掃 stack 時會看到這些格子，裡面不能是垃圾。
 
 `<e1>`、`<e2>` 看不到 `x`、`y`（要等 `<body>` 才看得到），這是一般 `let` 的規則。
 
@@ -190,6 +295,56 @@ ret
 ```
 
 `ret` 會把 stack 頂端當成回傳值，丟掉 local、暫存值、frame header 和參數，再把回傳值放回去。所以函式本體照「留一個值」的規則編完，直接接 `ret` 就對了。
+
+### 全域變數（提案，2026-12-17）
+
+寫法：最外層的 `(define x <e>)`。和函式定義的差別只在 `define` 後面接的是名字，還是括號。
+
+```lisp
+(define frame-count 0)
+(define line-buf (make-vector 40 0))
+```
+
+規則：
+
+- 只能寫在最外層。寫在函式、`let`、`lambda` 裡面時報錯；區域變數用 `let`。
+- 全域變數照在原始碼出現的順序編號 0、1、2……。讀是 `ldglobal n`，`(set! x <e>)` 是 `<e>`、`dup`、`stglobal n`（見「變數和賦值」）。
+- 同一個名字只能定義一次。兩個全域變數撞名、全域變數和函式撞名都報錯。函式的參數和 `let` 的變數可以和全域變數同名，在它們的範圍裡蓋掉全域的那一個。
+- closure 不抓全域變數。`lambda` 裡讀寫全域變數直接用 `ldglobal`、`stglobal`，不經過 environment，所以全域變數只有一份。「被抓走的變數不能 `set!`」那條限制和全域變數無關，全域變數在哪裡都可以 `set!`。
+
+初始值：compiler 把所有 `(define x <e>)` 的 `<e>` 照原始碼的順序收進一個函式，就是「需要 OS 配合的事」裡起始程式在 `main` 之前呼叫的那一個：
+
+```text
+<e0>
+stglobal 0
+<e1>
+stglobal 1
+...
+pushnil
+ret
+```
+
+它是一個普通的函式：label 照函式的編號規則取，`<e>` 裡有 `let` 時開頭一樣放 `enter n`。它回傳 `#nil`，起始程式把這個值丟掉。
+
+- `<e>` 可以呼叫任何最外層的函式，定義在前面或後面都可以，因為函式只是 label。
+- `<e>` 可以讀寫定義在它上面的全域變數。讀定義在它下面的全域變數時報錯。
+- `<e>` 可以配置記憶體，例如 `make-vector`。GC 的 root 包括全域區，還沒設定的格子是 FIXNUM 0，GC 掃到也安全。
+
+`(define f (lambda (x) ...))` 和 `(define (f x) ...)` 都可以寫，但意思不同：
+
+- 前者是一個裝著 closure 的全域變數。呼叫時是 `ldglobal`、`callc`，compiler 不檢查參數數量，之後也可以 `set!` 成別的 closure。
+- 後者是 label。呼叫時直接 `call`，參數數量在編譯時檢查，不能 `set!`。
+
+好處和代價：
+
+- 好處：和 Scheme 一樣的寫法，和函式定義共用 `define`。初始值可以是任何運算式，所以 buffer 這種要執行時才配置的東西也能直接放進全域變數。
+- 代價：初始值是常數也要在執行時設定，每個多兩條指令（`pushi`、`stglobal`）。只在開始時跑一次，影響很小。
+- 代價：`<e>` 呼叫的函式如果讀了還沒設定的全域變數，compiler 抓不到。讀到的是全域區一開始的內容 FIXNUM 0，不會觸發 trap。
+
+沒選的做法：
+
+- 只允許常數當初始值，compiler 直接把 tag 過的值寫進全域區的 `.word`，不用設定初始值的函式。比較省，但 buffer 要在 `main` 裡另外 `set!`。而且起始程式已經定了要呼叫設定初始值的函式（12/16）。
+- 用 Common Lisp 的 `defvar`。12/16 已經定了用 Scheme 的名字。
 
 ### 函式呼叫
 
@@ -248,7 +403,7 @@ ret
 | `(deref r)` | `car` | ref 裡的值 |
 | `(set-ref! r v)` | `rplaca` | ref 本身 |
 
-ref 就是一個 cdr 放 `nil` 的 cons。closure 抓的是 ref 本身，外層和 closure 拿到的是同一個 cons，改哪邊另一邊都看得到。例如計數器：
+ref 就是一個 cdr 放 `#nil` 的 cons。closure 抓的是 ref 本身，外層和 closure 拿到的是同一個 cons，改哪邊另一邊都看得到。例如計數器：
 
 ```lisp
 (define (make-counter)
@@ -269,7 +424,7 @@ ref 就是一個 cdr 放 `nil` 的 cons。closure 抓的是 ref 本身，外層�
 代價：
 
 - 寫法比一般的 Lisp 囉嗦，每次讀都要 `deref`。
-- ref 在執行時就是一個 cons，`(pair? r)` 會是 `t`，`(car r)` 也讀得到值。compiler 不區分兩者，程式不要依賴這點。
+- ref 在執行時就是一個 cons，`(pair? r)` 會是 `#t`，`(car r)` 也讀得到值。compiler 不區分兩者，程式不要依賴這點。
 - `ref` 和 `set-ref!` 的名字來自 ML 和 Rust，不是標準的 Scheme。
 
 沒選的做法：
@@ -329,13 +484,13 @@ ref 就是一個 cdr 放 `nil` 的 cons。closure 抓的是 ref 本身，外層�
 | `(cons a b)` | `cons` | 新的 pair |
 | `(car p)`、`(cdr p)` | `car`、`cdr` | |
 | `(set-car! p v)`、`(set-cdr! p v)` | `rplaca`、`rplacd` | pair 本身 |
-| `(pair? x)`、`(fixnum? x)`、`(char? x)`、`(procedure? x)` | `tagp cons`、`tagp fixnum`、`tagp char`、`tagp closure` | `t` 或 `nil` |
+| `(pair? x)`、`(fixnum? x)`、`(char? x)`、`(procedure? x)` | `tagp cons`、`tagp fixnum`、`tagp char`、`tagp closure` | `#t` 或 `#nil` |
 | `(vector-ref v i)` | `objref` | |
 | `(vector-set! v i x)` | `objset` | vector 本身 |
 | `(vector-length v)` | `objlen` | |
 | `(char->integer c)`、`(integer->char n)` | `settag fixnum`、`settag char` | |
 
-`(make-vector <n> <x>)`：用一個 pass 改寫成填值的迴圈（負責人決定，12/16）。沒寫 `<x>` 時填 `nil`。
+`(make-vector <n> <x>)`：用一個 pass 改寫成填值的迴圈（負責人決定，12/16）。沒寫 `<x>` 時填 `#nil`。
 
 問題在 `allocv`：它照長度配一個 object，但規格檔寫 payload 未初始化，裡面是上一次留下的垃圾。GC 會把垃圾當成指標，所以下一次可能觸發 GC 的指令之前，每一格都要填好。
 
@@ -671,6 +826,14 @@ fact_L2:
 負責人決定：
 
 - [x] 語法用 Scheme 的名字（`define`、`set!`、`begin`），不用 Common Lisp 的名字（`defun`、`setq`、`progn`）：函式和變數共用一種名字，呼叫 closure 不用另外寫 `funcall`（12/16）
+- [x] 真假寫成 `#nil`、`#t`，不用 `nil`、`t`：`t` 可以當變數名，`#` 開頭的都是常數，見「語法」（12/17）
+- [x] 註解用 `;` 到行尾（12/17）
+- [x] `and`、`or` 可以接兩個以上的運算元（12/17）
+- [x] 整數支援十六進位（12/17）。寫成 `#xFF` 是提案
+- [x] 全域變數用最外層的 `(define x <e>)`，初始值照順序收進設定初始值的函式，見「全域變數」（12/17，提案）
+- [ ] 名字可以用哪些字元。至少要有英文字母、數字和內建運算用到的 `+ - * / < > = ? !`
+- [ ] 字元要不要有名稱，例如 `#\space`、`#\newline`。現在只有 `#\` 接一個看得見的字元，空白字元寫不出來
+- [ ] 特殊形式的名字不能當變數名（提案，見「語法」）
 - [x] 先建 AST 再跑 pass，不是一趟做完（12/8，提案）
 - [x] 算術最佳化用 egg，而且不能改變 trap 行為（12/8，提案）
 - [x] 被 closure 抓走的變數仍然不能 `set!`；要共用可以改的狀態用 `ref`、`deref`、`set-ref!`（12/8，提案）
@@ -679,7 +842,7 @@ fact_L2:
 - [x] compiler 用 Rust 寫：egg 是 Rust 的函式庫，也可以和 assembler 共用讀規格檔的程式（12/8，提案）
 - [ ] `fxmul`、`fxdiv`、`fxmod` 的成本設多少（等模擬器能量）
 - [x] 原始碼放 `tools/` 的 Cargo workspace，和 assembler 共用讀規格檔的 crate；測試放 `tests/`，不寫在 `src/` 裡；輸出的組合語言放 `build/asm/`，不進版控（2026-12-09，提案，見 [project-structure.md](project-structure.md)）
-- [x] `make-vector` 怎麼把內容填好：用一個 pass 改寫成填值的迴圈，沒寫填的值時填 `nil`，見「cons 和 vector」（12/16）。pass 放在最佳化之後是提案
+- [x] `make-vector` 怎麼把內容填好：用一個 pass 改寫成填值的迴圈，沒寫填的值時填 `#nil`，見「cons 和 vector」（12/16）。pass 放在最佳化之後是提案
 - [x] tail call：自己呼叫自己編成 `starg` 加 `jmp`；其他的輸出 `tailcall`、`tailcallc`（12/8，提案）
 - [x] `main` 回傳之後一直呼叫 `yield` 空轉，見「需要 OS 配合的事」（12/16）
 - [x] 全域區前面一格放格數，GC 從 `GB − 4` 讀，見「需要 OS 配合的事」（12/16）
@@ -689,4 +852,4 @@ fact_L2:
 
 ---
 
-本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論起草；同日依討論改成「先建 AST 再跑 pass」，並加上「最佳化」一節，closure 一節加上 `ref` 和「`lambda` 呼叫自己」，並定了 tail call 的做法。2026-12-09 加上「什麼時候要能用」和「32 位元的字」。2026-12-16 記下負責人的決定：用 Scheme 的名字，32 位元的字先照提案做，函式的 label 用編號，程式名用檔名，`make-vector` 用一個 pass 改寫成迴圈，`main` 回傳之後呼叫 `yield` 空轉，全域區前面一格放格數，起始 label 叫 `程式名.start`。內容是設計提案，沒有包含 compiler 的程式碼。
+本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論起草；同日依討論改成「先建 AST 再跑 pass」，並加上「最佳化」一節，closure 一節加上 `ref` 和「`lambda` 呼叫自己」，並定了 tail call 的做法。2026-12-09 加上「什麼時候要能用」和「32 位元的字」。2026-12-16 記下負責人的決定：用 Scheme 的名字，32 位元的字先照提案做，函式的 label 用編號，程式名用檔名，`make-vector` 用一個 pass 改寫成迴圈，`main` 回傳之後呼叫 `yield` 空轉，全域區前面一格放格數，起始 label 叫 `程式名.start`。2026-12-17 依負責人的決定加上「語法」一節（含 EBNF）和「全域變數」一節，真假改寫成 `#nil`、`#t`，`and`、`or` 改成可以接兩個以上的運算元。內容是設計提案，沒有包含 compiler 的程式碼。
