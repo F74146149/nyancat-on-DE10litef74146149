@@ -73,8 +73,14 @@ impl<'src> Lowerer<'src> {
                     span,
                     format!("`{text}` is defined multiple times, first appeared at {first:?}"),
                 );
+            } else if let Ok(None) = PrimOpKind::from_name(text, 114) {
+                self.items.insert(text, (item, span));
             } else {
                 self.items.insert(text, (item, span));
+                self.error(
+                    span,
+                    format!("builtin operation `{text}` cannot be used as a name"),
+                );
             }
         }
     }
@@ -151,9 +157,18 @@ impl<'src> Lowerer<'src> {
     /// 在最內層作用域宣告一個名字
     fn declare(&mut self, (text, span): Name<'src>) -> LocalId {
         let id = self.fresh(text, span);
-        let scope = self.scopes.last_mut().expect("declare with no scope");
-        if scope.insert(text, id).is_some() {
-            self.error(span, format!("`{text}` is bound twice in same scope"));
+        if let Ok(None) = PrimOpKind::from_name(text, 114) {
+            let scope = self.scopes.last_mut().expect("declare with no scope");
+            if scope.insert(text, id).is_some() {
+                self.error(span, format!("`{text}` is bound twice in same scope"));
+            }
+        } else {
+            self.error(
+                span,
+                format!("builtin operation `{text}` cannot be used as a name"),
+            );
+            let scope = self.scopes.last_mut().expect("declare with no scope");
+            scope.insert(text, id);
         }
         id
     }
@@ -248,20 +263,28 @@ impl<'src> Lowerer<'src> {
 
             A::Set((text, name_span), value) => {
                 let value = self.lower_box(value);
-                match self.resolve(text) {
-                    Some(Res::Local(id)) => ExprKind::SetLocal(id, value),
-                    Some(Res::Item(Item::Global(g))) => ExprKind::SetGlobal(g, value),
-                    Some(Res::Item(_)) => {
-                        self.error(
-                            *name_span,
-                            format!("`{text}` is a function which cannot be set!"),
-                        );
-                        ExprKind::Error
+                if let Ok(None) = PrimOpKind::from_name(text, 114) {
+                    match self.resolve(text) {
+                        Some(Res::Local(id)) => ExprKind::SetLocal(id, value),
+                        Some(Res::Item(Item::Global(g))) => ExprKind::SetGlobal(g, value),
+                        Some(Res::Item(_)) => {
+                            self.error(
+                                *name_span,
+                                format!("`{text}` is a function which cannot be set!"),
+                            );
+                            ExprKind::Error
+                        }
+                        None => {
+                            self.error(*name_span, format!("cannot find `{text}`"));
+                            ExprKind::Error
+                        }
                     }
-                    None => {
-                        self.error(*name_span, format!("cannot find `{text}`"));
-                        ExprKind::Error
-                    }
+                } else {
+                    self.error(
+                        *name_span,
+                        format!("`{text}` is a builtin operation which cannot be set!"),
+                    );
+                    ExprKind::Error
                 }
             }
 
