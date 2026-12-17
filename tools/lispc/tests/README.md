@@ -30,7 +30,8 @@ cargo test -p lispc --test resolve -- --ignored       # 只跑還沒做的部分
 ## 現在的結果（2026-12-17）
 
 - `parse.rs`：42 個，全部通過。
-- `resolve.rs`：35 個，32 個通過，3 個 ignore。ignore 的 3 個加 `--ignored` 跑會失敗，這是預期的，見「還沒做的部分」。
+- `resolve.rs`：35 個，34 個通過，1 個 ignore。ignore 的那個加 `--ignored` 跑會失敗，這是預期的，見「還沒做的部分」。
+- 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 
 ## 找到的問題
 
@@ -42,13 +43,12 @@ cargo test -p lispc --test resolve -- --ignored       # 只跑還沒做的部分
 
 | 測試 | 為什麼 ignore | 什麼時候拿掉 |
 | --- | --- | --- |
-| `builtins_resolve`、`builtin_arity` | lowering 還沒有內建運算的表，`(+ 1 2)` 報「cannot find `+`」 | 內建運算寫好之後 |
 | `global_init_reads_later_global` | 「讀定義在下面的全域變數時報錯」還沒寫（`backend.rs` 的 semantic checks） | 這個檢查寫好之後 |
 
 ## judge 先假設、要負責人確認的事
 
 - 一個錯誤的位置用 `Rich` 的 span 開頭算行號。錯誤指向整個運算式或指向那個名字都可以，因為例子裡兩者在同一行。
-- `builtin_arity` 假設 `car`、`cons`、`not`、`vector-ref`、`mem-set!`、`mem-set2!` 的參數個數是固定的，照文件各表的寫法。`+` 可以接兩個以上（「`(+ a b c)` … 由左到右兩個兩個做」），`-` 可以只接一個（`(- a)`），所以這兩個沒放進參數個數錯誤的測試。`*` 能不能接三個文件沒寫，沒有測。
+- `builtin_arity` 假設 `car`、`cons`、`not`、`vector-ref`、`mem-set!`、`mem-set2!` 的參數個數是固定的，照文件各表的寫法。`+` 可以接兩個以上（「`(+ a b c)` … 由左到右兩個兩個做」），`-` 可以只接一個（`(- a)`），所以這兩個沒放進參數個數錯誤的測試。寫這個測試時 `*` 能不能接三個文件還沒寫；12/17 負責人定了只有 `+`、`*` 可以接兩個以上，這些情況（`(* 1 2 3)`、`(+ 1)`、`(- 1 2 3)`、`make-vector` 的個數）還沒有測試。
 
 ## 每個測試在測什麼
 
@@ -134,8 +134,8 @@ cargo test -p lispc --test resolve -- --ignored       # 只跑還沒做的部分
 | `duplicate_function` | 兩個函式同名（參數個數不同也算） |
 | `duplicate_extern_and_function` | `extern` 和函式同名 |
 | `several_errors_reported_together` | 三種錯誤一次報出來 |
-| `builtins_resolve`（ignore） | 每個內建運算照文件的參數個數用一次，不報錯 |
-| `builtin_arity`（ignore） | 固定參數個數的內建運算，個數不對時報錯 |
+| `builtins_resolve` | 每個內建運算照文件的參數個數用一次，不報錯 |
+| `builtin_arity` | 固定參數個數的內建運算，個數不對時報錯 |
 | `global_init_reads_later_global`（ignore） | 初始值讀下面的全域變數報錯 |
 | `set_captured_variable_is_allowed` | `set!` 被 `lambda` 抓走的變數不報錯（assignment conversion，負責人 12/17 決定）：在 `lambda` 裡改、在外面改、巢狀兩層的 `lambda` 裡改、改 `let` 的變數。盒子怎麼做還沒定，所以只測不報錯 |
 

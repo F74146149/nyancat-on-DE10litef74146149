@@ -9,8 +9,8 @@
 //! 「compiler 的結構」, 「全域變數」, 「函式呼叫」, 「區域變數」, closure and
 //! 「`lambda` 呼叫自己」. What each test checks is in tests/README.md.
 //!
-//! Two groups are `#[ignore]`d because that part of the compiler is not
-//! written yet (see README). Run them with
+//! One test is `#[ignore]`d because that part of the compiler is not
+//! written yet (see README). Run it with
 //!
 //!   cargo test -p lispc --test resolve -- --ignored
 
@@ -415,16 +415,14 @@ fn several_errors_reported_together() {
 }
 
 // =========================================================================
-// 還沒做的部分：內建運算
+// 內建運算
 //
 // 文件：「名字是哪一種、參數數量對不對，在第 2 步建 AST 時查表決定」。
-// 現在的 lowering 還沒有內建運算的表，`(+ 1 2)` 會報「cannot find `+`」。
 // 名字和參數個數照「每種寫法對應的指令」各節的表。
 // =========================================================================
 
 /// 每個內建運算用文件寫的參數個數各用一次，不報錯。
 #[test]
-#[ignore = "內建運算還沒解析"]
 fn builtins_resolve() {
     ok("\
 (define (f p v)
@@ -473,7 +471,6 @@ fn builtins_resolve() {
 
 /// 固定參數個數的內建運算，個數不對時報錯。
 #[test]
-#[ignore = "內建運算還沒解析"]
 fn builtin_arity() {
     err(
         "\
