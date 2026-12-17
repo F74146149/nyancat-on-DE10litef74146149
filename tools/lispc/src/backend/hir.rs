@@ -102,3 +102,92 @@ pub struct Lambda {
     pub captures: Vec<LocalId>,
     pub body: Expr,
 }
+
+/// 內建運算。照 docs/lisp-compiler.md「每種寫法對應的指令」的表抄的，
+/// 一個寫法一個成員；註解是原始碼的寫法和產生的指令。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PrimOpKind {
+    // ---- 算術和比較 ----
+    /// `(+ a b)`：`fxadd`
+    Add,
+    /// `(- a b)`：`fxsub`
+    Sub,
+    /// `(- a)`：`fxneg`
+    Neg,
+    /// `(* a b)`：`fxmul`（`[opt]`）
+    Mul,
+    /// `(/ a b)`：`fxdiv`（`[opt]`）
+    Div,
+    /// `(mod a b)`：`fxmod`（`[opt]`）
+    Mod,
+    /// `(= a b)`：`fxeq`
+    NumEq,
+    /// `(< a b)`：`fxlt`
+    Lt,
+    /// `(<= a b)`：`fxle`
+    Le,
+    /// `(> a b)`：`fxgt`
+    Gt,
+    /// `(>= a b)`：`fxge`
+    Ge,
+    /// `(eq? a b)`：`eq`
+    Eq,
+    /// `(not a)`：`pushnil`、`eq`
+    Not,
+    /// `(null? a)`：`pushnil`、`eq`
+    IsNull,
+    /// `(logand a b)`：`rand`
+    LogAnd,
+    /// `(logior a b)`：`ror`
+    LogIor,
+    /// `(logxor a b)`：`rxor`
+    LogXor,
+    /// `(shl a n)`：`fixraw`、`rshl`
+    Shl,
+    /// `(shr a n)`：`fixraw`、`rsar`、`settag fixnum`
+    Shr,
+
+    // ---- cons 和 vector ----
+    /// `(cons a b)`：`cons`
+    Cons,
+    /// `(car p)`：`car`
+    Car,
+    /// `(cdr p)`：`cdr`
+    Cdr,
+    /// `(set-car! p v)`：`rplaca`
+    SetCar,
+    /// `(set-cdr! p v)`：`rplacd`
+    SetCdr,
+    /// `(pair? x)`：`tagp cons`
+    IsPair,
+    /// `(fixnum? x)`：`tagp fixnum`
+    IsFixnum,
+    /// `(char? x)`：`tagp char`
+    IsChar,
+    /// `(procedure? x)`：`tagp closure`
+    IsProcedure,
+    /// `(make-vector n x)`：之後由一個 pass 改寫成填值的迴圈
+    MakeVector,
+    /// `(vector-ref v i)`：`objref`
+    VectorRef,
+    /// `(vector-set! v i x)`：`objset`
+    VectorSet,
+    /// `(vector-length v)`：`objlen`
+    VectorLength,
+    /// `(char->integer c)`：`settag fixnum`
+    CharToInteger,
+    /// `(integer->char n)`：`settag char`
+    IntegerToChar,
+
+    // ---- 直接讀寫記憶體 ----
+    /// `(mem-ref addr)`：`fixraw`、`load_32`、`rawfix`
+    MemRef,
+    /// `(mem-set! addr v)`：`store_32`，留下 `#nil`
+    MemSet,
+    /// `(mem-set2! addr hi lo)`：合成一個字再 `store_32`，留下 `#nil`
+    MemSet2,
+    /// `(mem-hi addr)`：讀一個字，留下高 16 位元
+    MemHi,
+    /// `(mem-lo addr)`：讀一個字，留下低 16 位元
+    MemLo,
+}
