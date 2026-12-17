@@ -213,8 +213,27 @@ impl PrimOpKind {
                     Ok(Some(if name == "+" { Self::Add } else { Self::Mul }))
                 }
             }
-            // TODO: add all variants
-            _ => Ok(None),
+
+            "make-vector" => {
+                if !(1..=2).contains(&argc) {
+                    Err(format!("expected 1 or 2 arguments but found {argc}"))
+                } else {
+                    Ok(Some(Self::MakeVector))
+                }
+            }
+            _ => match Self::by_name(name) {
+                None => Ok(None),
+                Some(kind) => {
+                    if argc != kind.arity() {
+                        Err(format!(
+                            "expected {} argument(s) but found {argc}",
+                            kind.arity()
+                        ))
+                    } else {
+                        Ok(Some(kind))
+                    }
+                }
+            },
         }
     }
 

@@ -404,10 +404,7 @@ impl<'src> Lowerer<'src> {
                     {
                         self.error(
                             span,
-                            format!(
-                                "expected {n} argument(s) but {} argument(s) supplied",
-                                args.len()
-                            ),
+                            format!("expected {n} argument(s) but found {}", args.len()),
                         );
                     }
                     ExprKind::Call(f, args)
