@@ -250,16 +250,26 @@ impl<'src> Lowerer<'src> {
             A::Char(c) => ExprKind::Char(*c),
             A::Error => ExprKind::Error,
 
-            A::Var(text) => match self.resolve(text) {
-                Some(Res::Local(id)) => ExprKind::Local(id),
-                Some(Res::Item(Item::Global(g))) => ExprKind::Global(g),
-                Some(Res::Item(Item::Func(f))) => ExprKind::Func(f),
-                Some(Res::Item(Item::Extern(e))) => ExprKind::Extern(e),
-                None => {
-                    self.error(span, format!("cannot find `{text}`"));
+            A::Var(text) => {
+                if !PrimOpKind::is_builtin_name(text) {
+                    match self.resolve(text) {
+                        Some(Res::Local(id)) => ExprKind::Local(id),
+                        Some(Res::Item(Item::Global(g))) => ExprKind::Global(g),
+                        Some(Res::Item(Item::Func(f))) => ExprKind::Func(f),
+                        Some(Res::Item(Item::Extern(e))) => ExprKind::Extern(e),
+                        None => {
+                            self.error(span, format!("cannot find `{text}`"));
+                            ExprKind::Error
+                        }
+                    }
+                } else {
+                    self.error(
+                        span,
+                        format!("`{text}` is a builtin operation which cannot be used as a value"),
+                    );
                     ExprKind::Error
                 }
-            },
+            }
 
             A::Set((text, name_span), value) => {
                 let value = self.lower_box(value);
