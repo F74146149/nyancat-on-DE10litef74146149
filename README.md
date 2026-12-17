@@ -104,7 +104,7 @@ docs/           規格與文件
 | --- | --- | --- |
 | 組員 1（[Brian Duan](https://github.com/iceice666)） | CPU 核心、頂層整合 | Lisp compiler、assembler、SLM32 模擬器、OS 核心（排程器、GC） |
 | 組員 2 | 顯示：VGA 時序、frame buffer 和交換、調色盤 | 彩虹貓、TinyLM |
-| 組員 3 | 主記憶體、時脈、reset（提案）；SDRAM：Intel IP 整合、CPU 讀取 SDRAM 的路徑 | Bad Apple 壓縮工具和播放程式 |
+| 組員 3 ([f74146149](https://github.com/F74146149))| 主記憶體、時脈、reset（提案）；SDRAM：Intel IP 整合、CPU 讀取 SDRAM 的路徑 | Bad Apple 壓縮工具和播放程式 |
 | 組員 4 | I/O 周邊：程式讀寫的暫存器、同步、vblank 待處理位元；匯流排解碼器（提案） | OS 的 I/O 程式 |
 
 每人在自己的 branch 開發、自己 commit，用 pull request 合併，由另一位組員看過。介面一旦定案，要改必須全組同意並更新 spec。
