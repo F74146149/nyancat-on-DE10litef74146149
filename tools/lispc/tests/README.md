@@ -7,7 +7,6 @@ cd tools
 cargo test -p lispc                                   # 全部（ignore 的不跑）
 cargo test -p lispc --test parse                      # 只跑讀取
 cargo test -p lispc --test resolve                    # 只跑名字解析
-cargo test -p lispc --test resolve -- --ignored       # 只跑還沒做的部分
 ```
 
 測試直接呼叫函式庫，不經過執行檔：
@@ -30,20 +29,13 @@ cargo test -p lispc --test resolve -- --ignored       # 只跑還沒做的部分
 ## 現在的結果（2026-12-17）
 
 - `parse.rs`：42 個，全部通過。
-- `resolve.rs`：35 個，34 個通過，1 個 ignore。ignore 的那個加 `--ignored` 跑會失敗，這是預期的，見「還沒做的部分」。
+- `resolve.rs`：39 個，全部通過。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
+- `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
 
 ## 找到的問題
 
 - **`#x` 的數字被當成十進位讀**（已修）：`src/frontend/lexer.rs` 的 `hex` 原本把 `#x` 後面的字串交給 `I29::parse`，它用十進位解析，所以 `#x10` 讀成 10、`#xFF` 報錯。`int_hex_value`、`int_hex_range` 抓到這個問題，負責人 12/17 修好了。
-
-## 還沒做的部分
-
-這些測試照文件寫好了，先標 `#[ignore]`：
-
-| 測試 | 為什麼 ignore | 什麼時候拿掉 |
-| --- | --- | --- |
-| `global_init_reads_later_global` | 「讀定義在下面的全域變數時報錯」還沒寫（`backend.rs` 的 semantic checks） | 這個檢查寫好之後 |
 
 ## judge 先假設、要負責人確認的事
 
@@ -136,7 +128,11 @@ cargo test -p lispc --test resolve -- --ignored       # 只跑還沒做的部分
 | `several_errors_reported_together` | 三種錯誤一次報出來 |
 | `builtins_resolve` | 每個內建運算照文件的參數個數用一次，不報錯 |
 | `builtin_arity` | 固定參數個數的內建運算，個數不對時報錯 |
-| `global_init_reads_later_global`（ignore） | 初始值讀下面的全域變數報錯 |
+| `global_init_reads_later_global` | 初始值讀下面的全域變數報錯，讀上面的不報錯 |
+| `global_init_reads_itself` | 初始值讀自己報錯，例如 `(define b b)` |
+| `global_init_reads_later_global_nested` | 讀到下面的全域變數藏在 `let`、`if`、呼叫的參數裡，一樣報錯 |
+| `global_init_lambda_reads_later_global` | 初始值裡的 `lambda`、巢狀兩層的 `lambda`、named let 的本體讀到下面的全域變數，都報錯（負責人 12/17 決定） |
+| `global_init_calls_function_reading_later_global` | 初始值呼叫的函式讀到下面的全域變數，不報錯 |
 | `set_captured_variable_is_allowed` | `set!` 被 `lambda` 抓走的變數不報錯（assignment conversion，負責人 12/17 決定）：在 `lambda` 裡改、在外面改、巢狀兩層的 `lambda` 裡改、改 `let` 的變數。盒子怎麼做還沒定，所以只測不報錯 |
 
 ## 之後要補的

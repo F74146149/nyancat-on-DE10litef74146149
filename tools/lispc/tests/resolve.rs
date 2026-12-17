@@ -3,16 +3,11 @@
 //! These tests check only the diagnostics: how many errors and on which
 //! lines. They do not look at the shape of the HIR tree, which the owner is
 //! still changing. Every case parses cleanly, so an error here comes from
-//! name resolution, not from the parser.
+//! name resolution or the semantic checks, not from the parser.
 //!
 //! The rules come from docs/lisp-compiler.md: the name table in
 //! 「compiler 的結構」, 「全域變數」, 「函式呼叫」, 「區域變數」, closure and
 //! 「`lambda` 呼叫自己」. What each test checks is in tests/README.md.
-//!
-//! One test is `#[ignore]`d because that part of the compiler is not
-//! written yet (see README). Run it with
-//!
-//!   cargo test -p lispc --test resolve -- --ignored
 
 mod common;
 
@@ -487,12 +482,11 @@ fn builtin_arity() {
 }
 
 // =========================================================================
-// 還沒做的部分：語意檢查
+// 語意檢查：全域變數的初始值讀到自己或下面的全域變數（「全域變數」）
 // =========================================================================
 
 /// 「`<e>` 可以讀寫定義在它上面的全域變數。讀定義在它下面的全域變數時報錯。」
 #[test]
-#[ignore = "語意檢查還沒寫（backend.rs 的 Senmentic checks）"]
 fn global_init_reads_later_global() {
     err(
         "\
@@ -501,6 +495,53 @@ fn global_init_reads_later_global() {
 (define c b)",
         &[1],
     );
+}
+
+/// 「讀自己也報錯，例如 `(define a a)`。」前後兩行是正常的定義。
+#[test]
+fn global_init_reads_itself() {
+    err(
+        "\
+(define a 1)
+(define b b)
+(define c a)",
+        &[2],
+    );
+}
+
+/// 讀到下面的全域變數藏在 `let`、`if`、呼叫的參數裡，一樣報錯。
+#[test]
+fn global_init_reads_later_global_nested() {
+    err(
+        "\
+(define a (let ((x 1)) (if x b 0)))
+(define c (car (cons 1 b)))
+(define b 1)",
+        &[1, 2],
+    );
+}
+
+/// 「`<e>` 裡的 `lambda` 讀到下面的全域變數也報錯（負責人決定，12/17）」，
+/// 巢狀兩層的 `lambda` 和 named let 的本體也算。
+#[test]
+fn global_init_lambda_reads_later_global() {
+    err(
+        "\
+(define h (lambda () b))
+(define k (lambda () (lambda () b)))
+(define n (let loop ((i 0)) b))
+(define b 1)",
+        &[1, 2, 3],
+    );
+}
+
+/// 「`<e>` 呼叫的函式讀到下面的全域變數不報錯」：`f` 的本體不是 `a` 的初始值。
+#[test]
+fn global_init_calls_function_reading_later_global() {
+    ok("\
+(define a (f))
+(define (f) b)
+(define b 1)");
 }
 
 // =========================================================================
