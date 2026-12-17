@@ -25,7 +25,7 @@ pub fn lower_to_hir<'src>(tops: &[TopLevel<'src>]) -> (Program<'src>, Vec<Diag>)
     (l.program, l.diags)
 }
 
-/// HIR -> MIR (ANF, CFG + SSA, block參數)
+/// HIR -> MIR (ANF, block參數)
 pub fn lower_to_mir() {
     // == Passes ==
     // To MIR
