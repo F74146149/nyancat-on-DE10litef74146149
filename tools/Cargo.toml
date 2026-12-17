@@ -2,7 +2,7 @@
 # Add lispc and slm32-spec to `members` when their crates exist.
 [workspace]
 resolver = "3"
-members = ["asm", "emu", "ide", "isa"]
+members = ["asm", "emu", "ide", "isa", "lispc"]
 
 [workspace.package]
 edition = "2024"
