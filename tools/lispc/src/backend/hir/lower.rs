@@ -73,7 +73,7 @@ impl<'src> Lowerer<'src> {
                     span,
                     format!("`{text}` is defined multiple times, first appeared at {first:?}"),
                 );
-            } else if let Ok(None) = PrimOpKind::from_name(text, 114) {
+            } else if !PrimOpKind::is_builtin_name(text) {
                 self.items.insert(text, (item, span));
             } else {
                 self.items.insert(text, (item, span));
@@ -157,7 +157,7 @@ impl<'src> Lowerer<'src> {
     /// 在最內層作用域宣告一個名字
     fn declare(&mut self, (text, span): Name<'src>) -> LocalId {
         let id = self.fresh(text, span);
-        if let Ok(None) = PrimOpKind::from_name(text, 114) {
+        if !PrimOpKind::is_builtin_name(text) {
             let scope = self.scopes.last_mut().expect("declare with no scope");
             if scope.insert(text, id).is_some() {
                 self.error(span, format!("`{text}` is bound twice in same scope"));
@@ -263,7 +263,7 @@ impl<'src> Lowerer<'src> {
 
             A::Set((text, name_span), value) => {
                 let value = self.lower_box(value);
-                if let Ok(None) = PrimOpKind::from_name(text, 114) {
+                if !PrimOpKind::is_builtin_name(text) {
                     match self.resolve(text) {
                         Some(Res::Local(id)) => ExprKind::SetLocal(id, value),
                         Some(Res::Item(Item::Global(g))) => ExprKind::SetGlobal(g, value),

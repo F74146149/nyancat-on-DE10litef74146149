@@ -237,9 +237,15 @@ impl PrimOpKind {
         }
     }
 
+    /// 這個名字是不是內建運算。只看名字，不看參數個數：
+    /// `by_name` 查得到的，加上 `from_name` 自己處理的 `+`、`-`、`*`、`make-vector`。
+    pub fn is_builtin_name(name: &str) -> bool {
+        matches!(name, "+" | "-" | "*" | "make-vector") || Self::by_name(name).is_some()
+    }
+
     /// 名字對到哪個運算，照 docs/lisp-compiler.md 的表抄的。只查名字，不檢查參數個數。
-    /// `+`、`-`、`*` 不在這裡：`-` 要看參數個數才知道是 `Neg` 還是 `Sub`，
-    /// 這三個由 `from_name` 自己處理。
+    /// `+`、`-`、`*`、`make-vector` 不在這裡：它們的參數個數不固定
+    /// （例如 `-` 要看個數才知道是 `Neg` 還是 `Sub`），由 `from_name` 自己處理。
     pub fn by_name(name: &str) -> Option<Self> {
         use PrimOpKind as PK;
         Some(match name {
