@@ -218,6 +218,56 @@ impl PrimOpKind {
         }
     }
 
+    /// 名字對到哪個運算，照 docs/lisp-compiler.md 的表抄的。只查名字，不檢查參數個數。
+    /// `+`、`-`、`*` 不在這裡：`-` 要看參數個數才知道是 `Neg` 還是 `Sub`，
+    /// 這三個由 `from_name` 自己處理。
+    pub fn by_name(name: &str) -> Option<Self> {
+        use PrimOpKind as PK;
+        Some(match name {
+            // ---- 算術和比較 ----
+            "/" => PK::Div,
+            "mod" => PK::Mod,
+            "=" => PK::NumEq,
+            "<" => PK::Lt,
+            "<=" => PK::Le,
+            ">" => PK::Gt,
+            ">=" => PK::Ge,
+            "eq?" => PK::Eq,
+            "not" => PK::Not,
+            "null?" => PK::IsNull,
+            "logand" => PK::LogAnd,
+            "logior" => PK::LogIor,
+            "logxor" => PK::LogXor,
+            "shl" => PK::Shl,
+            "shr" => PK::Shr,
+
+            // ---- cons 和 vector ----
+            "cons" => PK::Cons,
+            "car" => PK::Car,
+            "cdr" => PK::Cdr,
+            "set-car!" => PK::SetCar,
+            "set-cdr!" => PK::SetCdr,
+            "pair?" => PK::IsPair,
+            "fixnum?" => PK::IsFixnum,
+            "char?" => PK::IsChar,
+            "procedure?" => PK::IsProcedure,
+            "vector-ref" => PK::VectorRef,
+            "vector-set!" => PK::VectorSet,
+            "vector-length" => PK::VectorLength,
+            "char->integer" => PK::CharToInteger,
+            "integer->char" => PK::IntegerToChar,
+
+            // ---- 直接讀寫記憶體 ----
+            "mem-ref" => PK::MemRef,
+            "mem-set!" => PK::MemSet,
+            "mem-set2!" => PK::MemSet2,
+            "mem-hi" => PK::MemHi,
+            "mem-lo" => PK::MemLo,
+
+            _ => return None,
+        })
+    }
+
     /// HIR 節點固定有幾個運算元。原始碼可以寫幾個參數不看這裡：
     /// `(+ a b c)` 進 HIR 前拆成兩個 `Add`，`(make-vector n)` 補上 `#nil`。
     pub fn arity(self) -> usize {
