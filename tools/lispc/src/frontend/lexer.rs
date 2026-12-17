@@ -80,10 +80,22 @@ pub fn lexer<'src>()
                 .at_least(1)
                 .to_slice(),
         )
-        .validate(|s: &str, e, emitter| match I29::parse(s) {
-            Ok(num) => Token::Int(num),
+        .validate(|s: &str, e, emitter| match i64::from_str_radix(s, 16) {
+            Ok(v) => match I29::new(v) {
+                Some(v) => Token::Int(v),
+                None => {
+                    emitter.emit(Rich::custom(
+                        e.span(),
+                        format!("number {s} is too big or small to fit in i29"),
+                    ));
+                    Token::Int(I29::new(0).unwrap())
+                }
+            },
             Err(err) => {
-                emitter.emit(Rich::custom(e.span(), err));
+                emitter.emit(Rich::custom(
+                    e.span(),
+                    format!("cannot parse {s} as hex number"),
+                ));
                 Token::Int(I29::new(0).unwrap())
             }
         });

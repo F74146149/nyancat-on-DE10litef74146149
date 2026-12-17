@@ -117,7 +117,7 @@ where
 
         choice((literal, var, compound))
             .map_with(|e, x| (e, x.span()))
-            .labelled("運算式")
+            .labelled("experssion")
             .boxed()
     });
 

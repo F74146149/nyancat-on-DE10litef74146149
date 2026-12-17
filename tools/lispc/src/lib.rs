@@ -10,12 +10,12 @@ pub struct I29(i32);
 
 impl I29 {
     pub const BITS: u32 = 29;
-    pub const MIN: i32 = -(1 << 28);
-    pub const MAX: i32 = (1 << 28) - 1;
+    pub const MIN: i64 = -(1 << 28);
+    pub const MAX: i64 = (1 << 28) - 1;
 
-    pub const fn new(n: i32) -> Option<Self> {
+    pub const fn new(n: i64) -> Option<Self> {
         if n >= Self::MIN && n <= Self::MAX {
-            Some(Self(n))
+            Some(Self(n as i32))
         } else {
             None
         }
@@ -30,7 +30,7 @@ impl I29 {
     }
 
     pub const fn checked_add(self, rhs: Self) -> Option<Self> {
-        Self::new(self.0 + rhs.0)
+        Self::new((self.0 + rhs.0) as i64)
     }
 
     pub const fn wrapping_add(self, rhs: Self) -> Self {
@@ -38,7 +38,7 @@ impl I29 {
     }
 
     pub fn checked_mul(self, rhs: Self) -> Option<Self> {
-        self.0.checked_mul(rhs.0).and_then(Self::new)
+        self.0.checked_mul(rhs.0).and_then(|v| Self::new(v as i64))
     }
 
     pub fn parse(src: impl AsRef<str>) -> Result<I29, String> {
