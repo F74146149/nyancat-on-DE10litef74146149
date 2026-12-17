@@ -17,7 +17,7 @@ spec 原本對 compiler 的要求是：做最簡單的版本，一趟做完，�
 | 整數（FIXNUM）、`#nil`、`#t`、字元 | 浮點數、bignum |
 | 函式、區域變數、全域變數 | macro、`eval` |
 | `if`、`while`、`and`、`or`、named let | 例外處理、continuation |
-| closure（`lambda` 抓外層變數）、`ref` | 用 `set!` 修改被 closure 抓走的變數（改用 `ref`） |
+| closure（`lambda` 抓外層變數），被抓走的變數也可以 `set!`（assignment conversion） | |
 | cons、vector | symbol、`quote` 的 list、字串常數 |
 | 直接讀寫記憶體位址（I/O、frame buffer、SDRAM） | 會讓 trap 消失的最佳化 |
 | 不改變 trap 行為的最佳化、tail call | |
@@ -41,7 +41,7 @@ compiler 輸出的是組合語言，所以它排在兩個工具後面：
 五個部分，順序執行：
 
 1. **讀取**：把原始碼的文字變成巢狀的 list。`(+ 1 (f x))` 變成 `["+", 1, ["f", "x"]]` 這種資料。
-2. **建 AST**：看 list 的第一個元素決定是哪一種寫法，建成對應的節點（`if` 節點、呼叫節點、`let` 節點……）。名字在這一步查表，決定是參數、local、environment、全域還是函式。寫錯的程式（沒定義的名字、參數數量不對、修改被抓走的變數）在這一步報錯。
+2. **建 AST**：看 list 的第一個元素決定是哪一種寫法，建成對應的節點（`if` 節點、呼叫節點、`let` 節點……）。名字在這一步查表，決定是參數、local、environment、全域還是函式。寫錯的程式（沒定義的名字、參數數量不對）在這一步報錯。
 3. **pass**：一個一個跑，每個 pass 讀 AST、產生新的 AST。有哪些 pass 見「最佳化」一節。
 4. **產生指令**：一個遞迴的函式，照下面各節的固定樣式輸出指令。子節點就遞迴呼叫自己。
 5. **輸出**：把指令寫成組合語言文字檔。
@@ -154,7 +154,7 @@ hex-digit    = digit | "a" | "b" | "c" | "d" | "e" | "f"
 - 內建運算（`+`、`car`、`cons`、`ref`、`mem-set2!`、`make-vector`、`vector-ref`……）在語法上都只是 `application`，讀取時不用認得它們。名字是哪一種、參數數量對不對，在第 2 步建 AST 時查表決定。`(make-vector n)` 省略填的值、`(- a)` 只有一個運算元，也是在這一步處理。
 - `let` 和 named let 看第二個元素就分得出來：`(` 是一般的 `let`，名字是 named let。
 - `define` 和 `extern` 只能出現在最外層。`(define (f ...) ...)` 是函式，`(define x ...)` 是全域變數，看 `define` 後面是 `(` 還是名字。`extern` 見「和組合語言互通」。
-- `set!` 只能改參數、`let` 的變數和全域變數；改函式、`extern` 的名字和被 closure 抓走的變數會報錯。這在第 2 步查表時檢查，EBNF 看不出來。
+- `set!` 只能改參數、`let` 的變數和全域變數；改函式、`extern` 的名字會報錯。這在第 2 步查表時檢查，EBNF 看不出來。被 closure 抓走的變數也可以改，見 closure 一節的 assignment conversion（12/17）。
 - `application` 的第一個元素也可以是運算式，例如 `((make-adder 1) 2)`，見「函式呼叫」。
 
 ## 每種寫法對應的指令
@@ -324,7 +324,7 @@ ret
 - 只能寫在最外層。寫在函式、`let`、`lambda` 裡面時報錯；區域變數用 `let`。
 - 全域變數照在原始碼出現的順序編號 0、1、2……。讀是 `ldglobal n`，`(set! x <e>)` 是 `<e>`、`dup`、`stglobal n`（見「變數和賦值」）。
 - 同一個名字只能定義一次。兩個全域變數撞名、全域變數和函式撞名都報錯。函式的參數和 `let` 的變數可以和全域變數同名，在它們的範圍裡蓋掉全域的那一個。
-- closure 不抓全域變數。`lambda` 裡讀寫全域變數直接用 `ldglobal`、`stglobal`，不經過 environment，所以全域變數只有一份。「被抓走的變數不能 `set!`」那條限制和全域變數無關，全域變數在哪裡都可以 `set!`。
+- closure 不抓全域變數。`lambda` 裡讀寫全域變數直接用 `ldglobal`、`stglobal`，不經過 environment，所以全域變數只有一份。closure 一節的 assignment conversion 也和全域變數無關：全域變數只有一份，在哪裡都可以 `set!`，不用放進盒子。
 
 初始值：compiler 把所有 `(define x <e>)` 的 `<e>` 照原始碼的順序收進一個函式，就是「需要 OS 配合的事」裡起始程式在 `main` 之前呼叫的那一個：
 
@@ -407,52 +407,46 @@ ret
 
 做法是「把值複製進去」：建立 closure 的那一刻，把用到的外層變數的值各複製一份，放進一個 environment 物件。之後 closure 讀的是自己那一份。
 
-這帶來一條限制：**被 closure 抓走的變數不能再用 `set!` 修改**，compiler 遇到就報錯。因為複製之後有兩份，改了其中一份，另一份不會跟著變，程式的行為會和一般的 Lisp 不一樣。SLM32 的 `stenv` 也解決不了：它只改 closure 自己那份。
+這帶來一個問題：被 closure 抓走的變數如果再用 `set!` 修改，複製之後有兩份，改了其中一份，另一份不會跟著變，程式的行為會和一般的 Lisp 不一樣。SLM32 的 `stenv` 也解決不了：它只改 closure 自己那份。
 
-要在 closure 和外層之間共用可以改的狀態，用 `ref`（12/8 負責人選的做法，提案）：
+#### 被抓走又被修改的變數：assignment conversion（負責人決定，2026-12-17）
 
-| 寫法 | 指令（在參數之後） | 留下的值 |
-| --- | --- | --- |
-| `(ref v)` | `pushnil`、`cons` | 新的 ref |
-| `(deref r)` | `car` | ref 裡的值 |
-| `(set-ref! r v)` | `rplaca` | ref 本身 |
-
-ref 就是一個 cdr 放 `#nil` 的 cons。closure 抓的是 ref 本身，外層和 closure 拿到的是同一個 cons，改哪邊另一邊都看得到。例如計數器：
+12/17 負責人把做法從 12/8 的 `ref`（見下面「沒選的做法」）改成 assignment conversion，`ref`、`deref`、`set-ref!` 也一起拿掉：被 closure 抓走、而且在任何地方被 `set!` 的變數，compiler 自動放進一個盒子。變數本身放的是盒子，closure 抓的也是盒子，外層和 closure 改的是同一個盒子，改哪邊另一邊都看得到。讀這個變數時多讀一次盒子，`set!` 改的是盒子裡的值。只被抓、沒被 `set!` 的變數照舊複製，不放進盒子。
 
 ```lisp
 (define (make-counter)
-  (let ((n (ref 0)))
+  (let ((n 0))
     (lambda ()
-      (set-ref! n (+ (deref n) 1))
-      (deref n))))
+      (set! n (+ n 1))
+      n)))
 ```
 
-`n` 本身沒有被 `set!`，所以可以被抓；改的是 `n` 指向的盒子。
+`n` 被 `lambda` 抓走，又被 `set!`，所以 `n` 放進盒子。
 
 為什麼這樣做：
 
-- **成本看得見**：只有 `(ref v)` 會配置記憶體。原始碼裡每一次配置都看得到，不會因為多寫一個 `set!` 就偷偷多出 heap 配置和 GC。這和 Rust 用 `RefCell` 明確寫出「這裡可以改」是同一個想法。
-- **compiler 不用多一個 pass**：三個寫法都是固定樣式，和 `cons`、`car`、`set-car!` 一樣。
-- **錯誤在編譯時抓到**：忘了用 `ref`、直接 `set!` 被抓的變數，仍然是編譯錯誤，不會靜靜地算錯。
+- 寫法和一般的 Lisp 一樣，不用另外學一套盒子的寫法。
+- 有 AST 之後分析不難：名字解析時已經知道每個變數有沒有被抓（HIR 的 `captured`），再看它有沒有被 `set!` 就好。
 
 代價：
 
-- 寫法比一般的 Lisp 囉嗦，每次讀都要 `deref`。
-- ref 在執行時就是一個 cons，`(pair? r)` 會是 `#t`，`(car r)` 也讀得到值。compiler 不區分兩者，程式不要依賴這點。
-- `ref` 和 `set-ref!` 的名字來自 ML 和 Rust，不是標準的 Scheme。
+- `set!` 會偷偷帶出 heap 配置：看原始碼看不出哪裡會配置記憶體、觸發 GC。這是 12/8 選 `ref` 的主要理由。
+- compiler 多一個 pass。
+
+還沒定（負責人決定）：
+
+- 盒子用什麼表示，讀和寫各用哪幾條指令。例如 cdr 放 `#nil` 的 cons，讀是 `car`、寫是 `rplaca`。
+- 盒子什麼時候做：參數的盒子在函式開頭做，`let` 的變數在給初始值的時候做，named let 和 `let-word` 的變數怎麼處理。
 
 沒選的做法：
 
-- 被抓又被修改的變數自動放進盒子（Scheme compiler 常見的 assignment conversion）。行為和一般的 Lisp 一樣，有 AST 之後分析也不難；代價是 `set!` 會偷偷帶出 heap 配置，看原始碼看不出哪裡會觸發 GC。
+- **`ref`**（12/8 負責人原本選的，12/17 換掉並拿掉 `ref`）：被抓走的變數不能 `set!`，compiler 遇到就報錯；要共用可以改的狀態，程式自己寫 `(ref v)` 做一個盒子（cdr 放 `#nil` 的 cons），用 `(deref r)` 讀、`(set-ref! r v)` 寫。好處是只有 `(ref v)` 會配置記憶體，原始碼裡看得到每一次配置，compiler 也不用多一個 pass。代價是寫法比一般的 Lisp 囉嗦，每次讀都要 `deref`，名字也不是標準的 Scheme。
 - 像 Rust 的 `let mut` 一樣，宣告時標記可以改的變數，被抓的 `mut` 變數自動放進盒子。配置看得見一半；代價是用 `while` 寫的迴圈，計數器全部都要標 `mut`。
-- 不提供 `ref`，要共用狀態就自己包一個 cons。效果一樣，只是沒有名字，讀程式時看不出那個 cons 是當盒子用。
 - environment 一層接一層串起來，不複製。讀外層變數要沿著鏈走，SLM32 的 `ldenv` 只能讀目前這一層。
-
-之後如果 `ref` 太囉嗦，可以改成上面前兩個做法之一。已經用 `ref` 寫好的程式不受影響。
 
 ### `lambda` 呼叫自己（提案）
 
-問題：`lambda` 沒有名字，要呼叫自己就得先拿到自己這個 closure。但 closure 是「建立的那一刻把外層變數複製進去」，那一刻 closure 還沒做出來，沒有東西可以複製。一般的 Scheme 用 `letrec` 先放空位、做好再 `set!` 填回去；我們規定被抓走的變數不能 `set!`，這條路走不通。
+問題：`lambda` 沒有名字，要呼叫自己就得先拿到自己這個 closure。但 closure 是「建立的那一刻把外層變數複製進去」，那一刻 closure 還沒做出來，沒有東西可以複製。一般的 Scheme 用 `letrec` 先放空位、做好再 `set!` 填回去。12/8 規定被抓走的變數不能 `set!`，這條路走不通；12/17 改成 assignment conversion 之後走得通，但那個名字會被放進盒子，每次進入都要配置一次記憶體。下面的做法不受影響。
 
 12/8 負責人選的做法：讓 `lambda` 有一個只有自己本體看得到的名字。名字表多一種東西「自己」，用兩個固定樣式處理：
 
@@ -893,7 +887,8 @@ fact_L2:
 ## 怎麼測（寫的時候）
 
 - 每一種寫法一個小程式，經過 assembler，在 SLM32 模擬器上跑，比對最後留下的值。
-- 故意寫錯的程式（沒定義的名字、參數數量不對、修改被抓走的變數）要在編譯時報錯。
+- 故意寫錯的程式（沒定義的名字、參數數量不對）要在編譯時報錯。
+- `set!` 被抓走的變數之後，外層和 closure 讀到的值要一樣（assignment conversion）。
 - 一個會一直配置的程式，確認 GC 發生之後結果還是對的。這同時測到「和 GC 的約定」。
 - 每個測試程式都開、關最佳化各跑一次，最後的值和觸發的 trap 都要一樣。這是在測「trap 行為不能變」。
 
@@ -904,9 +899,9 @@ fact_L2:
 | 為什麼堆疊機適合當 Lisp 的編譯目標 | 巢狀的運算式照「先算子運算式、再做運算」的順序輸出，就是堆疊機的指令順序，不用分配暫存器 |
 | 為什麼每個運算式要剛好留一個值 | 每種寫法可以單獨編，分支兩邊的 stack 高度一定一樣 |
 | 為什麼參數由右到左算 | `call` 規定第 0 個參數最後 push；反過來做每次呼叫要多幾條指令 |
-| closure 為什麼用複製的 | `makeenv` 一條指令就做完，讀取是一條 `ldenv`。代價是被抓走的變數不能修改 |
+| closure 為什麼用複製的 | `makeenv` 一條指令就做完，讀取是一條 `ldenv`。代價是被抓走又被修改的變數要另外放進盒子 |
 | `lambda` 怎麼呼叫自己 | 直接 `call` 不改 `ENV`，本體執行時 `ENV` 就是自己的 environment，所以直接 `call` 自己的 label 就對了。要當成值時用 `rdreg env` 加 `makeclosure` 重做一個 |
-| 要共用可以改的狀態為什麼用 `ref`，不自動放進盒子 | 配置記憶體的地方在原始碼裡看得見，不會因為一個 `set!` 偷偷多出 GC；compiler 也不用多一個 pass。自動放盒子的做法（assignment conversion）知道怎麼做，之後需要再換 |
+| 被抓走的變數為什麼可以 `set!` | assignment conversion：被抓又被修改的變數自動放進盒子，寫法和一般的 Lisp 一樣。代價是 `set!` 會帶出原始碼看不見的 heap 配置。12/8 原本選 `ref`：配置看得見、不用多一個 pass，但寫法囉嗦，12/17 換掉 |
 | 位元運算為什麼可以用 raw 指令 | FIXNUM 的 tag 是 `000`，AND、OR、XOR、左移都不會弄髒低 3 位元 |
 | raw value 規則怎麼保證 | 靠樣式的寫法：子運算式全部算完才產生 raw value，用掉之前不放會觸發 GC 的指令 |
 | 有 tail call 為什麼還要 `while` | `while` 只用一定有的指令，不依賴 OS 的 handler；寫畫圖迴圈的人不用懂 tail call |
@@ -941,7 +936,9 @@ fact_L2:
 - [x] 特殊形式的名字不能當變數或函式的名字，見「語法」（12/17）
 - [x] 先建 AST 再跑 pass，不是一趟做完（12/8，提案）
 - [x] 算術最佳化用 egg，而且不能改變 trap 行為（12/8，提案）
-- [x] 被 closure 抓走的變數仍然不能 `set!`；要共用可以改的狀態用 `ref`、`deref`、`set-ref!`（12/8，提案）
+- [x] 被 closure 抓走的變數可以 `set!`：用 assignment conversion，被抓又被修改的變數自動放進盒子（12/17）。12/8 原本選的是「不能 `set!`，改用 `ref`」
+- [ ] assignment conversion 的盒子用什麼表示、讀寫用哪幾條指令、什麼時候做，見 closure 一節
+- [x] 拿掉 `ref`、`deref`、`set-ref!`（12/17）
 - [x] `lambda` 可以呼叫自己：呼叫的位置用直接 `call`，當成值時用 `rdreg env`、`makeclosure`；不支援區域 `lambda` 互相呼叫（12/8，提案）
 - [x] `lambda` 呼叫自己的寫法用 named let；`(fn 名字 (參數) ...)` 之後需要再加（12/8，提案）
 - [x] compiler 用 Rust 寫：egg 是 Rust 的函式庫，也可以和 assembler 共用讀規格檔的程式（12/8，提案）
@@ -957,4 +954,4 @@ fact_L2:
 
 ---
 
-本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論起草；同日依討論改成「先建 AST 再跑 pass」，並加上「最佳化」一節，closure 一節加上 `ref` 和「`lambda` 呼叫自己」，並定了 tail call 的做法。2026-12-09 加上「什麼時候要能用」和「32 位元的字」。2026-12-16 記下負責人的決定：用 Scheme 的名字，32 位元的字先照提案做，函式的 label 用編號，程式名用檔名，`make-vector` 用一個 pass 改寫成迴圈，`main` 回傳之後呼叫 `yield` 空轉，全域區前面一格放格數，起始 label 叫 `程式名.start`。2026-12-17 依負責人的決定加上「語法」一節（含 EBNF）和「全域變數」一節，真假改寫成 `#nil`、`#t`，`and`、`or` 改成可以接兩個以上的運算元；同日定了名字可以用的字元，名字分大小寫，字元加上三個名稱；同日負責人確認 `#x` 的寫法、全域變數的規則、保留字和字元名稱的分法。同日加上「和組合語言互通」一節，記下 OS 只有在 trap 外的程式用 Lisp，Lisp 用 `extern` 呼叫組合語言的函式，組合語言呼叫 Lisp 不給固定的 label，系統呼叫用 `extern` 包一層，不在 Lisp 裡嵌組合語言。內容是設計提案，沒有包含 compiler 的程式碼。
+本檔由 Claude 依 2026-12-08 與 Brian Duan 的討論起草；同日依討論改成「先建 AST 再跑 pass」，並加上「最佳化」一節，closure 一節加上 `ref` 和「`lambda` 呼叫自己」，並定了 tail call 的做法。2026-12-09 加上「什麼時候要能用」和「32 位元的字」。2026-12-16 記下負責人的決定：用 Scheme 的名字，32 位元的字先照提案做，函式的 label 用編號，程式名用檔名，`make-vector` 用一個 pass 改寫成迴圈，`main` 回傳之後呼叫 `yield` 空轉，全域區前面一格放格數，起始 label 叫 `程式名.start`。2026-12-17 依負責人的決定加上「語法」一節（含 EBNF）和「全域變數」一節，真假改寫成 `#nil`、`#t`，`and`、`or` 改成可以接兩個以上的運算元；同日定了名字可以用的字元，名字分大小寫，字元加上三個名稱；同日負責人確認 `#x` 的寫法、全域變數的規則、保留字和字元名稱的分法。同日依負責人的決定，把被抓走的變數改成 assignment conversion，`ref`、`deref`、`set-ref!` 一起拿掉。同日加上「和組合語言互通」一節，記下 OS 只有在 trap 外的程式用 Lisp，Lisp 用 `extern` 呼叫組合語言的函式，組合語言呼叫 Lisp 不給固定的 label，系統呼叫用 `extern` 包一層，不在 Lisp 裡嵌組合語言。內容是設計提案，沒有包含 compiler 的程式碼。
