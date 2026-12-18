@@ -93,4 +93,5 @@ hex-digit    = digit | "a" | "b" | "c" | "d" | "e" | "f"
 - `let` 和 named let 看第二個元素就分得出來：`(` 是一般的 `let`，名字是 named let。
 - `define` 和 `extern` 只能出現在最外層。`(define (f ...) ...)` 是函式，`(define x ...)` 是全域變數，看 `define` 後面是 `(` 還是名字。`extern` 見[interop.md](interop.md)「和組合語言互通」。
 - `set!` 只能改參數、`let` 的變數和全域變數；改函式、`extern` 的名字會報錯。這在第 2 步查表時檢查，EBNF 看不出來。被 closure 抓走的變數也可以改，見 closure 一節的 assignment conversion（12/17）。
+- named let 的名字（`(let loop ...)` 的 `loop`）也不能 `set!`，會報錯（負責人決定，12/18）；它的參數可以改。原因是本體裡的 `(loop ...)` 直接編成 `call`，不經過變數，見[codegen.md](codegen.md)「`lambda` 呼叫自己」；改得了的話，`loop` 就要放進盒子，直接 `call` 和 tail call 都不能用。內層的 `let` 重新綁定同一個名字是另一個變數，照一般的 `let` 變數處理。
 - `application` 的第一個元素也可以是運算式，例如 `((make-adder 1) 2)`，見[codegen.md](codegen.md)「函式呼叫」。
