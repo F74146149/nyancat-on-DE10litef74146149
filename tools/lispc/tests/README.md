@@ -7,6 +7,7 @@ cd tools
 cargo test -p lispc                                   # 全部（ignore 的不跑）
 cargo test -p lispc --test parse                      # 只跑讀取
 cargo test -p lispc --test resolve                    # 只跑名字解析
+cargo test -p lispc --test assign_conv                # 只跑 assignment conversion
 ```
 
 測試直接呼叫函式庫，不經過執行檔：
@@ -15,6 +16,7 @@ cargo test -p lispc --test resolve                    # 只跑名字解析
 | --- | --- | --- |
 | `parse.rs` | 讀取：lexer 加 parser | `lispc::frontend::parse` |
 | `resolve.rs` | 名字解析：AST 變成 HIR | `lispc::backend::lower_to_hir` |
+| `assign_conv.rs` | assignment conversion：被抓又被 `set!` 的變數放進盒子 | `lispc::backend::lower_to_hir`（這個 pass 在裡面跑） |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
 
 答案都是照 `docs/lispc/` 的文件手算的，沒有拿 lispc 的輸出當答案。
@@ -24,12 +26,14 @@ cargo test -p lispc --test resolve                    # 只跑名字解析
 - **讀取成功的測試**：`common::show_program` 把 AST 印成一行一個最外層定義的字串，和手寫的答案比。印的樣子和原始碼很像，只差兩處，讓樹的形狀看得出來：呼叫 `(f x)` 印成 `(app f x)`，字元 `#\A` 印成 `(char 65)`。parser 放棄的節點印成 `<error>`。
 - **讀取出錯的測試**：只比「哪幾行有錯」，用集合比，不比訊息的文字和欄位，和 asm 的 judge 一樣。錯的那一行前後各放一行正確的定義，確認錯誤恢復之後不會多報。
 - **名字解析的測試**：只看錯誤，不看 HIR 的形狀，因為 HIR 還在改。每個例子都先確定讀取沒有錯，所以錯誤一定是名字解析報的。比的是排好的行號列表，一個錯誤一個行號，所以同一行報兩次也會被抓到。
+- **assignment conversion 的測試**：要看 HIR 的形狀，所以檔案裡有一個 HIR 印表函式 `show`，把一個函式的本體印成一行，和手寫的答案比。印的樣子和原始碼很像：盒子的三個節點印成 `(box-new e)`、`(box-get n)`、`(box-set! n e)`，內建運算印成 `PrimOpKind` 的名字（`(Add a b)`），多個運算式的本體印成 `(begin ...)`，`lambda` 在參數後面印出抓了哪些變數 `(captures n)`。HIR 之後加的節點印成 `Debug`，不會讓測試編不過。
 - **名字定義兩次**：文件只說報錯，沒說指向哪一個，所以只要求剛好一個錯誤，而且在兩行的其中一行。
 
-## 現在的結果（2026-12-17）
+## 現在的結果（2026-12-18）
 
 - `parse.rs`：42 個，全部通過。
 - `resolve.rs`：39 個，全部通過。
+- `assign_conv.rs`：1 個（2026-12-18 加），通過。最外層函式的參數、named let 的參數放盒子的情況還沒有測試，負責人還在寫。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
 
@@ -134,6 +138,12 @@ cargo test -p lispc --test resolve                    # 只跑名字解析
 | `global_init_lambda_reads_later_global` | 初始值裡的 `lambda`、巢狀兩層的 `lambda`、named let 的本體讀到下面的全域變數，都報錯（負責人 12/17 決定） |
 | `global_init_calls_function_reading_later_global` | 初始值呼叫的函式讀到下面的全域變數，不報錯 |
 | `set_captured_variable_is_allowed` | `set!` 被 `lambda` 抓走的變數不報錯（assignment conversion，負責人 12/17 決定）：在 `lambda` 裡改、在外面改、巢狀兩層的 `lambda` 裡改、改 `let` 的變數。盒子怎麼做還沒定，所以只測不報錯 |
+
+### `assign_conv.rs`
+
+| 測試 | 測什麼 | 答案的重點 |
+| --- | --- | --- |
+| `make_counter` | codegen.md 的例子：`n` 被 `lambda` 抓走，又在 `lambda` 裡被 `set!` | `let` 的初始值變成 `(box-new 0)`；`lambda` 裡兩次讀 `n` 都是 `(box-get n)`；`set!` 變成 `(box-set! n ...)`，寫的對象是 `n` 本身，不是包過的；沒有包兩層；`lambda` 抓的還是 `n` |
 
 ## 之後要補的
 
