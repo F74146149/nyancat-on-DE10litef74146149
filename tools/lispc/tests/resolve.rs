@@ -298,6 +298,39 @@ fn set_extern_is_error() {
     );
 }
 
+/// named let 的名字不能 `set!`（負責人 12/18 決定，language.md「幾點說明」）：
+/// 在本體裡直接改、在本體裡的 `lambda` 裡改，都報錯。
+#[test]
+fn set_named_let_name_is_error() {
+    err(
+        "\
+(define (f)
+  (let loop ((i 0))
+    (set! loop 1)))
+(define (g)
+  (let loop ((i 0))
+    (lambda ()
+      (set! loop 2))))",
+        &[3, 7],
+    );
+}
+
+/// named let 的參數可以 `set!`，被 `lambda` 抓走也可以；本體裡的 `let`
+/// 重新綁定 `loop` 是另一個變數，也可以 `set!`。
+#[test]
+fn set_named_let_param_and_shadowing_name() {
+    ok("\
+(define (f)
+  (let loop ((i 0))
+    (set! i 1)
+    (let ((loop 2))
+      (set! loop 3)
+      loop)))
+(define (g)
+  (let loop ((i 0))
+    (lambda () (set! i 1))))");
+}
+
 // =========================================================================
 // 參數個數（最外層的函式和 extern 在編譯時檢查）
 // =========================================================================

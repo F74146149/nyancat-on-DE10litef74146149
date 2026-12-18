@@ -32,8 +32,8 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 ## 現在的結果（2026-12-18）
 
 - `parse.rs`：42 個，全部通過。
-- `resolve.rs`：39 個，全部通過。
-- `assign_conv.rs`：1 個（2026-12-18 加），通過。最外層函式的參數、named let 的參數放盒子的情況還沒有測試，負責人還在寫。
+- `resolve.rs`：41 個，全部通過。
+- `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
 
@@ -44,6 +44,7 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 ## judge 先假設、要負責人確認的事
 
 - 一個錯誤的位置用 `Rich` 的 span 開頭算行號。錯誤指向整個運算式或指向那個名字都可以，因為例子裡兩者在同一行。
+- 參數和 `let-word` 的盒子插在本體最前面，原本的本體整個接在後面，不攤平：本體有好幾個運算式時印成 `(begin (set! p (box-new p)) (begin ...))`。這是負責人 12/18 選的做法（`Seq` 不攤平），文件只寫了「本體最前面加上」，沒寫攤不攤平。
 - `builtin_arity` 假設 `car`、`cons`、`not`、`vector-ref`、`mem-set!`、`mem-set2!` 的參數個數是固定的，照文件各表的寫法。`+` 可以接兩個以上（「`(+ a b c)` … 由左到右兩個兩個做」），`-` 可以只接一個（`(- a)`），所以這兩個沒放進參數個數錯誤的測試。寫這個測試時 `*` 能不能接三個文件還沒寫；12/17 負責人定了只有 `+`、`*` 可以接兩個以上，這些情況（`(* 1 2 3)`、`(+ 1)`、`(- 1 2 3)`、`make-vector` 的個數）還沒有測試。
 
 ## 每個測試在測什麼
@@ -121,6 +122,8 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 | `named_let_name_not_visible_after` | named let 結束之後迴圈的名字看不到 |
 | `set_function_is_error` | `set!` 函式名報錯 |
 | `set_extern_is_error` | `set!` `extern` 的名字報錯 |
+| `set_named_let_name_is_error` | `set!` named let 的名字報錯（負責人 12/18 決定）：在本體裡直接改、在本體裡的 `lambda` 裡改 |
+| `set_named_let_param_and_shadowing_name` | named let 的參數可以 `set!`，被 `lambda` 抓走也可以；本體裡的 `let` 重新綁定 `loop` 是另一個變數，可以 `set!`。確認檢查的是變數本身，不是名字的字串 |
 | `function_arity` | 函式的參數太多、太少 |
 | `zero_param_function_arity` | 零個參數的函式多給一個 |
 | `extern_arity` | `extern` 的參數太多、太少 |
@@ -144,6 +147,15 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 | 測試 | 測什麼 | 答案的重點 |
 | --- | --- | --- |
 | `make_counter` | codegen.md 的例子：`n` 被 `lambda` 抓走，又在 `lambda` 裡被 `set!` | `let` 的初始值變成 `(box-new 0)`；`lambda` 裡兩次讀 `n` 都是 `(box-get n)`；`set!` 變成 `(box-set! n ...)`，寫的對象是 `n` 本身，不是包過的；沒有包兩層；`lambda` 抓的還是 `n` |
+| `top_level_param` | 最外層函式的參數被抓又被 `set!` | 函式本體最前面是 `(set! n (box-new n))`；外面最後讀 `n` 也是 `(box-get n)` |
+| `lambda_param` | `lambda` 的參數 | 盒子在這個 `lambda` 的本體開頭做；插入的 `set!` 沒有再被改成 `box-set!`（之前同一棵樹走兩次時會） |
+| `nested_lambda_params` | 兩層 `lambda` 各有一個要放盒子的參數 | 每個參數只在自己的 `lambda` 開頭做盒子；中間那層抓了 `x`，但開頭只做 `y` 的盒子 |
+| `named_let_param` | named let 的參數 | 盒子在 named let 的 `lambda` 本體開頭做；`(loop 0)` 不變，`loop` 不放盒子 |
+| `param_and_let_each_boxed_once` | 參數和 `let` 的變數都要放盒子 | 參數在本體開頭、`let` 包初始值，各一次，沒有 `(box-new (box-new ...))` |
+| `param_not_boxed` | 只被 `set!` 或只被抓的參數 | 都不放盒子，本體原樣，不多包 `begin` |
+| `let_word_var` | `let-word` 的變數被抓又被 `set!` | 盒子在 `let-word` 的本體開頭做；`lo` 沒被抓，不放盒子 |
+| `let_word_lo_only` | 只有 `lo` 被抓又被 `set!` | 本體開頭只做 `lo` 的盒子；`hi` 原樣讀，不是 `(box-get hi)` |
+| `let_word_both` | `hi`、`lo` 都被抓又被 `set!` | 本體開頭先 `hi` 再 `lo`，各做一次盒子；本體裡讀兩個都是 `(box-get ...)` |
 
 ## 之後要補的
 
