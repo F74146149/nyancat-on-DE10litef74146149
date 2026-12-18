@@ -3,17 +3,8 @@ mod semantic;
 pub use lower::*;
 pub use semantic::*;
 
-use crate::{I29, frontend::ast::Span};
+use crate::{I29, frontend::ast::Span, id};
 
-macro_rules! id {
-    ($($name:ident),*) => {$(
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        pub struct $name(pub u32);
-        impl $name {
-            pub fn idx(self) -> usize { self.0 as usize }
-        }
-    )*};
-}
 id!(LocalId, GlobalId, FuncId, ExternId);
 
 #[derive(Debug, Default)]
