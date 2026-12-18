@@ -5,7 +5,7 @@ use crate::backend::{
     hir::{
         Expr,
         ExprKind::{self},
-        Lambda, LocalId, LocalInfo, Program, for_each_child, for_each_child_mut,
+        FuncDef, Lambda, LocalId, LocalInfo, Program, for_each_child, for_each_child_mut,
     },
 };
 use std::collections::HashSet;
@@ -48,8 +48,8 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             rewrite_set_local(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::Let(_, _)) {
             rewrite_let(expr, to_be_boxed);
-        } else if matches!(&expr.kind, ExprKind::LetRec(id, .. ) if to_be_boxed.contains(id)) {
-            todo!()
+        } else if matches!(&expr.kind, ExprKind::LetRec(..)) {
+            rewrite_named_let(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::LetWord(id1, id2, ..) if to_be_boxed.contains(id1) || to_be_boxed.contains(id2))
         {
             todo!()
@@ -69,6 +69,38 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             span,
             kind: ExprKind::BoxGet(id),
         };
+        *expr = new;
+    }
+
+    fn rewrite_named_let(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
+        let Expr { kind, span } = std::mem::replace(expr, placeholder());
+        let ExprKind::LetRec(id, lambda, mut body) = kind else {
+            unreachable!()
+        };
+
+        if to_be_boxed.contains(&id) {
+            unreachable!()
+        }
+
+        walk(&mut body, to_be_boxed);
+        let Lambda {
+            params,
+            captures,
+            body: lambda_body,
+        } = *lambda;
+
+        let new_lambda_body = rewrite_callable_body(&params, lambda_body, span, to_be_boxed);
+
+        let new_lambda = Box::new(Lambda {
+            params,
+            captures,
+            body: new_lambda_body,
+        });
+        let new = Expr {
+            kind: ExprKind::LetRec(id, new_lambda, body),
+            span,
+        };
+
         *expr = new;
     }
 
@@ -123,7 +155,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             body,
         } = *lambda;
 
-        let body = rewrite_lambda_body(&params, body, span, to_be_boxed);
+        let body = rewrite_callable_body(&params, body, span, to_be_boxed);
 
         let new_lambda = ExprKind::Lambda(Box::new(Lambda {
             params,
@@ -137,7 +169,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
         *expr = new;
     }
 
-    fn rewrite_lambda_body(
+    fn rewrite_callable_body(
         params: &[LocalId],
         mut body: Expr,
         span: SimpleSpan,
@@ -180,8 +212,23 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
     for def in prog.globals.iter_mut() {
         walk(&mut def.init, to_be_boxed);
     }
+
     for def in prog.funcs.iter_mut() {
-        walk(&mut def.body, to_be_boxed);
+        let FuncDef {
+            params,
+            body,
+            span,
+            name,
+        } = def;
+        let old_body = std::mem::replace(
+            body,
+            Expr {
+                kind: ExprKind::Error,
+                span: SimpleSpan::from(0..0),
+            },
+        );
+        let new_body = rewrite_callable_body(params, old_body, *span, to_be_boxed);
+        let _ = std::mem::replace(&mut def.body, new_body);
     }
 }
 
