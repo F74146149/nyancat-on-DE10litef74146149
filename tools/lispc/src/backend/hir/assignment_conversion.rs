@@ -49,7 +49,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             rewrite_named_let(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::LetWord(id1, id2, ..) if to_be_boxed.contains(id1) || to_be_boxed.contains(id2))
         {
-            rewrite_let_word(expr, to_be_boxed)
+            rewrite_let_word(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::Lambda(_)) {
             rewrite_lambda(expr, to_be_boxed);
         } else {
@@ -77,7 +77,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
 
         walk(&mut value, to_be_boxed);
 
-        let new_body = rewrite_callable_body(&[hi, lo], *body, span, to_be_boxed);
+        let new_body = walk_and_box_at_body_start(&[hi, lo], *body, span, to_be_boxed);
         let new = Expr {
             kind: ExprKind::LetWord(hi, lo, value, Box::new(new_body)),
             span,
@@ -102,7 +102,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             body: lambda_body,
         } = *lambda;
 
-        let new_lambda_body = rewrite_callable_body(&params, lambda_body, span, to_be_boxed);
+        let new_lambda_body = walk_and_box_at_body_start(&params, lambda_body, span, to_be_boxed);
 
         let new_lambda = Box::new(Lambda {
             params,
@@ -168,7 +168,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             body,
         } = *lambda;
 
-        let body = rewrite_callable_body(&params, body, span, to_be_boxed);
+        let body = walk_and_box_at_body_start(&params, body, span, to_be_boxed);
 
         let new_lambda = ExprKind::Lambda(Box::new(Lambda {
             params,
@@ -182,8 +182,8 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
         *expr = new;
     }
 
-    fn rewrite_callable_body(
-        params: &[LocalId],
+    fn walk_and_box_at_body_start(
+        vars: &[LocalId],
         mut body: Expr,
         span: SimpleSpan,
         to_be_boxed: &HashSet<LocalId>,
@@ -204,7 +204,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             ),
         };
 
-        let mut need_boxed: Vec<_> = params
+        let mut need_boxed: Vec<_> = vars
             .iter()
             .filter(|&i| to_be_boxed.contains(i))
             .map(make_set_boxed_local)
@@ -240,7 +240,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
                 span: SimpleSpan::from(0..0),
             },
         );
-        let new_body = rewrite_callable_body(params, old_body, *span, to_be_boxed);
+        let new_body = walk_and_box_at_body_start(params, old_body, *span, to_be_boxed);
         let _ = std::mem::replace(&mut def.body, new_body);
     }
 }
