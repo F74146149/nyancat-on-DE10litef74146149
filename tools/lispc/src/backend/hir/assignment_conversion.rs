@@ -34,119 +34,146 @@ fn collect_to_be_boxed_locals<'src>(prog: &Program<'src>) -> HashSet<LocalId> {
 }
 
 fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
-    fn walk(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
-        let temp = Expr {
+    fn placeholder() -> Expr {
+        Expr {
             kind: ExprKind::Error,
             span: SimpleSpan::from(0..0),
-        };
+        }
+    }
 
+    fn walk(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
         if matches!(&expr.kind, ExprKind::Local(id) if to_be_boxed.contains(id)) {
-            let Expr { kind, span } = std::mem::replace(expr, temp.clone());
-            let ExprKind::Local(id) = kind else {
-                unreachable!()
-            };
-            let new = Expr {
-                span,
-                kind: ExprKind::BoxGet(id),
-            };
-            *expr = new;
+            rewrite_local(expr);
         } else if matches!(&expr.kind, ExprKind::SetLocal(id,_) if to_be_boxed.contains(id)) {
-            let Expr { kind, span } = std::mem::replace(expr, temp.clone());
-            let ExprKind::SetLocal(id, mut value) = kind else {
-                unreachable!()
-            };
-            walk(&mut value, to_be_boxed);
-            let new = Expr {
-                span,
-                kind: ExprKind::BoxSet(id, value),
-            };
-            *expr = new;
+            rewrite_set_local(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::Let(_, _)) {
-            let Expr { kind, span } = std::mem::replace(expr, temp.clone());
-            let ExprKind::Let(mut inits, mut value) = kind else {
-                unreachable!()
-            };
-
-            walk(&mut value, to_be_boxed);
-            for (id, init) in inits.iter_mut() {
-                walk(init, to_be_boxed);
-                if to_be_boxed.contains(id) {
-                    let old = std::mem::replace(init, temp.clone());
-                    let new = Expr {
-                        span: old.span,
-                        kind: ExprKind::BoxNew(Box::new(old)),
-                    };
-                    *init = new;
-                }
-            }
-
-            let new = Expr {
-                span,
-                kind: ExprKind::Let(inits, value),
-            };
-
-            *expr = new;
+            rewrite_let(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::LetRec(id, .. ) if to_be_boxed.contains(id)) {
             todo!()
         } else if matches!(&expr.kind, ExprKind::LetWord(id1, id2, ..) if to_be_boxed.contains(id1) || to_be_boxed.contains(id2))
         {
             todo!()
         } else if matches!(&expr.kind, ExprKind::Lambda(_)) {
-            let Expr { kind, span } = std::mem::replace(expr, temp.clone());
-            let ExprKind::Lambda(lambda) = kind else {
-                unreachable!()
-            };
-            let Lambda {
-                params,
-                captures,
-                mut body,
-            } = *lambda;
-
-            walk(&mut body, to_be_boxed);
-
-            let make_set_boxed_local = |id: &LocalId| Expr {
-                span,
-                kind: ExprKind::SetLocal(
-                    *id,
-                    Box::new(Expr {
-                        span,
-                        kind: ExprKind::BoxNew(Box::new(Expr {
-                            span,
-                            kind: ExprKind::Local(*id),
-                        })),
-                    }),
-                ),
-            };
-
-            let mut need_boxed: Vec<_> = params
-                .iter()
-                .filter(|&i| to_be_boxed.contains(i))
-                .map(make_set_boxed_local)
-                .collect();
-
-            let body = if need_boxed.is_empty() {
-                body
-            } else {
-                need_boxed.push(body);
-
-                Expr {
-                    kind: ExprKind::Seq(need_boxed),
-                    span,
-                }
-            };
-
-            let new_lambda = ExprKind::Lambda(Box::new(Lambda {
-                params,
-                captures,
-                body,
-            }));
-            let new = Expr {
-                kind: new_lambda,
-                span,
-            };
-            *expr = new;
+            rewrite_lambda(expr, to_be_boxed);
         } else {
             for_each_child_mut(expr, |child| walk(child, to_be_boxed));
+        }
+    }
+
+    fn rewrite_local(expr: &mut Expr) {
+        let Expr { kind, span } = std::mem::replace(expr, placeholder());
+        let ExprKind::Local(id) = kind else {
+            unreachable!()
+        };
+        let new = Expr {
+            span,
+            kind: ExprKind::BoxGet(id),
+        };
+        *expr = new;
+    }
+
+    fn rewrite_set_local(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
+        let Expr { kind, span } = std::mem::replace(expr, placeholder());
+        let ExprKind::SetLocal(id, mut value) = kind else {
+            unreachable!()
+        };
+        walk(&mut value, to_be_boxed);
+        let new = Expr {
+            span,
+            kind: ExprKind::BoxSet(id, value),
+        };
+        *expr = new;
+    }
+
+    fn rewrite_let(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
+        let Expr { kind, span } = std::mem::replace(expr, placeholder());
+        let ExprKind::Let(mut inits, mut value) = kind else {
+            unreachable!()
+        };
+
+        walk(&mut value, to_be_boxed);
+        for (id, init) in inits.iter_mut() {
+            walk(init, to_be_boxed);
+            if to_be_boxed.contains(id) {
+                let old = std::mem::replace(init, placeholder());
+                let new = Expr {
+                    span: old.span,
+                    kind: ExprKind::BoxNew(Box::new(old)),
+                };
+                *init = new;
+            }
+        }
+
+        let new = Expr {
+            span,
+            kind: ExprKind::Let(inits, value),
+        };
+
+        *expr = new;
+    }
+
+    fn rewrite_lambda(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
+        let Expr { kind, span } = std::mem::replace(expr, placeholder());
+        let ExprKind::Lambda(lambda) = kind else {
+            unreachable!()
+        };
+        let Lambda {
+            params,
+            captures,
+            body,
+        } = *lambda;
+
+        let body = rewrite_lambda_body(&params, body, span, to_be_boxed);
+
+        let new_lambda = ExprKind::Lambda(Box::new(Lambda {
+            params,
+            captures,
+            body,
+        }));
+        let new = Expr {
+            kind: new_lambda,
+            span,
+        };
+        *expr = new;
+    }
+
+    fn rewrite_lambda_body(
+        params: &[LocalId],
+        mut body: Expr,
+        span: SimpleSpan,
+        to_be_boxed: &HashSet<LocalId>,
+    ) -> Expr {
+        walk(&mut body, to_be_boxed);
+
+        let make_set_boxed_local = |id: &LocalId| Expr {
+            span,
+            kind: ExprKind::SetLocal(
+                *id,
+                Box::new(Expr {
+                    span,
+                    kind: ExprKind::BoxNew(Box::new(Expr {
+                        span,
+                        kind: ExprKind::Local(*id),
+                    })),
+                }),
+            ),
+        };
+
+        let mut need_boxed: Vec<_> = params
+            .iter()
+            .filter(|&i| to_be_boxed.contains(i))
+            .map(make_set_boxed_local)
+            .collect();
+
+        if need_boxed.is_empty() {
+            body
+        } else {
+            need_boxed.push(body);
+
+            Expr {
+                kind: ExprKind::Seq(need_boxed),
+                span,
+            }
         }
     }
 
