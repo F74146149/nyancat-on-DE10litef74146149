@@ -22,7 +22,7 @@ impl<'src> Lowerer<'src> {
                 }
                 TopLevel::FunDef { name, params, body } => {
                     let (params, body) = self.with_scope(|this| {
-                        let ps: Vec<_> = params.iter().map(|p| this.declare(*p)).collect();
+                        let ps: Vec<_> = params.iter().map(|p| this.declare(*p, false)).collect();
                         let b = this.lower_body(body, name.1);
                         (ps, b)
                     });
@@ -62,20 +62,21 @@ impl<'src> Lowerer<'src> {
     }
 
     /// 配一個新的 LocalId，但不放進任何作用域（給 desugar 用的暫存變數）
-    fn fresh(&mut self, name: &'src str, span: Span) -> LocalId {
+    fn fresh(&mut self, name: &'src str, span: Span, is_named_let: bool) -> LocalId {
         let id = LocalId(self.program.locals.len() as u32);
         self.program.locals.push(LocalInfo {
             name,
             span,
             captured: false,
+            is_named_let,
         });
         self.local_depth.push(self.lambdas.len());
         id
     }
 
     /// 在最內層作用域宣告一個名字
-    fn declare(&mut self, (text, span): Name<'src>) -> LocalId {
-        let id = self.fresh(text, span);
+    fn declare(&mut self, (text, span): Name<'src>, is_named_let: bool) -> LocalId {
+        let id = self.fresh(text, span, is_named_let);
         if !PrimOpKind::is_builtin_name(text) {
             let scope = self.scopes.last_mut().expect("declare with no scope");
             if scope.insert(text, id).is_some() {
@@ -142,7 +143,7 @@ impl<'src> Lowerer<'src> {
         // 先開 lambda，再宣告參數：參數的深度就是這個 lambda 的深度
         self.lambdas.push(Vec::new());
         let (params, body) = self.with_scope(|this| {
-            let ps: Vec<_> = params.iter().map(|p| this.declare(*p)).collect();
+            let ps: Vec<_> = params.iter().map(|p| this.declare(*p, false)).collect();
             let b = this.lower_body(body, span);
             (ps, b)
         });
@@ -194,7 +195,17 @@ impl<'src> Lowerer<'src> {
                 let value = self.lower_box(value);
                 if !PrimOpKind::is_builtin_name(text) {
                     match self.resolve(text) {
-                        Some(Res::Local(id)) => ExprKind::SetLocal(id, value),
+                        Some(Res::Local(id)) => {
+                            if self.program.locals[id.idx()].is_named_let {
+                                self.error(
+                                    *name_span,
+                                    format!("cannot set! on `{text}` which is a named let"),
+                                );
+                                ExprKind::Error
+                            } else {
+                                ExprKind::SetLocal(id, value)
+                            }
+                        }
                         Some(Res::Item(Item::Global(g))) => ExprKind::SetGlobal(g, value),
                         Some(Res::Item(_)) => {
                             self.error(
@@ -276,7 +287,7 @@ impl<'src> Lowerer<'src> {
                 let mut acc = self.lower_expr(last);
                 for x in rest.iter().rev() {
                     let v = self.lower_expr(x);
-                    let t = self.fresh("%or", x.1);
+                    let t = self.fresh("%or", x.1, false);
                     let r = |k| Box::new(Expr { kind: k, span: x.1 });
                     let iff = Expr {
                         kind: ExprKind::If(
@@ -298,7 +309,7 @@ impl<'src> Lowerer<'src> {
             A::Let(binds, body) => {
                 let inits: Vec<_> = binds.iter().map(|(_, v)| self.lower_expr(v)).collect();
                 self.with_scope(|this| {
-                    let ids: Vec<_> = binds.iter().map(|(n, _)| this.declare(*n)).collect();
+                    let ids: Vec<_> = binds.iter().map(|(n, _)| this.declare(*n, false)).collect();
                     let b = this.lower_body(body, span);
                     ExprKind::Let(ids.into_iter().zip(inits).collect(), Box::new(b))
                 })
@@ -310,7 +321,8 @@ impl<'src> Lowerer<'src> {
             A::NamedLet(name, binds, body) => {
                 let args: Vec<_> = binds.iter().map(|(_, v)| self.lower_expr(v)).collect();
                 self.with_scope(|this| {
-                    let f = this.declare(*name);
+                    let f = this.declare(*name, true);
+
                     let params: Vec<_> = binds.iter().map(|(n, _)| *n).collect();
                     let lam = this.lower_lambda(&params, body, span);
                     let call = Expr {
@@ -330,8 +342,8 @@ impl<'src> Lowerer<'src> {
             A::LetWord(a, b, value, body) => {
                 let value = self.lower_box(value);
                 self.with_scope(|this| {
-                    let a = this.declare(*a);
-                    let b = this.declare(*b);
+                    let a = this.declare(*a, false);
+                    let b = this.declare(*b, false);
                     let body = this.lower_body(body, span);
                     ExprKind::LetWord(a, b, value, Box::new(body))
                 })

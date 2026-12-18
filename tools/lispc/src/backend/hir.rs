@@ -51,6 +51,8 @@ pub struct LocalInfo<'src> {
     pub span: Span,
     /// 有沒有被某個內層 lambda 捕獲（之後決定要不要 box 起來）
     pub captured: bool,
+    /// 是不是named let
+    pub is_named_let: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
