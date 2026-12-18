@@ -1,5 +1,7 @@
+mod assignment_conversion;
 mod lower;
 mod semantic;
+pub use assignment_conversion::*;
 pub use lower::*;
 pub use semantic::*;
 
@@ -86,6 +88,11 @@ pub enum ExprKind {
     Call(Box<Expr>, Vec<Expr>),
 
     PrimOp(PrimOpKind, Vec<Expr>),
+
+    // For assignment conversion
+    BoxNew(Box<Expr>),
+    BoxGet(LocalId),
+    BoxSet(LocalId, Box<Expr>),
 
     Error,
 }
@@ -389,5 +396,68 @@ pub fn for_each_child<'a>(expr: &'a Expr, mut f: impl FnMut(&'a Expr)) {
                 f(arg);
             }
         }
+        ExprKind::BoxNew(expr) => f(expr),
+        ExprKind::BoxGet(expr) => {}
+        ExprKind::BoxSet(_, value) => f(value),
+    }
+}
+
+pub fn for_each_child_mut<'a>(expr: &'a mut Expr, mut f: impl FnMut(&'a mut Expr)) {
+    match &mut expr.kind {
+        ExprKind::Int(_)
+        | ExprKind::Nil
+        | ExprKind::True
+        | ExprKind::Char(_)
+        | ExprKind::Local(_)
+        | ExprKind::Global(_)
+        | ExprKind::Func(_)
+        | ExprKind::Extern(_)
+        | ExprKind::Error => {}
+
+        ExprKind::SetLocal(_, value) | ExprKind::SetGlobal(_, value) => f(value),
+
+        ExprKind::If(cond, then, else_) => {
+            f(cond);
+            f(then);
+            f(else_);
+        }
+        ExprKind::While(cond, body) => {
+            f(cond);
+            f(body);
+        }
+        ExprKind::Seq(exprs) => {
+            for e in exprs {
+                f(e);
+            }
+        }
+        ExprKind::Let(bindings, body) => {
+            for (_, init) in bindings {
+                f(init);
+            }
+            f(body);
+        }
+        ExprKind::LetRec(_, lambda, body) => {
+            f(&mut lambda.body);
+            f(body);
+        }
+        ExprKind::LetWord(_, _, value, body) => {
+            f(value);
+            f(body);
+        }
+        ExprKind::Lambda(lambda) => f(&mut lambda.body),
+        ExprKind::Call(callee, args) => {
+            f(callee);
+            for arg in args {
+                f(arg);
+            }
+        }
+        ExprKind::PrimOp(_, args) => {
+            for arg in args {
+                f(arg);
+            }
+        }
+        ExprKind::BoxNew(expr) => f(expr),
+        ExprKind::BoxGet(expr) => {}
+        ExprKind::BoxSet(_, value) => f(value),
     }
 }

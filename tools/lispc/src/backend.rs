@@ -30,6 +30,7 @@ pub fn lower_to_hir<'src>(tops: &[TopLevel<'src>]) -> (hir::Program<'src>, Vec<D
     // Semantic checks
     hir::semantic_checks(&l.program, &mut l.diags);
     // assignment conversion
+    hir::assignment_conversion(&mut l.program);
     // closure conversion
     // aegraph / egg (const folding, CSE, GVN, ...)
     (l.program, l.diags)
