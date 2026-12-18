@@ -1,12 +1,9 @@
-use chumsky::{combinator::Spanned, span::SimpleSpan};
+use chumsky::span::SimpleSpan;
 
-use crate::backend::{
-    Diag,
-    hir::{
-        Expr,
-        ExprKind::{self},
-        FuncDef, Lambda, LocalId, LocalInfo, Program, for_each_child, for_each_child_mut,
-    },
+use crate::backend::hir::{
+    Expr,
+    ExprKind::{self},
+    FuncDef, Lambda, LocalId, LocalInfo, Program, for_each_child, for_each_child_mut,
 };
 use std::collections::HashSet;
 
@@ -52,7 +49,7 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
             rewrite_named_let(expr, to_be_boxed);
         } else if matches!(&expr.kind, ExprKind::LetWord(id1, id2, ..) if to_be_boxed.contains(id1) || to_be_boxed.contains(id2))
         {
-            todo!()
+            rewrite_let_word(expr, to_be_boxed)
         } else if matches!(&expr.kind, ExprKind::Lambda(_)) {
             rewrite_lambda(expr, to_be_boxed);
         } else {
@@ -68,6 +65,22 @@ fn rewrite<'src>(prog: &mut Program<'src>, to_be_boxed: &HashSet<LocalId>) {
         let new = Expr {
             span,
             kind: ExprKind::BoxGet(id),
+        };
+        *expr = new;
+    }
+
+    fn rewrite_let_word(expr: &mut Expr, to_be_boxed: &HashSet<LocalId>) {
+        let Expr { kind, span } = std::mem::replace(expr, placeholder());
+        let ExprKind::LetWord(hi, lo, mut value, body) = kind else {
+            unreachable!()
+        };
+
+        walk(&mut value, to_be_boxed);
+
+        let new_body = rewrite_callable_body(&[hi, lo], *body, span, to_be_boxed);
+        let new = Expr {
+            kind: ExprKind::LetWord(hi, lo, value, Box::new(new_body)),
+            span,
         };
         *expr = new;
     }
