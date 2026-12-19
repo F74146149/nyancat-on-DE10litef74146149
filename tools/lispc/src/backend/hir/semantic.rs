@@ -28,8 +28,35 @@ pub fn check_global_init_order(program: &Program<'_>) -> Vec<Diag> {
 
 /// 遍歷所有Expr，如果發現有將extern當作值傳遞的就報錯。
 pub fn check_extern_pass_as_value(program: &Program<'_>) -> Vec<Diag> {
+    fn is_extern(expr: &Expr) -> bool {
+        matches!(expr.kind, ExprKind::Extern(_))
+    }
+
+    fn walk(expr: &Expr, errors: &mut Vec<Diag>) {
+        if let ExprKind::Call(callee, args) = &expr.kind
+            && is_extern(callee)
+        {
+            for arg in args {
+                walk(arg, errors);
+            }
+        } else {
+            for_each_child(expr, |child| walk(child, errors));
+        }
+
+        if matches!(&expr.kind, ExprKind::Extern(_)) {
+            errors.push(Rich::custom(
+                expr.span,
+                "cannot use extern function as value",
+            ));
+        }
+    }
     let mut errors = Vec::new();
-    // todo
+    for def in program.globals.iter() {
+        walk(&def.init, &mut errors);
+    }
+    for def in program.funcs.iter() {
+        walk(&def.body, &mut errors);
+    }
     errors
 }
 
