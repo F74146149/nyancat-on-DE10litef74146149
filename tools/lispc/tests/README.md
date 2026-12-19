@@ -8,6 +8,7 @@ cargo test -p lispc                                   # 全部（ignore 的不�
 cargo test -p lispc --test parse                      # 只跑讀取
 cargo test -p lispc --test resolve                    # 只跑名字解析
 cargo test -p lispc --test assign_conv                # 只跑 assignment conversion
+cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 ```
 
 測試直接呼叫函式庫，不經過執行檔：
@@ -17,6 +18,7 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 | `parse.rs` | 讀取：lexer 加 parser | `lispc::frontend::parse` |
 | `resolve.rs` | 名字解析：AST 變成 HIR | `lispc::backend::lower_to_hir` |
 | `assign_conv.rs` | assignment conversion：被抓又被 `set!` 的變數放進盒子 | `lispc::backend::lower_to_hir`（這個 pass 在裡面跑） |
+| `mir_lower.rs` | HIR → MIR：ANF、block 參數、計算順序 | `lispc::backend::lower_to_hir`，再 `lispc::backend::mir::lower_program`（不經過還是 `todo!()` 的 `lower_to_mir`） |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
 
 答案都是照 `docs/lispc/` 的文件手算的，沒有拿 lispc 的輸出當答案。
@@ -27,12 +29,14 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 - **讀取出錯的測試**：只比「哪幾行有錯」，用集合比，不比訊息的文字和欄位，和 asm 的 judge 一樣。錯的那一行前後各放一行正確的定義，確認錯誤恢復之後不會多報。
 - **名字解析的測試**：只看錯誤，不看 HIR 的形狀，因為 HIR 還在改。每個例子都先確定讀取沒有錯，所以錯誤一定是名字解析報的。比的是排好的行號列表，一個錯誤一個行號，所以同一行報兩次也會被抓到。
 - **assignment conversion 的測試**：要看 HIR 的形狀，所以檔案裡有一個 HIR 印表函式 `show`，把一個函式的本體印成一行，和手寫的答案比。印的樣子和原始碼很像：盒子的三個節點印成 `(box-new e)`、`(box-get n)`、`(box-set! n e)`，內建運算印成 `PrimOpKind` 的名字（`(Add a b)`），多個運算式的本體印成 `(begin ...)`，`lambda` 在參數後面印出抓了哪些變數 `(captures n)`。HIR 之後加的節點印成 `Debug`，不會讓測試編不過。
+- **HIR → MIR 的測試**：把一個函式的 MIR 印成文字，和手寫的答案比。pipeline.md 說 MIR 的印表函式由負責人寫，現在還沒有，所以 `mir_lower.rs` 自己有一個印表函式 `show_func`，只是測試用的，照 pipeline.md「MIR 印成文字」的表印。文件說暫存值、`let` 變數、block 怎麼編號是負責人的選擇，所以印之前先重新編號，答案才不會綁在 lispc 剛好產生的編號上：block 從 entry 開始廣度優先排，後繼照結尾寫的順序（`branch c, then, else`）；暫存值和 `let` 變數照在印出來的文字裡第一次出現的順序（block 參數算在 block 那一行）。這樣印出來，pipeline.md 的 `sum` 例子和文件一字不差（`doc_sum_example`）。表裡沒有寫法的東西（tail call、呼叫自己、`Cap`、帶 caps 的 closure）印成 `<...>`，沒有測試用到。
 - **名字定義兩次**：文件只說報錯，沒說指向哪一個，所以只要求剛好一個錯誤，而且在兩行的其中一行。
 
-## 現在的結果（2026-12-18）
+## 現在的結果（2026-12-19）
 
 - `parse.rs`：42 個，全部通過。
 - `resolve.rs`：41 個，全部通過。
+- `mir_lower.rs`：16 個，全部通過（2026-12-19）。一開始呼叫的 4 個沒過，負責人同日修好，見下面「找到的問題」。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -41,11 +45,19 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 
 - **`#x` 的數字被當成十進位讀**（已修）：`src/frontend/lexer.rs` 的 `hex` 原本把 `#x` 後面的字串交給 `I29::parse`，它用十進位解析，所以 `#x10` 讀成 10、`#xFF` 報錯。`int_hex_value`、`int_hex_range` 抓到這個問題，負責人 12/17 修好了。
 
+- **呼叫的參數存成倒過來的順序**（已修）：`src/backend/mir/lower.rs` 的 `call_parts` 用 `args.iter().rev()` 由右到左算參數（對），但算出來的 `Vec` 也照算的順序存，所以 `args[0]` 是原始碼的最後一個參數。負責人 12/19 定了 MIR 的 `args` 照原始碼的順序存（`args[i]` 是第 i 個參數），記在 pipeline.md「MIR 的形狀」。`(g (car p) (cdr p))` 原本是 `call f0(t1, t3)`，應該是 `call f0(t3, t1)`。`call_args_right_to_left`、`extern_call_args_right_to_left` 抓到這個問題；`TailCall` 走同一個函式，一樣受影響。負責人 12/19 修好了。中間有一版寫成 `.rev().map(...).rev().collect()`，兩個 `rev` 互相抵消，參數又變回由左到右算，同樣被這兩個測試抓到；最後先 `collect` 再 `reverse`。
+- **呼叫 closure 時先算被呼叫的值**（已修）：`call_parts` 在算參數之前就 `self.value(f)`。codegen.md「函式呼叫」的樣式是 `<y>`、`<x>`、`<g>`、`callc 2`，被呼叫的值最後算。`(h (car x) (cdr x))` 的 `get a0`（讀 `h`）原本排在最前面。`closure_call_callee_after_single_arg` 只有一個參數，只抓這個問題；`closure_call_args_then_callee` 兩個問題都會抓到。負責人 12/19 決定照 codegen.md，記在 pipeline.md「MIR 的形狀」。同日修好。
+
 ## judge 先假設、要負責人確認的事
 
 - 一個錯誤的位置用 `Rich` 的 span 開頭算行號。錯誤指向整個運算式或指向那個名字都可以，因為例子裡兩者在同一行。
 - 參數和 `let-word` 的盒子插在本體最前面，原本的本體整個接在後面，不攤平：本體有好幾個運算式時印成 `(begin (set! p (box-new p)) (begin ...))`。這是負責人 12/18 選的做法（`Seq` 不攤平），文件只寫了「本體最前面加上」，沒寫攤不攤平。
 - `builtin_arity` 假設 `car`、`cons`、`not`、`vector-ref`、`mem-set!`、`mem-set2!` 的參數個數是固定的，照文件各表的寫法。`+` 可以接兩個以上（「`(+ a b c)` … 由左到右兩個兩個做」），`-` 可以只接一個（`(- a)`），所以這兩個沒放進參數個數錯誤的測試。寫這個測試時 `*` 能不能接三個文件還沒寫；12/17 負責人定了只有 `+`、`*` 可以接兩個以上，這些情況（`(* 1 2 3)`、`(+ 1)`、`(- 1 2 3)`、`make-vector` 的個數）還沒有測試。
+
+- `mir_lower.rs` 的印法有幾處文件的表沒寫，judge 自己定：沒有參數的呼叫印成 `call f0()`；寫全域變數印成 `setglobal g1, t2`（照 `set l0, t4` 的樣子）；設定初始值的函式第一行是 `fn init (args 0, lets 0, temps N) entry b0`。
+- 設定初始值的函式最後 `return #nil`。文件沒寫它回傳什麼。
+- `or_value` 的答案用到 HIR 把 `(or a b)` 寫成 `(let ((t a)) (if t t b))`（`to_hir.rs` 的註解），所以多一格 `let` 變數。文件只寫了「`or` 的結果用 block 參數接回來」。
+- 沒測的：盒子（codegen.md 寫「盒子用什麼表示」還沒定）、tail call、呼叫自己、`lambda`、named let（pipeline.md 說第一版不支援，印法也還沒定）、`extern` 當成值（`check_extern_pass_as_value` 還是空的，MIR 會走到 `unreachable!`）。
 
 ## 每個測試在測什麼
 
@@ -156,6 +168,27 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 | `let_word_var` | `let-word` 的變數被抓又被 `set!` | 盒子在 `let-word` 的本體開頭做；`lo` 沒被抓，不放盒子 |
 | `let_word_lo_only` | 只有 `lo` 被抓又被 `set!` | 本體開頭只做 `lo` 的盒子；`hi` 原樣讀，不是 `(box-get hi)` |
 | `let_word_both` | `hi`、`lo` 都被抓又被 `set!` | 本體開頭先 `hi` 再 `lo`，各做一次盒子；本體裡讀兩個都是 `(box-get ...)` |
+
+### `mir_lower.rs`
+
+| 測試 | 測什麼 | 答案的重點 |
+| --- | --- | --- |
+| `doc_sum_example` | pipeline.md 的 `sum` 例子 | 答案和文件一字不差：`while` 變成三個 block，`temps 8` |
+| `constants_are_operands` | 常數直接當運算元 | `cons #\A, t2`、`return -7`；只回傳常數的函式 `temps 0` |
+| `prim_operands_left_to_right` | 內建運算的運算元由左到右 | `sub t0, t1`；三個運算元的 `mem_set2 t0, t1, t2`；`(- a)` 是 `neg` |
+| `begin_keeps_discarded_results` | `begin` 丟掉的結果，指令還是要產生 | `car`、`cdr` 都在，最後 `return 0` |
+| `let_and_let_word` | `let` 的變數、`let-word` | `set l0, t1`；`letword l2, l3, t2` 不定義暫存值；`lets 4` |
+| `set_and_while_give_nil` | `set!`、`while` 的結果是常數 `#nil` | `cons #nil, #nil` |
+| `if_value_uses_block_param` | `if` 的結果用 join block 的參數接 | `jump b3(1)`、`b3(t1):`；block 參數算進 `temps` |
+| `if_in_tail_position_returns_in_each_branch` | 最後一步的 `if` 不需要 join block；沒寫 else 是 `#nil` | 兩邊各自 `return` |
+| `and_value` | pipeline.md 的 `(and a b)` 例子 | `a` 是 `#nil` 時先到小 block 再 `jump b3(#nil)` |
+| `or_value` | `(or a b)` 的 `a` 只算一次 | 多一格 `l0`，結果用 block 參數接 |
+| `globals_and_init` | 全域變數和 `fn init` | 照定義的順序 `setglobal`；`n_globals` 是 2 |
+| `function_as_value_and_zero_arg_call` | 最外層的函式當成值；沒有參數的呼叫 | `closure f0`、`call f0()` |
+| `call_args_right_to_left` | 函式的參數由右到左算，照原始碼的順序印 | `cdr` 先算，`call f0(t3, t1)` |
+| `extern_call_args_right_to_left` | `extern` 的參數也由右到左 | `call e0(t3, t1)` |
+| `closure_call_args_then_callee` | 呼叫 closure：參數由右到左算完，最後才算被呼叫的值 | `get a0` 排在兩個參數後面，`callc t4(t3, t1)` |
+| `closure_call_callee_after_single_arg` | 同上，只有一個參數，和參數存的順序無關 | `get a0` 在 `car` 之後，`callc t2(t1)` |
 
 ## 之後要補的
 
