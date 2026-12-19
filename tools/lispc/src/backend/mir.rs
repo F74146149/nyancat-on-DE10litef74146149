@@ -1,3 +1,6 @@
+mod lower;
+pub use lower::*;
+
 use crate::{
     I29,
     backend::hir::{ExternDef, ExternId, FuncId, GlobalId, PrimOpKind},
@@ -32,6 +35,7 @@ pub struct Block {
     pub term: Term,
 }
 
+#[derive(Clone, Copy)]
 pub enum Var {
     Arg(u8),       // ldarg / starg
     Let(LetVarId), // ldlocal / stlocal；let-word 的兩個名字也是

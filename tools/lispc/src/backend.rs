@@ -37,9 +37,10 @@ pub fn lower_to_hir<'src>(tops: &[TopLevel<'src>]) -> (hir::Program<'src>, Vec<D
 }
 
 /// HIR -> MIR (ANF, block參數)
-pub fn lower_to_mir() {
+pub fn lower_to_mir<'src>(hir: hir::Program<'src>) {
     // == Passes ==
     // To MIR
+    mir::lower_program(hir);
     // DCE, inlining, tailcall
     // escape analysis
     todo!()
