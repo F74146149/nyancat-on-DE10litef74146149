@@ -601,3 +601,128 @@ fn set_captured_variable_is_allowed() {
   (let ((c 0))
     (lambda () (set! c 1) c)))");
 }
+
+// =========================================================================
+// 語意檢查：`extern` 不能當成值（interop.md，負責人 12/19 決定）
+// =========================================================================
+
+/// `extern` 的名字只放在呼叫的第一個位置時不報錯：直接呼叫、呼叫的結果
+/// 當參數、包一層 `lambda` 再傳出去、在 `lambda` 和 named let 裡呼叫。
+/// 最外層的函式當成值不受這條規則影響。
+#[test]
+fn extern_called_directly_is_ok() {
+    ok("\
+(extern (draw x y) io.draw)
+(extern (yield) os.yield)
+(define (f g) g)
+(define (id x) x)
+(define (a) (draw 1 2))
+(define (b) (f (draw 1 2)))
+(define (c) (f (lambda (x y) (draw x y))))
+(define (d) (let loop ((i 0)) (yield) (loop (+ i 1))))
+(define (e) (f id))
+(define r (yield))");
+}
+
+/// 每一行一種把 `extern` 當成值的寫法，各報一次錯：當參數、全域變數的
+/// 初始值、`set!` 的值、`let` 的初始值、`if` 的分支、`lambda` 的結果、
+/// 呼叫 `lambda` 得到的結果、內建運算的參數、自己的參數。
+#[test]
+fn extern_as_value_is_error() {
+    err(
+        "\
+(extern (draw x y) io.draw)
+(define (f g) g)
+(define (a) (f draw))
+(define g draw)
+(define (b x) (set! x draw))
+(define (c) (let ((h draw)) h))
+(define (d c) (if c draw #nil))
+(define (e) (lambda () draw))
+(define (k) ((lambda () draw)))
+(define (m) (cons draw #nil))
+(define (n) (draw draw 1))",
+        &[3, 4, 5, 6, 7, 8, 9, 10, 11],
+    );
+}
+
+/// 藏在比較深的地方一樣報錯：巢狀兩層的 `lambda`、named let 的本體、
+/// `while` 的本體、全域變數初始值裡的 `lambda`。
+#[test]
+fn extern_as_value_nested_is_error() {
+    err(
+        "\
+(extern (yield) os.yield)
+(define (f g) g)
+(define (a) (lambda () (lambda () yield)))
+(define (b) (let loop ((i 0)) (f yield)))
+(define (c) (while #t (f yield)))
+(define h (lambda () yield))",
+        &[3, 4, 5, 6],
+    );
+}
+
+/// 參數、`let` 的變數、named let 的名字、`lambda` 的參數和 extern 同名時，
+/// 蓋掉 extern，讀到的是 local，不是當成值的 extern，不報錯（名字先從內往外
+/// 找 local，找不到才查最外層的表）。
+#[test]
+fn local_shadowing_extern_is_ok() {
+    ok("\
+(extern (draw x y) io.draw)
+(define (f g) g)
+(define (a draw) (f draw))
+(define (b) (let ((draw 1)) (f draw)))
+(define (c) (let draw ((i 0)) (f draw)))
+(define (d) (lambda (draw) (f draw)))");
+}
+
+/// 值被丟掉的位置也算當成值：`begin` 和函式本體中間的運算式、`while` 的
+/// 本體，各報一次錯。規則是「只能放在呼叫的第一個位置」，不看值有沒有被用到。
+#[test]
+fn extern_in_discarded_position_is_error() {
+    err(
+        "\
+(extern (yield) os.yield)
+(define (a) (begin yield 1))
+(define (b) yield 1)
+(define (c) (while #nil yield))",
+        &[2, 3, 4],
+    );
+}
+
+/// 同一行把 `extern` 當成值兩次，報兩次；同一行的直接呼叫不算。
+#[test]
+fn extern_as_value_each_use_reported() {
+    err(
+        "\
+(extern (yield) os.yield)
+(define (f a b) a)
+(define (g) (yield) (f yield yield))",
+        &[3, 3],
+    );
+}
+
+/// 函式本體只有一個運算式、而且就是 extern 時報錯：它是本體的根，上面沒有
+/// 別的節點。這個函式有沒有被呼叫、被當成值都一樣報錯。
+#[test]
+fn extern_as_whole_function_body_is_error() {
+    err(
+        "\
+(extern (draw x y) io.draw)
+(define (f) draw)
+(define (g h) (h))
+(define (k) (g f))",
+        &[2],
+    );
+}
+
+/// 同一個 `if` 的兩個分支都是 extern，報兩次；條件裡直接呼叫的不算。
+#[test]
+fn extern_twice_in_one_if_reported_twice() {
+    err(
+        "\
+(extern (yield) os.yield)
+(define (f c) (if (yield) yield yield))",
+        &[2, 2],
+    );
+}

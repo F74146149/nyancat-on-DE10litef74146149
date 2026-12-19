@@ -153,6 +153,14 @@ cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 | `global_init_lambda_reads_later_global` | 初始值裡的 `lambda`、巢狀兩層的 `lambda`、named let 的本體讀到下面的全域變數，都報錯（負責人 12/17 決定） |
 | `global_init_calls_function_reading_later_global` | 初始值呼叫的函式讀到下面的全域變數，不報錯 |
 | `set_captured_variable_is_allowed` | `set!` 被 `lambda` 抓走的變數不報錯（assignment conversion，負責人 12/17 決定）：在 `lambda` 裡改、在外面改、巢狀兩層的 `lambda` 裡改、改 `let` 的變數。盒子怎麼做還沒定，所以只測不報錯 |
+| `extern_called_directly_is_ok` | `extern` 只放在呼叫的第一個位置時不報錯：直接呼叫、呼叫的結果當參數、包一層 `lambda` 再傳、在 named let 裡呼叫、全域變數的初始值呼叫它；最外層的函式當成值也不報錯 |
+| `extern_as_value_is_error` | 把 `extern` 當成值報錯（負責人 12/19 決定）：當參數、全域變數的初始值、`set!` 的值、`let` 的初始值、`if` 的分支、`lambda` 的結果、內建運算的參數、自己的參數，每行一次 |
+| `extern_as_value_nested_is_error` | 藏在巢狀兩層的 `lambda`、named let 的本體、`while` 的本體、全域變數初始值的 `lambda` 裡，一樣報錯 |
+| `extern_as_value_each_use_reported` | 同一行當成值兩次報兩次，同一行的直接呼叫不算 |
+| `local_shadowing_extern_is_ok` | 參數、`let` 變數、named let 的名字、`lambda` 參數和 extern 同名時蓋掉 extern，讀到的是 local，不報錯 |
+| `extern_in_discarded_position_is_error` | 值被丟掉的位置也算當成值：`begin`、函式本體中間的運算式、`while` 的本體，各報一次 |
+| `extern_as_whole_function_body_is_error` | 函式本體的根就是 extern（`(define (f) draw)`）時報錯；把 `f` 當成值的地方不多報 |
+| `extern_twice_in_one_if_reported_twice` | 同一個 `if` 兩個分支都是 extern 時報兩次，條件裡直接呼叫的不算 |
 
 ### `assign_conv.rs`
 
