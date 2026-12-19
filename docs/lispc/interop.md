@@ -28,7 +28,7 @@
 | 用在哪 | 指令 |
 | --- | --- |
 | 呼叫 `(draw-tile <x> <y> <id>)` | 參數由右到左編，`call io.draw_tile, 3`，和呼叫最外層的函式一樣 |
-| 當成值 | `pushnil`、`makeclosure io.draw_tile`，和最外層的函式一樣 |
+| 當成值 | 不行，報錯，見下面的規則（負責人決定，12/19） |
 | 在最後一步呼叫 | `tailcall io.draw_tile, 3`，見[optimization.md](optimization.md)「最佳化」的 tail call |
 
 規則：
@@ -37,6 +37,10 @@
 - 參數數量在編譯時檢查，和最外層的函式一樣。
 - compiler 不檢查 label 存不存在。所有檔案一起交給 assembler 時，沒定義的 label 由 assembler 報錯。
 - `extern` 的名字不能 `set!`，和最外層的函式一樣。
+- `extern` 不能當成值（負責人決定，12/19）：`extern` 的名字只能放在呼叫的第一個位置。`(f draw-tile)`、`(define g draw-tile)`、`(let ((h draw-tile)) ...)` 這種把它當成值的寫法，在 HIR 的語意檢查報錯。要傳出去時自己包一層：`(f (lambda (x y id) (draw-tile x y id)))`。
+  - 好處：MIR 做 closure 的指令只要指向最外層的函式（`FuncId`），不用多一種指向組合語言 label 的目標。規則和「內建運算不能當成值」（見 [language.md](language.md)）一樣，好記。以後要開放，原本編得過的程式都還是編得過。
+  - 代價：要傳 `extern` 時多寫一個 `lambda`，執行時多一層呼叫。
+  - 沒選的做法：和最外層的函式一樣，用 `pushnil`、`makeclosure io.draw_tile` 做成不抓變數的 closure（12/17 的初稿這樣寫，當時沒有討論過）。少寫一個 `lambda`，但 MIR 做 closure 的指令要能指向 label，透過 `callc` 呼叫時參數數量也沒人檢查。
 
 組合語言那一邊要照 Lisp 的呼叫規則寫，compiler 才能把它當成一般的函式：
 

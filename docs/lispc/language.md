@@ -92,6 +92,7 @@ hex-digit    = digit | "a" | "b" | "c" | "d" | "e" | "f"
 - 內建運算（`+`、`car`、`cons`、`mem-set2!`、`make-vector`、`vector-ref`……）在語法上都只是 `application`，讀取時不用認得它們。名字是哪一種、參數數量對不對，在第 2 步建 AST 時查表決定。`(make-vector n)` 省略填的值、`(- a)` 只有一個運算元，也是在這一步處理。
 - `let` 和 named let 看第二個元素就分得出來：`(` 是一般的 `let`，名字是 named let。
 - `define` 和 `extern` 只能出現在最外層。`(define (f ...) ...)` 是函式，`(define x ...)` 是全域變數，看 `define` 後面是 `(` 還是名字。`extern` 見[interop.md](interop.md)「和組合語言互通」。
+- `extern` 的名字和內建運算一樣不能當成值，只能放在呼叫的第一個位置，在 HIR 的語意檢查報錯，見 [interop.md](interop.md)（負責人決定，12/19）。最外層的函式可以當成值。
 - `set!` 只能改參數、`let` 的變數和全域變數；改函式、`extern` 的名字會報錯。這在第 2 步查表時檢查，EBNF 看不出來。被 closure 抓走的變數也可以改，見 closure 一節的 assignment conversion（12/17）。
 - named let 的名字（`(let loop ...)` 的 `loop`）也不能 `set!`，會報錯（負責人決定，12/18）；它的參數可以改。原因是本體裡的 `(loop ...)` 直接編成 `call`，不經過變數，見[codegen.md](codegen.md)「`lambda` 呼叫自己」；改得了的話，`loop` 就要放進盒子，直接 `call` 和 tail call 都不能用。內層的 `let` 重新綁定同一個名字是另一個變數，照一般的 `let` 變數處理。
 - `application` 的第一個元素也可以是運算式，例如 `((make-adder 1) 2)`，見[codegen.md](codegen.md)「函式呼叫」。
