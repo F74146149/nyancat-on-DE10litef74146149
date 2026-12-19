@@ -68,7 +68,7 @@ HIR 之後先變成 MIR，再變成 LIR，最後才輸出指令。
   - 為什麼：堆疊機的 `brnil` 跳之前，沒辦法只替其中一邊寫參數，所以 LIR 不用處理這件事。
   - 代價：有時候要多一個只有 `jump` 的小 block。例如 `(and a b)`：`a` 是 `#nil` 時要先跳到一個小 block，再 `jump join(#nil)`。
   - 沒選的做法：`branch` 也能帶參數，block 比較少；代價是 LIR 要自己在中間插一個小 block 先寫參數（edge splitting）。Cranelift 是這樣做，但它是暫存器機器，跳之前可以先搬值。
-- **計算順序在 HIR → MIR 這一步就定死了**：ANF 把每個中間結果照順序排好，LIR 不能再改。內建運算的運算元由左到右，函式的參數由右到左（[codegen.md](codegen.md)「函式呼叫」）。先算哪個也決定先觸發哪個 trap，見 [optimization.md](optimization.md)「最重要的規定：trap 行為不能變」。
+- **計算順序在 HIR → MIR 這一步就定死了**：ANF 把每個中間結果照順序排好，LIR 不能再改。內建運算的運算元由左到右，函式的參數由右到左（[codegen.md](codegen.md)「函式呼叫」）。不開最佳化時，先算哪個也決定先觸發哪個 trap；最佳化可以在程式的錯（第 4 類 trap）之間調順序，見 [optimization.md](optimization.md)「最重要的規定：哪些 trap 可以變」。
   - **呼叫 closure 時，被呼叫的值最後算**（負責人決定，2026-12-19）：`(<g> <x> <y>)` 先由右到左算完 `<y>`、`<x>`，最後才算 `<g>`，照 [codegen.md](codegen.md)「函式呼叫」的樣式。
     - 為什麼：`callc` 要 closure 在 `arg0` 的上面（`... arg1 arg0 closure`），最後算的值剛好在 stack 頂端，不用搬。
     - 代價：被呼叫的值裡的副作用和 trap 發生在參數之後，例如 `((make-adder 1) (car p))` 是 `car` 先 trap。
