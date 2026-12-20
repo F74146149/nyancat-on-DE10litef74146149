@@ -35,7 +35,9 @@ fn lower_func(f: &mir::Func) -> Result<lir::Func, Diag> {
     }
 
     let lw = Lower { f };
-    let blocks = f.blocks.iter().map(|b| lw.block(b)).collect();
+    let entry = f.entry.idx();
+    let order = std::iter::once(entry).chain((0..f.blocks.len()).filter(|&i| i != entry));
+    let blocks = order.map(|bi| (bi, lw.block(&f.blocks[bi]))).collect();
 
     Ok(lir::Func {
         name: f.name.to_owned(),
@@ -80,6 +82,22 @@ impl Lower<'_> {
     fn term(&self, t: &mir::Term) -> lir::Term {
         match t {
             mir::Term::Return(op) => lir::Term::Return(self.operand(*op)),
+            mir::Term::Jump(b_id, b_args) => lir::Term::Jump {
+                target: b_id.idx(),
+                moves: self.f.blocks[b_id.idx()]
+                    .params
+                    .iter()
+                    .zip(b_args)
+                    .map(|(t_id, op)| {
+                        let op = self.operand(*op);
+                        let slot = self.temp_slot(*t_id);
+                        (slot, op)
+                    })
+                    .collect(),
+            },
+            mir::Term::Branch(cond, then, else_) => {
+                lir::Term::Branch(self.operand(*cond), then.idx(), else_.idx())
+            }
             _ => todo!(),
         }
     }

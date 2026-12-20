@@ -17,7 +17,7 @@ pub struct Func {
     pub name: String,
     pub n_args: u8,
     pub n_slots: u8,
-    pub blocks: Vec<Block>,
+    pub blocks: Vec<(usize, Block)>,
 }
 
 pub struct Block {
@@ -41,4 +41,11 @@ pub enum Stmt {
 
 pub enum Term {
     Return(Expr),
+    /// 先依序 push 所有值，再倒著存進各個 slot
+    Jump {
+        target: usize,
+        moves: Vec<(u8, Expr)>,
+    },
+    /// 值是 #nil 時走第二個
+    Branch(Expr, usize, usize),
 }

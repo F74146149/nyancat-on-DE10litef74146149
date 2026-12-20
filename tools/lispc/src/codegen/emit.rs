@@ -40,12 +40,13 @@ impl Emitter {
         if f.n_slots > 0 {
             self.inst(format!("enter {}", f.n_slots));
         }
-        for (bi, b) in f.blocks.iter().enumerate() {
+        for (k, (bi, b)) in f.blocks.iter().enumerate() {
+            let next = f.blocks.get(k + 1).map(|(n, _)| *n);
             self.label(&format!("{label}.b{bi}"));
             for s in &b.stmts {
                 self.stmt(s);
             }
-            self.term(&b.term);
+            self.term(&b.term, label, next);
         }
     }
 
@@ -62,11 +63,40 @@ impl Emitter {
         }
     }
 
-    fn term(&mut self, t: &lir::Term) {
+    fn term(&mut self, t: &lir::Term, label: &str, next: Option<usize>) {
         match t {
             lir::Term::Return(e) => {
                 self.expr(e);
                 self.inst("ret");
+            }
+            lir::Term::Jump { target, moves } => {
+                for (_, arg) in moves {
+                    self.expr(arg);
+                }
+                for (idx, _) in moves.iter().rev() {
+                    self.inst(format!("stlocal {idx}"));
+                }
+                if let Some(next) = next
+                    && *target == next
+                {
+                } else {
+                    self.inst(format!("jmp {}.b{}", label, target));
+                }
+            }
+            lir::Term::Branch(cond, then, else_) => {
+                self.expr(cond);
+                if let Some(next) = next
+                    && *then == next
+                {
+                    self.inst(format!("brnil {}.b{}", label, else_));
+                } else if let Some(next) = next
+                    && *else_ == next
+                {
+                    self.inst(format!("brtrue {}.b{}", label, then));
+                } else {
+                    self.inst(format!("brtrue {}.b{}", label, then));
+                    self.inst(format!("jmp {}.b{}", label, else_));
+                }
             }
         }
     }
@@ -92,6 +122,8 @@ impl Emitter {
         match op {
             PrimOpKind::Add => self.inst("fxadd"),
             PrimOpKind::Sub => self.inst("fxsub"),
+            PrimOpKind::Lt => self.inst("fxlt"),
+
             _ => todo!(),
         }
     }
