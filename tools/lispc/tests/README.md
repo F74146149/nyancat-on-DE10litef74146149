@@ -42,6 +42,7 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - `resolve.rs`：41 個，全部通過。
 - `mir_lower.rs`：16 個，全部通過（2026-12-19）。一開始呼叫的 4 個沒過，負責人同日修好，見下面「找到的問題」。
 - `e2e.rs`：15 個，9 個通過，6 個 ignore（2026-12-20）。ignore 的 6 個拿掉 ignore 跑過，每個都停在 lispc 還沒寫的 `todo!()`：字元常數、16 位元以外的整數、寫變數、`if`、呼叫、全域變數，見下面「每個測試在測什麼」。
+- `e2e.rs` 同日補了 3 個 `if` 的條件是算出來的值的測試（`if_computed_true_takes_then`、`if_computed_false_takes_else`、`if_value_used_by_add`），現在 18 個，12 個通過，6 個 ignore。這 3 個在負責人修好 `emit.rs` 的 `Branch` 之後通過，見下面「找到的問題」。`if_picks_branch` 用 `--ignored` 跑也會過，ignore 還沒拿掉。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -52,6 +53,7 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 
 - **呼叫的參數存成倒過來的順序**（已修）：`src/backend/mir/lower.rs` 的 `call_parts` 用 `args.iter().rev()` 由右到左算參數（對），但算出來的 `Vec` 也照算的順序存，所以 `args[0]` 是原始碼的最後一個參數。負責人 12/19 定了 MIR 的 `args` 照原始碼的順序存（`args[i]` 是第 i 個參數），記在 pipeline.md「MIR 的形狀」。`(g (car p) (cdr p))` 原本是 `call f0(t1, t3)`，應該是 `call f0(t3, t1)`。`call_args_right_to_left`、`extern_call_args_right_to_left` 抓到這個問題；`TailCall` 走同一個函式，一樣受影響。負責人 12/19 修好了。中間有一版寫成 `.rev().map(...).rev().collect()`，兩個 `rev` 互相抵消，參數又變回由左到右算，同樣被這兩個測試抓到；最後先 `collect` 再 `reverse`。
 - **呼叫 closure 時先算被呼叫的值**（已修）：`call_parts` 在算參數之前就 `self.value(f)`。codegen.md「函式呼叫」的樣式是 `<y>`、`<x>`、`<g>`、`callc 2`，被呼叫的值最後算。`(h (car x) (cdr x))` 的 `get a0`（讀 `h`）原本排在最前面。`closure_call_callee_after_single_arg` 只有一個參數，只抓這個問題；`closure_call_args_then_callee` 兩個問題都會抓到。負責人 12/19 決定照 codegen.md，記在 pipeline.md「MIR 的形狀」。同日修好。
+- **`if` 的跳躍目標和條件**（已修）：`src/codegen/emit.rs` 一開始寫的 `brnil`、`brtrue`、`jmp` 目標前面多了一個 `lisp.`（`lisp.lisp.fn0.b2`），組譯時報 label 沒定義；`Branch` 也沒有先 push 條件，`brnil` pop 到的是 stack 頂端的最後一個 local slot。只有 1 個 slot 的函式剛好 pop 到條件，答案碰巧是對的；`(+ 1 (if (< 1 2) 10 20))` 有 3 個 slot，pop 到還是 NIL 的 slot 2，得 21。`if_value_used_by_add` 抓的是第二個問題；`if_picks_branch` 的條件是常數、沒有 slot，抓不到。負責人 12/20 修好了。
 
 ## judge 先假設、要負責人確認的事
 
@@ -219,6 +221,9 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 | `add_three_left_to_right` | `+` 接三個運算元，由左到右兩個兩個做 | 6 |
 | `int_16_bit_edges` | `pushi` 的兩端 | 32767 + (−32768) = −1 |
 | `main_is_not_first_function` | 起始程式呼叫的是 `main`，不是第一個函式 | 2，不是 1 |
+| `if_computed_true_takes_then` | `if` 的條件是 `(< 1 2)` 算出來的 `#t` | 走 then，10 |
+| `if_computed_false_takes_else` | `if` 的條件是 `(< 2 1)` 算出來的 `#nil` | 走 else，20 |
+| `if_value_used_by_add` | `if` 不在最後一步，結果用 join block 的參數接，再拿去加；函式有 3 個 slot | 11；條件沒 push 的話會 pop 到 NIL 的 slot、得 21 |
 | `return_char`（ignore） | 字元常數 | `#\A` → `(65 << 3) \| 0b100` |
 | `int_outside_16_bits`（ignore） | 放不進 `pushi` 的整數 | 100000 + 1 = 100001 |
 | `let_variable`（ignore） | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |

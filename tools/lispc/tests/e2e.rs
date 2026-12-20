@@ -142,6 +142,27 @@ fn main_is_not_first_function() {
     assert_eq!(eval("(define (f) 1)\n(define (main) 2)"), fix(2));
 }
 
+// `<` 的結果是 #t 或 #nil（docs/lispc/codegen.md「內建運算」），
+// 所以條件是算出來的值，不是常數。條件存進 slot 之後要再讀出來給 brnil。
+
+#[test]
+fn if_computed_true_takes_then() {
+    assert_eq!(eval("(define (main) (if (< 1 2) 10 20))"), fix(10));
+}
+
+#[test]
+fn if_computed_false_takes_else() {
+    assert_eq!(eval("(define (main) (if (< 2 1) 10 20))"), fix(20));
+}
+
+/// `if` 不在最後一步：結果用 join block 的參數接，再拿去加。
+/// 這個函式有 3 個 slot，條件沒 push 的話 brnil 會 pop 到還是 NIL 的最後一個 slot，
+/// 一定走 else，得 21。
+#[test]
+fn if_value_used_by_add() {
+    assert_eq!(eval("(define (main) (+ 1 (if (< 1 2) 10 20)))"), fix(11));
+}
+
 // ---- lispc 還沒寫到的 ----
 
 #[test]
