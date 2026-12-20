@@ -31,26 +31,24 @@ pub fn lower_to_hir<'src>(tops: &[TopLevel<'src>]) -> (hir::Program<'src>, Vec<D
     hir::semantic_checks(&l.program, &mut l.diags);
     // assignment conversion
     hir::assignment_conversion(&mut l.program);
-    // closure conversion
     // aegraph / egg (const folding, CSE, GVN, ...)
     (l.program, l.diags)
 }
 
 /// HIR -> MIR (ANF, block參數)
-pub fn lower_to_mir<'src>(hir: hir::Program<'src>) {
+pub fn lower_to_mir<'src>(hir: hir::Program<'src>) -> mir::Program<'src> {
     // == Passes ==
-    // To MIR
-    mir::lower_program(hir);
+    // To MIR w/ closure conversion
+    mir::lower_program(hir)
     // DCE, inlining, tailcall
     // escape analysis
-    todo!()
 }
 
 /// MIR -> LIR
-pub fn lower_to_lir() {
+pub fn lower_to_lir<'src>(mir: mir::Program<'src>) -> Result<lir::Program, Diag> {
     // == Passes ==
     // To LIR
+    lir::lower_program(&mir)
     // Tag/Untag
     // ...
-    todo!()
 }

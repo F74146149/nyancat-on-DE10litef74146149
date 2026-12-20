@@ -1,0 +1,102 @@
+use chumsky::error::Rich;
+
+use crate::backend::{
+    Diag,
+    lir::{self, Expr},
+    mir::{self, Operand, TempId},
+};
+
+pub fn lower_program(p: &mir::Program<'_>) -> Result<lir::Program, Diag> {
+    let mut funcs = Vec::new();
+    for func in &p.funcs {
+        let func = lower_func(func)?;
+        funcs.push(func);
+    }
+
+    let init = lower_func(&p.init)?;
+
+    Ok(lir::Program { funcs, init })
+}
+
+struct Lower<'m> {
+    f: &'m mir::Func,
+}
+
+fn lower_func(f: &mir::Func) -> Result<lir::Func, Diag> {
+    let n_slots = f.n_lets + f.n_temps;
+    if n_slots > 255 {
+        return Err(Rich::custom(
+            f.span,
+            format!(
+                "function `{}` needs {n_slots} local slots, but at most 255 fit",
+                f.name
+            ),
+        ));
+    }
+
+    let lw = Lower { f };
+    let blocks = f.blocks.iter().map(|b| lw.block(b)).collect();
+
+    Ok(lir::Func {
+        name: f.name.to_owned(),
+        n_args: f.n_args,
+        n_slots: n_slots as u8,
+        blocks,
+    })
+}
+
+impl Lower<'_> {
+    fn block(&self, b: &mir::Block) -> lir::Block {
+        let stmts = b.insts.iter().map(|inst| self.stmt(inst)).collect();
+        let term = self.term(&b.term);
+        lir::Block { stmts, term }
+    }
+
+    /// 這條 inst 的結果要放到哪裡
+    fn stmt(&self, inst: &mir::Inst) -> lir::Stmt {
+        match inst {
+            mir::Inst::ReadVar { dst, .. } | mir::Inst::Prim { dst, .. } => {
+                lir::Stmt::SetSlot(self.temp_slot(*dst), self.value(inst))
+            }
+            _ => todo!(),
+        }
+    }
+
+    /// 這條 inst 算出什麼值
+    fn value(&self, inst: &mir::Inst) -> lir::Expr {
+        match inst {
+            mir::Inst::Prim { op, args, .. } => {
+                lir::Expr::Prim(*op, args.iter().map(|a| self.operand(*a)).collect())
+            }
+            mir::Inst::ReadVar { var, .. } => match var {
+                mir::Var::Arg(i) => lir::Expr::Arg(*i),
+                mir::Var::Let(l) => lir::Expr::Slot(l.idx() as u8),
+                mir::Var::Cap(i) => todo!(),
+            },
+            _ => todo!(),
+        }
+    }
+
+    fn term(&self, t: &mir::Term) -> lir::Term {
+        match t {
+            mir::Term::Return(op) => lir::Term::Return(self.operand(*op)),
+            _ => todo!(),
+        }
+    }
+}
+impl Lower<'_> {
+    fn operand(&self, op: Operand) -> Expr {
+        match op {
+            Operand::Temp(t) => Expr::Slot(self.temp_slot(t)),
+            Operand::Int(v) => Expr::Int(v.get()),
+            Operand::Nil => Expr::Nil,
+            Operand::True => Expr::True,
+            Operand::Char(_) => todo!("步驟 7"),
+        }
+    }
+
+    /// 步驟 1 的固定規則：let 在前，temp 接在後面
+    fn temp_slot(&self, t: TempId) -> u8 {
+        (self.f.n_lets + t.idx() as u32) as u8
+    }
+}
