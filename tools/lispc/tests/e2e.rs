@@ -561,10 +561,119 @@ fn int_outside_16_bits() {
 }
 
 #[test]
-#[ignore = "LIR 還沒有 TailCall（lir/lower.rs 的 term 走到 todo!()）；不在最後一步的呼叫已經寫好"]
 fn call_function() {
     assert_eq!(
         eval("(define (f a b) (- a b))\n(define (main) (f 10 3))"),
+        fix(7)
+    );
+}
+
+// ---- tail call（optimization.md「tail call」）----
+// 都在最後一步呼叫。
+// 深的遞迴用來看 stack 有沒有一直長：主記憶體到 0x18000，stack 從 0x10000 往上長，
+// 只有 8192 格；不做 tail call 的話一圈至少 5 格（參數加 4 格 metadata），3000 圈放不下，
+// 會跑出主記憶體（模擬器報 unmapped address）。
+
+/// `if` 在最後一步時，兩個分支都是最後一步。走 then 和走 else 各一次。
+#[test]
+fn tail_call_in_both_if_branches() {
+    let defs = "(define (f a b) (- a b))\n(define (g a b) (+ a b))\n";
+    assert_eq!(
+        eval(&format!(
+            "{defs}(define (main) (if (< 1 2) (f 10 3) (g 1 1)))"
+        )),
+        fix(7)
+    );
+    assert_eq!(
+        eval(&format!(
+            "{defs}(define (main) (if (< 2 1) (g 1 1) (f 10 3)))"
+        )),
+        fix(7)
+    );
+}
+
+/// `begin` 的最後一個運算式是最後一步；前面的 `(f 1 1)` 不是，值丟掉。
+#[test]
+fn tail_call_last_in_begin() {
+    assert_eq!(
+        eval("(define (f a b) (- a b))\n(define (main) (begin (f 1 1) (f 10 3)))"),
+        fix(7)
+    );
+}
+
+/// `let` 的本體在最後一步：參數從 `let` 變數（local slot）讀。
+#[test]
+fn tail_call_in_let_body() {
+    assert_eq!(
+        eval("(define (f a b) (- a b))\n(define (main) (let ((a 10)) (f a 3)))"),
+        fix(7)
+    );
+}
+
+/// `and`、`or` 在最後一步時，最後一個運算元是最後一步。
+#[test]
+fn tail_call_last_in_and_or() {
+    let defs = "(define (f a b) (- a b))\n";
+    assert_eq!(
+        eval(&format!("{defs}(define (main) (and #t (f 10 3)))")),
+        fix(7)
+    );
+    assert_eq!(
+        eval(&format!("{defs}(define (main) (or #nil (f 10 3)))")),
+        fix(7)
+    );
+}
+
+/// 最外層的函式呼叫自己 3000 圈：1 + … + 3000 = 4501500。
+/// 編成「換掉參數、跳回開頭」的話 stack 不會長。
+#[test]
+fn self_tail_call_deep_sum() {
+    assert_eq!(
+        eval(
+            "(define (sum n acc) (if (< n 1) acc (sum (- n 1) (+ acc n))))\n\
+             (define (main) (sum 3000 0))"
+        ),
+        fix(4_501_500)
+    );
+}
+
+/// 呼叫自己時新參數要全部算完才覆寫：(10, 3, 3) → (3, 10, 2) → (10, 3, 1) → (3, 10, 0)，
+/// 得 3 − 10 = −7；算一個寫一個的話 b 讀到已經改掉的 a，得 0。
+#[test]
+fn self_tail_call_swaps_args() {
+    assert_eq!(
+        eval(
+            "(define (swap a b n) (if (< n 1) (- a b) (swap b a (- n 1))))\n\
+             (define (main) (swap 10 3 3))"
+        ),
+        fix(-7)
+    );
+}
+
+/// 兩個函式互相在最後一步呼叫 3001 圈：3001 是奇數，得 `#nil`。
+/// min 版把這種呼叫編成 `call` 加 `ret`，stack 本來就會長，所以不跑。
+#[cfg(not(feature = "min-profile"))]
+#[test]
+fn mutual_tail_call_deep() {
+    assert_eq!(
+        eval(
+            "(define (ev n) (if (< n 1) #t (od (- n 1))))\n\
+             (define (od n) (if (< n 1) #nil (ev (- n 1))))\n\
+             (define (main) (ev 3001))"
+        ),
+        NIL
+    );
+}
+
+/// 在最後一步呼叫當參數傳進來的 closure：`tailcallc`，被呼叫的 closure 用自己的 environment。
+/// 12 − 5 = 7。
+#[test]
+fn tail_call_closure_argument() {
+    assert_eq!(
+        eval_heap(
+            "(define (app f x) (f x))\n\
+             (define (main) (let ((k 5)) (+ 0 (app (lambda (x) (- x k)) 12))))"
+        ),
         fix(7)
     );
 }

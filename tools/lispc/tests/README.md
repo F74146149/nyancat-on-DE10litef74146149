@@ -11,6 +11,8 @@ cargo test -p lispc --test assign_conv                # 只跑 assignment conver
 cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 cargo test -p lispc --test e2e                        # 只跑端到端
 cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫到、先 ignore 的端到端
+cargo test -p lispc --test emit_tailcall              # 只跑手建 LIR 的 tail call
+cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail call（call 加 ret）
 ```
 
 測試直接呼叫函式庫，不經過執行檔：
@@ -22,6 +24,7 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 | `assign_conv.rs` | assignment conversion：被抓又被 `set!` 的變數放進盒子 | `lispc::backend::lower_to_hir`（這個 pass 在裡面跑） |
 | `mir_lower.rs` | HIR → MIR：ANF、block 參數、計算順序 | `lispc::backend::lower_to_hir`，再 `lispc::backend::mir::lower_program`（不經過還是 `todo!()` 的 `lower_to_mir`） |
 | `e2e.rs` | 端到端：原始碼經過整個 lispc、組譯、在模擬器上跑 | `lispc::frontend::parse` → `lower_to_hir` → `lower_to_mir` → `lower_to_lir` → `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
+| `emit_tailcall.rs` | emit 的 tail call：手建 LIR，組譯、在模擬器上跑，另外看 stack 最深到哪 | `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
 
 答案都是照 `docs/lispc/` 的文件手算的，沒有拿 lispc 的輸出當答案。
@@ -47,6 +50,12 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - `e2e.rs` 同日補了 17 個 extern、寫變數、closure、cons 的測試，現在 42 個：25 個通過，7 個沒過，10 個 ignore。新的 17 個裡 6 個通過（`set_arg`、`set_let_variable`、`cons_car_cdr`、`cons_car_is_first`、`set_car`、`set_cdr`），7 個沒過，4 個 ignore；沒過和 ignore 的原因見下面「找到的問題」。4 個 ignore 的是會讓整個測試程序 stack overflow 中止的，不 ignore 的話其他測試的結果都看不到；修好之後拿掉 ignore。`let_variable`、`if_picks_branch` 用 `--ignored` 跑會過，ignore 還沒拿掉。
 - 同日負責人修好下面「找到的問題」裡 extern 的 label、`ReadGlobal`、`callc` 的參數個數、`MakeClosure` 的遞迴、`makeenv` 之後重跑：42 個，34 個通過，2 個沒過，6 個 ignore。closure 的 4 個拿掉 ignore 之後都通過。沒過的 2 個（`set_global`、`global_holding_closure_call`）停在 `ldglobal`／`stglobal` 的 `unset register gb`：起始程式還沒設 `GB`。
 - 同日負責人在起始程式設好 `GB`（`pushraw lisp.globals`、`wrreg gb`，全域區接在程式碼後面，一個全域變數一格 `.word`）之後重跑：42 個，36 個通過，6 個 ignore，沒有失敗。之後補了 `global_unset_reads_unbound`（負責人 12/20 定全域區一開始填 `unbound`），43 個，37 個通過。負責人補了全域區前面的格數之後，再補 `global_slot0_unset_reads_unbound`、`global_count_word_before_gb`：45 個，39 個通過，6 個 ignore，沒有失敗。用 `--ignored` 跑，`let_variable`、`if_picks_branch`、`global_set_by_init` 會過，同日拿掉這 3 個的 ignore：45 個，42 個通過，3 個 ignore。`call_function` 的 ignore 原因改成「LIR 還沒有 TailCall」，原本寫的「LIR 還沒有呼叫」已經過時。同日補了 `trap_lands_in_entry_table`：46 個，在 2a7ef20 上 42 個通過、1 個沒過（就是這個新測試），3 個 ignore，見下面「找到的問題」。負責人在 3602fd6 修好之後：46 個，43 個通過，3 個 ignore，沒有失敗。`return_char`、`int_outside_16_bits`、`call_function` 還是停在還沒寫的地方。
+- 同日補了 tail call 的測試（負責人的 tail call 還沒 commit，在工作區上跑）。`emit_tailcall.rs` 手建 LIR 直接測 emit，12 個；`e2e.rs` 補 8 個原始碼層的（`tail_call_*`、`self_tail_call_*`、`mutual_tail_call_deep`）。剛寫的時候 MIR → LIR 的 `TailCall` 還是 `todo!()`，所以先手建 LIR；同日負責人寫好 `lir/lower.rs` 的 `TailCall`，原始碼層的就拿掉 ignore，`call_function` 也一起拿掉。結果：
+  - 預設設定：`emit_tailcall.rs` 12 個，8 個通過、4 個沒過；`e2e.rs` 54 個，50 個通過、2 個沒過、2 個 ignore（`return_char`、`int_outside_16_bits`）。沒過的 6 個都是呼叫自己，見下面「找到的問題」。最外層的函式、extern、closure 的 tail call 都通過，互相呼叫 1001／3001 圈 stack 深度固定。
+  - `--features min-profile`：`emit_tailcall.rs` 11 個（stack 深度的那個不跑），1 個通過；`e2e.rs` 53 個，43 個通過、8 個沒過。沒過的是所有 tail call，見下面「找到的問題」。通過的 `tailcall_func_fewer_args` 是碰巧：被呼叫的 `id` 回傳的就是它唯一的參數，和 push 的最後一個值一樣。
+  - 同日負責人修好 min 版、呼叫自己改成先算參數再 `starg` 之後重跑：預設設定結果不變（`emit_tailcall.rs` 8 過 4 沒過，`e2e.rs` 50 過 2 沒過）；min 版 `emit_tailcall.rs` 7 過 4 沒過，`e2e.rs` 49 過 2 沒過。兩種設定沒過的都只剩呼叫自己的 6 個。
+  - 同日負責人把呼叫自己的最後一步改成 `jmp` 之後重跑：預設設定 `emit_tailcall.rs` 12 個全過，`e2e.rs` 52 過、2 ignore；min 版 `emit_tailcall.rs` 11 個全過，`e2e.rs` 51 過、2 ignore。沒有失敗。
+  - 同日改成跳到 `.b0`（`enter` 之後）再重跑：結果同上，沒有失敗。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -67,6 +76,9 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - **做 closure 時無限遞迴**（已修，2026-12-20）：`src/codegen/emit.rs` 的 `MakeClosure` 在 `for c in caps` 裡寫成 `self.expr(e)`，`e` 是整個 `MakeClosure` 自己，所以一直遞迴到 stack overflow；編譯時的 warning `unused variable: c` 也指到這裡。只有帶 caps 的 closure 會走到。`closure_one_capture`、`closure_two_captures_in_order`、`closure_passed_and_called`、`closure_returned_from_function` 抓到這個問題（修好之前先 ignore，修好後拿掉）。
 - **`makenv` 不是指令**（已修，2026-12-20）：同一段輸出的是 `makenv N`，規格檔的指令叫 `makeenv`。上一個問題修好之後，帶 caps 的 closure 會在組譯時報錯。現在被上一個問題擋住，沒有測試直接看到，是讀程式看到的。
 
+- **呼叫自己的 tail call 沒有跳回開頭**（已修，2026-12-20）：負責人先改成 `jmp <函式的 label>`，6 個測試都通過。但這個 label 在 `enter` 前面，每圈會重跑一次 `enter`：stack 不會變深（`enter` 是 `SP = FP + 16 + 4n`），只是每圈多 n 次把 local 清成 NIL 的寫入，和 optimization.md 寫的「跳到 `enter` 之後，不重新配置 local」不一樣，測試分不出來。同日再改成 `jmp <函式>.b0`，跳到 `enter` 之後，和文件一樣。寫死 `b0` 靠的是 `mir/lower.rs` 的「entry 一定是 bb0」，`lir/lower.rs` 也把 entry 排在第一個輸出。原本寫的「每圈重新 `enter` 的話 stack 一圈長一格」是 judge 弄錯了，原本的測試名稱 `self_tailcall_with_slot_skips_enter` 也一起改成 `self_tailcall_with_slot`。之前修一半時的狀況：同日負責人改成先由右到左算完新參數、再從 `starg 0` 依序寫回，這一半和 optimization.md 一樣；但最後還是 `call <目前的函式>, n`，不是 `jmp` 到入口 block（`enter` 在入口 block 的 label 前面，跳到那個 label 就會跳過 `enter`）。`starg` 把新參數都 pop 掉了，`call` 的時候 stack 上沒有參數，被呼叫的那一層照樣把 frame 的 metadata 當參數讀，`fxlt` 觸發 TYPE_ERROR（CAUSE 1）。下面是原本的描述：`src/codegen/emit.rs` 的 `Term::TailCall` 的 `SelfFn` 分支只輸出 `call <目前的函式>, n`，沒有呼叫 `push_call`，所以新參數沒算、沒 push；後面也沒有 `ret`，回來之後會直接往下跑進下一個函式的程式碼。被呼叫的那一層把 stack 上原本的東西（frame 的 metadata）當參數讀，`fxlt` 觸發 TYPE_ERROR（CAUSE 1）；有 local 的版本先把 stack 長到主記憶體外面（`unmapped address 0x18000`）。optimization.md 的做法是：新參數由右到左全部算完，從 `starg 0` 開始依序寫回，`jmp` 到 `enter` 之後（函式的第一個 block），不用 `call`。`self_tailcall_*`（4 個）、`self_tail_call_deep_sum`、`self_tail_call_swaps_args` 抓到這個問題。原本不在最後一步的 `call_self_recursive` 走 `Expr::Call`，不受影響。
+- **min 版的 tail call 只 push 參數就 `ret`**（已修，2026-12-20）：`src/codegen/emit.rs` 的 `cfg!(feature = "min-profile")` 分支在 `push_call` 之後直接 `ret`，註解寫「跟 `Expr::Call` 一樣輸出 call / callc」，但沒有輸出；`n` 沒用到，編譯時的 warning `unused variable: n` 指到這裡（第 148 行）。`ret` 回傳的是最後 push 的值：最外層的函式和 extern 是第一個參數，所以 `(f 10 3)` 得 10（`fix(10)` = 80）；closure 是 closure 自己。`--features min-profile` 下所有 tail call 的測試都抓到這個問題。
+
 ## judge 先假設、要負責人確認的事
 
 - 一個錯誤的位置用 `Rich` 的 span 開頭算行號。錯誤指向整個運算式或指向那個名字都可以，因為例子裡兩者在同一行。
@@ -84,6 +96,9 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - 端到端跑到 `halt` 再讀 stack 頂端，是配合 `emit.rs` 現在的起始程式（`lisp.start`：`call` init、`drop`、`call` main、`halt`）。[interop.md](../../../docs/lispc/interop.md)「需要 OS 配合的事」定的起始程式是 `程式名.start`、先設 `GB`、丟掉 `main` 的回傳值、一直呼叫 `yield`。起始程式照文件改了之後，`run` 怎麼拿到結果要負責人決定，到時候改 `run`。
 - 要配置記憶體的測試（closure、cons，用 `eval_heap`）把 `HP`、`HL` 設成 0x14000、0x18000，也就是主記憶體最後 16 KiB，不照 os.md 3a 設 0：os.md 說彩虹貓不用 heap，設 0 會讓第一次配置就 HEAP_FULL。不放 SDRAM 是因為模擬器的 SDRAM 現在不能寫（`WriteSdram`）。Lisp 程式的 heap 實際放哪裡、誰設，要負責人決定。
 - `extern` 的測試把手寫的組合語言函式接在 lispc 輸出的後面一起組譯（`eval_with_asm`）。`t.sub` 用 `ldarg 0`、`ldarg 1` 讀參數，照 `call` 的規定 `ldarg 0` 是最後 push 的第一個參數。
+- tail call 的 stack 深度：`emit_tailcall.rs` 在跑的每一步記下 `SP` 的最大值，要求不超過 reset 值加 64 格。這個數字是 judge 定的：不做 tail call 的話每一圈至少多 5 格，1000 圈以上遠超過；做了的話只有幾個 frame。`e2e.rs` 不加這個檢查，改用夠深的遞迴（3000 圈）：主記憶體到 0x18000，stack 只有 8192 格，不做 tail call 會跑出主記憶體。
+- min 版（`--features min-profile`）把其他函式和 closure 的 tail call 編成 `call` 加 `ret`，stack 本來就會長（optimization.md「沒選的做法」的代價），所以互相呼叫的 stack 深度測試（`mutual_tailcall_stack_bounded`、`mutual_tail_call_deep`）在 min 版不跑。呼叫自己照 optimization.md 只用 `starg`、`jmp`，兩種設定都跑。
+- `emit_tailcall.rs` 手建的 LIR 假設 `blocks` 第 0 個是入口，`Branch(c, then, else)` 的 `c` 是 `#nil` 時走 `else`，和 `lir.rs` 的註解一樣；`Arg(0)` 是第一個參數。
 - `global_set_by_init` 只要求 `main` 讀到 `init` 設的值，不管 `GB` 設在哪裡。起始程式 12/20 開始設 `GB`（`pushraw lisp.globals`、`wrreg gb`）。
 
 ## 每個測試在測什麼
@@ -252,7 +267,7 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 | `int_outside_16_bits`（ignore） | 放不進 `pushi` 的整數 | 100000 + 1 = 100001 |
 | `let_variable` | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |
 | `if_picks_branch` | `if` 的條件是 `#nil` 時走 else | 2 |
-| `call_function`（ignore） | 呼叫最外層的函式，參數的順序 | `(f 10 3)` 算 `(- a b)` 得 7，不是 −7；`main` 的最後一步是 tail call |
+| `call_function` | 呼叫最外層的函式，參數的順序 | `(f 10 3)` 算 `(- a b)` 得 7，不是 −7；`main` 的最後一步是 tail call |
 | `global_set_by_init` | `init` 在 `main` 之前跑，全域變數的值留給 `main` | `x` = 5，`(+ x 1)` 得 6 |
 | `extern_call_args_in_order` | 呼叫 `extern`（`Callee::Extern`）：`call <label>, argc`，參數的順序 | `(sub 10 3)`，組合語言算 `ldarg 0 − ldarg 1`，得 7；順序反了得 −7 |
 | `extern_call_no_args` | 沒有參數的 `extern` | `(+ 1 (seven))` = 8 |
@@ -275,6 +290,33 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 | `cons_car_is_first` | `cons` 的運算元順序 | `(car (cons 1 2))` = 1；順序反了得 2 |
 | `set_car` | `set-car!`（`rplaca`） | 改成 9 之後 `car` 得 9 |
 | `set_cdr` | `set-cdr!`（`rplacd`） | 改成 9 之後 `cdr` 得 9 |
+| `tail_call_in_both_if_branches` | 最後一步的 `if`，兩個分支都是最後一步 | 走 then、走 else 各一次，都是 `(f 10 3)` = 7 |
+| `tail_call_last_in_begin` | `begin` 的最後一個運算式是最後一步，前面的不是 | 7 |
+| `tail_call_in_let_body` | `let` 的本體是最後一步，參數從 `let` 變數讀 | 7 |
+| `tail_call_last_in_and_or` | `and`、`or` 的最後一個運算元是最後一步 | `(and #t (f 10 3))`、`(or #nil (f 10 3))` 都是 7 |
+| `self_tail_call_deep_sum` | 最外層的函式在最後一步呼叫自己 3000 圈 | 1 + … + 3000 = 4501500；不換成「寫回參數、跳回開頭」會跑出主記憶體 |
+| `self_tail_call_swaps_args` | 呼叫自己時新參數全部算完才覆寫 | `(swap 10 3 3)` 得 −7；算一個寫一個得 0 |
+| `mutual_tail_call_deep`（min 版不跑） | 兩個函式互相在最後一步呼叫（`tailcall`）3001 圈 | 3001 是奇數，得 `#nil` |
+| `tail_call_closure_argument` | 在最後一步呼叫當參數傳進來的 closure（`tailcallc`） | `(- x k)`，12 − 5 = 7 |
+
+### `emit_tailcall.rs`
+
+手建 LIR，不經過 parse、HIR、MIR。`main` 不在最後一步的呼叫包在 `(+ 0 ...)` 裡，確認回到呼叫者之後 stack 還對。
+
+| 測試 | 測什麼 | 答案的重點 |
+| --- | --- | --- |
+| `tailcall_func_arg_order` | `tailcall lisp.fnN, n`：參數由右到左 push，`ldarg 0` 是第一個 | `(sub 10 3)` = 7，反了得 −7；`main` 0 個參數換成 2 個 |
+| `tailcall_func_fewer_args` | 3 個參數的函式 tail call 1 個參數的函式，參數區變小 | (10 − 3) − 2 = 5；`ret` 要把整個參數區收掉，`main` 的 `+ 0` 才拿得到 |
+| `tailcall_func_more_args` | 1 個參數的函式 tail call 3 個參數的函式，參數區變大 | (10 − 3) − 2 = 5；順序反了得 −11 |
+| `tailcall_from_function_with_slots` | 有 `enter 2` 的函式 tail call，參數從 slot 讀，slot 要一起丟掉 | 7 |
+| `mutual_tailcall_stack_bounded`（min 版不跑） | even／odd 互相 tail call 1001 圈和 1000 圈 | `#nil`、`#t`；`SP` 最深不超過 reset 值加 64 格 |
+| `tailcall_extern` | `tailcall <label>, n`，label 對到 `externs[0]` | `t.sub` 算 10 − 3 = 7 |
+| `tailcallc_arg_order_and_env` | `tailcallc n`：closure 在參數之後 push；被呼叫的 closure 讀自己的 environment | (10 − 3) − 2 = 5；順序反了得 −9 |
+| `tailcallc_restores_caller_env` | 不在最後一步呼叫的 closure 裡面再 tail call 別的 closure，回來之後呼叫者的 `ENV` 要還原 | (10 − 3) + 100 = 107；`ENV` 沒還原得 17 |
+| `self_tailcall_sum` | 呼叫自己（`SelfFn`）：寫回參數、跳回開頭 | 1 + … + 10 = 55 |
+| `self_tailcall_stack_bounded` | 呼叫自己 2000 圈，stack 深度固定；兩種設定都跑 | 2001000；`SP` 最深不超過 reset 值加 64 格 |
+| `self_tailcall_with_slot` | 有 local 的函式呼叫自己，每圈先寫 slot 0 再用它當新的 n | 同上，stack 深度固定。分不出跳到 `enter` 前面還是後面：`enter` 從 `FP` 算 `SP`、把 local 清成 NIL，重跑不會讓 stack 變深 |
+| `self_tailcall_swaps_args` | 新參數全部算完才從 `starg 0` 開始寫回 | `(swap 10 3 3)` 得 −7；算一個寫一個得 0 |
 
 ## 之後要補的
 
