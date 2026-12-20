@@ -8,6 +8,8 @@ use isa::Sysreg;
 
 /// SP 的 reset 值（docs/slm32-v0.2.4.toml「Reset」）。
 const STACK_BASE: u32 = 0x0001_0000;
+/// trap 進入點表的結尾；emit 的起始程式用 `.org 516` 跳過它。
+const TRAP_TABLE_END: u32 = 516;
 /// 最多跑幾步；超過就當成沒有停下來。
 const MAX_STEPS: u32 = 100_000;
 
@@ -30,6 +32,57 @@ fn compile(src: &str) -> String {
 
 /// 組合語言 → 機器碼 → 在模擬器上跑到 halt，回傳 stack 頂端的值。
 fn run(asm_src: &str) -> u32 {
+    run_with(asm_src, None)
+}
+
+/// 給要配置記憶體（closure、cons）的測試用的 heap：主記憶體最後 16 KiB（0x14000–0x18000）。
+/// os.md 3a 的 `HP = HL = 0` 會讓第一次配置就 HEAP_FULL，所以這些測試另外設。
+/// 不放 SDRAM：模擬器的 SDRAM 現在不能寫（`WriteSdram`）。stack 從 0x10000 往上長，
+/// 測試的程式很小，碰不到 0x14000。
+const HEAP: (u32, u32) = (0x0001_4000, 0x0001_8000);
+
+/// 同 `run`；`heap` 是 `Some((HP, HL))` 時用它代替 0。
+fn run_with(asm_src: &str, heap: Option<(u32, u32)>) -> u32 {
+    run_machine(asm_src, heap).0
+}
+
+/// 同 `run_with`，另外回傳停下來時的機器，給要看暫存器、記憶體的測試用。
+fn run_machine(asm_src: &str, heap: Option<(u32, u32)>) -> (u32, Machine) {
+    let mut m = run_to_halt(asm_src, heap);
+    // trap 進入點表（位址 0 開始、`.org 516` 之前）的空格是 assembler 填的 `halt`
+    // （os.md 第 7 題），trap 也會停在 halt。正常結束的 halt 在 lisp.start 裡。
+    if m.pc < TRAP_TABLE_END {
+        panic!(
+            "trapped: pc={:#x} CAUSE={:?} EPC={:?}\n{asm_src}",
+            m.pc,
+            m.reg.read(Sysreg::Cause),
+            m.reg.read(Sysreg::Epc)
+        );
+    }
+    let sp = m.reg.read(Sysreg::Sp).expect("SP unset");
+    // init 的回傳值丟掉了，stack 上只剩 main 的回傳值。
+    assert_eq!(
+        sp,
+        STACK_BASE + 4,
+        "stack should hold exactly main's result\n{asm_src}"
+    );
+    let top = m.mem.peek_u32(sp - 4).expect("cannot read stack top");
+    (top, m)
+}
+
+/// 跑到預期的 trap：要停在 trap 進入點表的 `halt`，回傳 `CAUSE`。
+fn run_expect_trap(asm_src: &str) -> u32 {
+    let mut m = run_to_halt(asm_src, None);
+    assert!(
+        m.pc < TRAP_TABLE_END,
+        "expected a trap, but halted at pc={:#x}\n{asm_src}",
+        m.pc
+    );
+    m.reg.read(Sysreg::Cause).expect("CAUSE unset")
+}
+
+/// 組譯、開機、跑到 `halt`，不管停在哪裡都回傳機器。沒停或模擬器出錯就讓測試失敗。
+fn run_to_halt(asm_src: &str, heap: Option<(u32, u32)>) -> Machine {
     let assembled = asm::assemble(&[("e2e.s".to_string(), asm_src.to_string())])
         .unwrap_or_else(|_| panic!("assemble failed:\n{asm_src}"));
     let program: Vec<u32> = assembled
@@ -48,6 +101,10 @@ fn run(asm_src: &str) -> u32 {
     for r in [Sysreg::Hp, Sysreg::Hl, Sysreg::Env] {
         m.reg.write(r, 0);
     }
+    if let Some((hp, hl)) = heap {
+        m.reg.write(Sysreg::Hp, hp);
+        m.reg.write(Sysreg::Hl, hl);
+    }
 
     for _ in 0..MAX_STEPS {
         let result = step(
@@ -60,16 +117,7 @@ fn run(asm_src: &str) -> u32 {
         );
         match result {
             Ok(Step::Continue) => {}
-            Ok(Step::Halt) => {
-                let sp = m.reg.read(Sysreg::Sp).expect("SP unset");
-                // init 的回傳值丟掉了，stack 上只剩 main 的回傳值。
-                assert_eq!(
-                    sp,
-                    STACK_BASE + 4,
-                    "stack should hold exactly main's result\n{asm_src}"
-                );
-                return m.mem.peek_u32(sp - 4).expect("cannot read stack top");
-            }
+            Ok(Step::Halt) => return m,
             Ok(_) => panic!("stopped without halt at pc={:#x}\n{asm_src}", m.pc),
             Err(e) => panic!("emulator error at pc={:#x}: {e}\n{asm_src}", m.pc),
         }
@@ -81,6 +129,22 @@ fn eval(src: &str) -> u32 {
     run(&compile(src))
 }
 
+/// 有 heap 的 `eval`。
+fn eval_heap(src: &str) -> u32 {
+    run_with(&compile(src), Some(HEAP))
+}
+
+/// Lisp 原始碼加上手寫的組合語言函式（給 `extern` 呼叫），一起組譯。
+/// 手寫的部分接在 lispc 輸出的後面。
+fn eval_with_asm(src: &str, extra_asm: &str) -> u32 {
+    run(&format!("{}\n{extra_asm}", compile(src)))
+}
+
+/// `(sub a b)` = a - b。`ldarg 0` 是第一個參數（`call` 最後 push 的）。
+const ASM_SUB: &str = "t.sub:\n        ldarg 0\n        ldarg 1\n        fxsub\n        ret\n";
+/// `(seven)` = 7，沒有參數。
+const ASM_SEVEN: &str = "t.seven:\n        pushi 7\n        ret\n";
+
 /// FIXNUM：tag 000，值放在 bit 31–3。
 fn fix(n: i32) -> u32 {
     (n << 3) as u32
@@ -89,6 +153,8 @@ fn fix(n: i32) -> u32 {
 /// SPECIAL：tag 110，`#nil` 是 0，`#t` 是 1。
 const NIL: u32 = 0b110;
 const TRUE: u32 = (1 << 3) | 0b110;
+/// SPECIAL `unbound`（`fields.special` 的 2）：全域區一開始每格的值（codegen.md，12/20）。
+const UNBOUND: u32 = (2 << 3) | 0b110;
 
 /// CHAR：tag 100，字元碼放在 bit 31–3。
 fn chr(c: char) -> u32 {
@@ -236,6 +302,250 @@ fn call_self_recursive() {
     );
 }
 
+// ---- extern（MIR 的 `Callee::Extern`，emit 成 `call <label>, argc`）----
+// 呼叫都包在 `+` 裡，避開還沒寫的 TailCall。
+
+/// 參數順序：組合語言的 `ldarg 0` 要拿到 10。順序反了得 -7。
+#[test]
+fn extern_call_args_in_order() {
+    assert_eq!(
+        eval_with_asm(
+            "(extern (sub a b) t.sub)\n(define (main) (+ 0 (sub 10 3)))",
+            ASM_SUB
+        ),
+        fix(7)
+    );
+}
+
+/// 沒有參數的 extern：`call t.seven, 0`。
+#[test]
+fn extern_call_no_args() {
+    assert_eq!(
+        eval_with_asm(
+            "(extern (seven) t.seven)\n(define (main) (+ 1 (seven)))",
+            ASM_SEVEN
+        ),
+        fix(8)
+    );
+}
+
+/// 兩個 extern：`externs` 的編號要對到各自的 label。7 - (10 - 3) = 0；
+/// 編號對調的話會呼叫錯的 label，參數個數也不合。
+#[test]
+fn extern_two_labels() {
+    assert_eq!(
+        eval_with_asm(
+            "(extern (sub a b) t.sub)\n(extern (seven) t.seven)\n\
+             (define (main) (- (seven) (sub 10 3)))",
+            &format!("{ASM_SUB}{ASM_SEVEN}")
+        ),
+        fix(0)
+    );
+}
+
+// ---- 寫變數（MIR 的 WriteVar、WriteGlobal）----
+
+/// `set!` 參數：emit 成 `starg 0`。1 改成 5 再加 1 得 6。
+#[test]
+fn set_arg() {
+    assert_eq!(
+        eval("(define (f a) (set! a 5) (+ a 1))\n(define (main) (+ 0 (f 1)))"),
+        fix(6)
+    );
+}
+
+/// `set!` `let` 變數：emit 成 `stlocal`。
+#[test]
+fn set_let_variable() {
+    assert_eq!(
+        eval("(define (main) (let ((a 1)) (set! a 10) (- a 3)))"),
+        fix(7)
+    );
+}
+
+/// `set!` 全域變數：`stglobal`、`ldglobal`。起始程式要先設 `GB`（harness 不設）。
+#[test]
+fn set_global() {
+    assert_eq!(
+        eval("(define x 1)\n(define (main) (set! x 5) (+ x 1))"),
+        fix(6)
+    );
+}
+
+/// 全域變數還沒設定時是 `unbound`：`y` 的初始值呼叫 `f`，`f` 讀的 `x` 定義在 `y` 下面，
+/// 這時還沒設定（codegen.md：函式讀到下面的全域變數不報錯，執行時讀到 `unbound`）。
+/// `ldglobal` 不檢查，所以不會 trap；`main` 回傳 `y` 原樣的值。
+#[test]
+fn global_unset_reads_unbound() {
+    assert_eq!(
+        eval("(define (f) x)\n(define y (f))\n(define x 1)\n(define (main) y)"),
+        UNBOUND
+    );
+}
+
+/// 讀 slot 0 的全域變數時它還沒設定：`x` 是第一個（slot 0），它的初始值呼叫 `f` 讀 `x` 自己。
+/// `GB` 指到格數那一格的話，slot 0 讀到的是格數，不是 `unbound`。
+#[test]
+fn global_slot0_unset_reads_unbound() {
+    assert_eq!(
+        eval("(define (f) x)\n(define x (f))\n(define (main) x)"),
+        UNBOUND
+    );
+}
+
+/// 全域區前面一格是格數（interop.md「全域區放哪裡、多大」）：`[GB − 4]` = N，raw 的整數。
+/// 3 個全域變數，跑完之後讀 `GB − 4`。
+#[test]
+fn global_count_word_before_gb() {
+    let (_, mut m) = run_machine(
+        &compile("(define a 1)\n(define b 2)\n(define c 3)\n(define (main) (+ a (+ b c)))"),
+        None,
+    );
+    let gb = m.reg.read(Sysreg::Gb).expect("GB unset");
+    assert_eq!(m.mem.peek_u32(gb - 4).expect("cannot read GB - 4"), 3);
+}
+
+// ---- 起始程式和 trap 進入點表 ----
+
+/// 位址 0 是 reset，之後是 trap 進入點表，第 n 格在 4n（os.md 第 7 題；沒填的格子是 assembler
+/// 填的 `halt`）。起始程式的指令要放在 `.org 516` 之後，不能佔進入點表的格子。
+/// `(+ 1 #nil)` 觸發 TYPE_ERROR（CAUSE 1），要停在第 1 格的 `halt`。
+/// 進入點表被起始程式佔掉的話，trap 會跑進那些指令，例如跳回 lisp.start 重跑，不會停在 halt。
+#[test]
+fn trap_lands_in_entry_table() {
+    assert_eq!(run_expect_trap(&compile("(define (main) (+ 1 #nil))")), 1);
+}
+
+// ---- closure（MIR 的 MakeClosure、`Var::Cap`、`Callee::Closure`）----
+// `makeclosure` 要配置記憶體，所以用 `eval_heap`。呼叫都包在 `+` 裡。
+// 呼叫 closure：先由右到左 push 參數，最後 push closure，`callc argc`（codegen.md「函式呼叫」）。
+
+/// 不抓變數的 lambda：`pushnil`、`makeclosure`，再 `callc 2`。順序反了得 -7。
+#[test]
+fn closure_no_capture_call() {
+    assert_eq!(
+        eval_heap("(define (main) (let ((f (lambda (a b) (- a b)))) (+ 0 (f 10 3))))"),
+        fix(7)
+    );
+}
+
+/// 最外層的函式當成值：做成不抓變數的 closure 再呼叫。
+#[test]
+fn top_function_as_value() {
+    assert_eq!(
+        eval_heap(
+            "(define (sub a b) (- a b))\n\
+             (define (main) (let ((f sub)) (+ 0 (f 10 3))))"
+        ),
+        fix(7)
+    );
+}
+
+/// 抓一個變數：`makeenv 1`、`makeclosure`；lambda 裡用 `ldenv 0` 讀 `k`。10 - 3 = 7。
+#[test]
+fn closure_one_capture() {
+    assert_eq!(
+        eval_heap("(define (main) (let ((k 10)) (let ((f (lambda (x) (- k x)))) (+ 0 (f 3)))))"),
+        fix(7)
+    );
+}
+
+/// 抓兩個變數：environment 的第 i 格要是第 i 個 capture。對調的話得 -7。
+#[test]
+fn closure_two_captures_in_order() {
+    assert_eq!(
+        eval_heap("(define (main) (let ((a 10) (b 3)) (let ((f (lambda () (- a b)))) (+ 0 (f)))))"),
+        fix(7)
+    );
+}
+
+/// closure 當參數傳給別的函式，在那邊呼叫：callee 的 `ENV` 是 closure 的 environment，
+/// 不是呼叫者的。1 + 5 = 6，再加 0。
+#[test]
+fn closure_passed_and_called() {
+    assert_eq!(
+        eval_heap(
+            "(define (app f x) (+ 0 (f x)))\n\
+             (define (main) (let ((k 5)) (+ 0 (app (lambda (x) (+ x k)) 1))))"
+        ),
+        fix(6)
+    );
+}
+
+/// 函式回傳 closure（make-adder），呼叫者再呼叫它：`((make-adder 10) 3)` = 13。
+/// 抓的 `n` 是參數，函式回來之後 environment 裡的值還在。
+#[test]
+fn closure_returned_from_function() {
+    assert_eq!(
+        eval_heap(
+            "(define (make-adder n) (lambda (x) (+ x n)))\n\
+             (define (main) (+ 0 ((make-adder 10) 3)))"
+        ),
+        fix(13)
+    );
+}
+
+/// 全域變數放 closure：`ldglobal` 拿到 closure 再 `callc`。
+#[test]
+fn global_holding_closure_call() {
+    assert_eq!(
+        eval_heap("(define g (lambda (x) (+ x 1)))\n(define (main) (+ 0 (g 2)))"),
+        fix(3)
+    );
+}
+
+// ---- cons、car、cdr（emit 的 prim）----
+
+/// `(car (cdr (cons 1 (cons 2 #nil))))` = 2。
+#[test]
+fn cons_car_cdr() {
+    assert_eq!(
+        eval_heap("(define (main) (car (cdr (cons 1 (cons 2 #nil)))))"),
+        fix(2)
+    );
+}
+
+/// cons 的參數順序：`car` 拿第一個。順序反了得 2。
+#[test]
+fn cons_car_is_first() {
+    assert_eq!(eval_heap("(define (main) (car (cons 1 2)))"), fix(1));
+}
+
+/// `set-car!`（`rplaca`）之後 `car` 讀到新的值。
+#[test]
+fn set_car() {
+    assert_eq!(
+        eval_heap("(define (main) (let ((p (cons 1 2))) (set-car! p 9) (car p)))"),
+        fix(9)
+    );
+}
+
+/// `set-cdr!`（`rplacd`）之後 `cdr` 讀到新的值。
+#[test]
+fn set_cdr() {
+    assert_eq!(
+        eval_heap("(define (main) (let ((p (cons 1 2))) (set-cdr! p 9) (cdr p)))"),
+        fix(9)
+    );
+}
+
+// ---- 原本 ignore、lispc 寫到之後拿掉的 ----
+
+#[test]
+fn let_variable() {
+    assert_eq!(eval("(define (main) (let ((a 10)) (- a 3)))"), fix(7));
+}
+
+#[test]
+fn if_picks_branch() {
+    assert_eq!(eval("(define (main) (if #nil 1 2))"), fix(2));
+}
+
+#[test]
+fn global_set_by_init() {
+    assert_eq!(eval("(define x 5)\n(define (main) (+ x 1))"), fix(6));
+}
+
 // ---- lispc 還沒寫到的 ----
 
 #[test]
@@ -251,28 +561,10 @@ fn int_outside_16_bits() {
 }
 
 #[test]
-#[ignore = "LIR 還沒有寫變數（MIR 的 WriteVar）"]
-fn let_variable() {
-    assert_eq!(eval("(define (main) (let ((a 10)) (- a 3)))"), fix(7));
-}
-
-#[test]
-#[ignore = "LIR 還沒有 Branch、Jump"]
-fn if_picks_branch() {
-    assert_eq!(eval("(define (main) (if #nil 1 2))"), fix(2));
-}
-
-#[test]
-#[ignore = "LIR 還沒有呼叫（main 的最後一步是 TailCall）"]
+#[ignore = "LIR 還沒有 TailCall（lir/lower.rs 的 term 走到 todo!()）；不在最後一步的呼叫已經寫好"]
 fn call_function() {
     assert_eq!(
         eval("(define (f a b) (- a b))\n(define (main) (f 10 3))"),
         fix(7)
     );
-}
-
-#[test]
-#[ignore = "LIR 還沒有讀寫全域變數"]
-fn global_set_by_init() {
-    assert_eq!(eval("(define x 5)\n(define (main) (+ x 1))"), fix(6));
 }

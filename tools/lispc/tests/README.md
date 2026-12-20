@@ -44,6 +44,9 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - `e2e.rs`：15 個，9 個通過，6 個 ignore（2026-12-20）。ignore 的 6 個拿掉 ignore 跑過，每個都停在 lispc 還沒寫的 `todo!()`：字元常數、16 位元以外的整數、寫變數、`if`、呼叫、全域變數，見下面「每個測試在測什麼」。
 - `e2e.rs` 同日補了 3 個 `if` 的條件是算出來的值的測試（`if_computed_true_takes_then`、`if_computed_false_takes_else`、`if_value_used_by_add`），現在 18 個，12 個通過，6 個 ignore。這 3 個在負責人修好 `emit.rs` 的 `Branch` 之後通過，見下面「找到的問題」。`if_picks_branch` 用 `--ignored` 跑也會過，ignore 還沒拿掉。
 - `e2e.rs` 同日補了 7 個呼叫不在最後一步的測試（`call_*`，`call_function` 除外），現在 25 個，19 個通過，6 個 ignore。負責人寫好 LIR 和 emit 的 `Call` 之後第一次跑就全部通過。`call_function` 的呼叫在 `main` 的最後一步，用 `--ignored` 跑會停在 `lir/lower.rs` 的 `TailCall` `todo!()`，ignore 還沒拿掉。
+- `e2e.rs` 同日補了 17 個 extern、寫變數、closure、cons 的測試，現在 42 個：25 個通過，7 個沒過，10 個 ignore。新的 17 個裡 6 個通過（`set_arg`、`set_let_variable`、`cons_car_cdr`、`cons_car_is_first`、`set_car`、`set_cdr`），7 個沒過，4 個 ignore；沒過和 ignore 的原因見下面「找到的問題」。4 個 ignore 的是會讓整個測試程序 stack overflow 中止的，不 ignore 的話其他測試的結果都看不到；修好之後拿掉 ignore。`let_variable`、`if_picks_branch` 用 `--ignored` 跑會過，ignore 還沒拿掉。
+- 同日負責人修好下面「找到的問題」裡 extern 的 label、`ReadGlobal`、`callc` 的參數個數、`MakeClosure` 的遞迴、`makeenv` 之後重跑：42 個，34 個通過，2 個沒過，6 個 ignore。closure 的 4 個拿掉 ignore 之後都通過。沒過的 2 個（`set_global`、`global_holding_closure_call`）停在 `ldglobal`／`stglobal` 的 `unset register gb`：起始程式還沒設 `GB`。
+- 同日負責人在起始程式設好 `GB`（`pushraw lisp.globals`、`wrreg gb`，全域區接在程式碼後面，一個全域變數一格 `.word`）之後重跑：42 個，36 個通過，6 個 ignore，沒有失敗。之後補了 `global_unset_reads_unbound`（負責人 12/20 定全域區一開始填 `unbound`），43 個，37 個通過。負責人補了全域區前面的格數之後，再補 `global_slot0_unset_reads_unbound`、`global_count_word_before_gb`：45 個，39 個通過，6 個 ignore，沒有失敗。用 `--ignored` 跑，`let_variable`、`if_picks_branch`、`global_set_by_init` 會過，同日拿掉這 3 個的 ignore：45 個，42 個通過，3 個 ignore。`call_function` 的 ignore 原因改成「LIR 還沒有 TailCall」，原本寫的「LIR 還沒有呼叫」已經過時。同日補了 `trap_lands_in_entry_table`：46 個，在 2a7ef20 上 42 個通過、1 個沒過（就是這個新測試），3 個 ignore，見下面「找到的問題」。`return_char`、`int_outside_16_bits`、`call_function` 還是停在還沒寫的地方。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -55,6 +58,14 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - **呼叫的參數存成倒過來的順序**（已修）：`src/backend/mir/lower.rs` 的 `call_parts` 用 `args.iter().rev()` 由右到左算參數（對），但算出來的 `Vec` 也照算的順序存，所以 `args[0]` 是原始碼的最後一個參數。負責人 12/19 定了 MIR 的 `args` 照原始碼的順序存（`args[i]` 是第 i 個參數），記在 pipeline.md「MIR 的形狀」。`(g (car p) (cdr p))` 原本是 `call f0(t1, t3)`，應該是 `call f0(t3, t1)`。`call_args_right_to_left`、`extern_call_args_right_to_left` 抓到這個問題；`TailCall` 走同一個函式，一樣受影響。負責人 12/19 修好了。中間有一版寫成 `.rev().map(...).rev().collect()`，兩個 `rev` 互相抵消，參數又變回由左到右算，同樣被這兩個測試抓到；最後先 `collect` 再 `reverse`。
 - **呼叫 closure 時先算被呼叫的值**（已修）：`call_parts` 在算參數之前就 `self.value(f)`。codegen.md「函式呼叫」的樣式是 `<y>`、`<x>`、`<g>`、`callc 2`，被呼叫的值最後算。`(h (car x) (cdr x))` 的 `get a0`（讀 `h`）原本排在最前面。`closure_call_callee_after_single_arg` 只有一個參數，只抓這個問題；`closure_call_args_then_callee` 兩個問題都會抓到。負責人 12/19 決定照 codegen.md，記在 pipeline.md「MIR 的形狀」。同日修好。
 - **`if` 的跳躍目標和條件**（已修）：`src/codegen/emit.rs` 一開始寫的 `brnil`、`brtrue`、`jmp` 目標前面多了一個 `lisp.`（`lisp.lisp.fn0.b2`），組譯時報 label 沒定義；`Branch` 也沒有先 push 條件，`brnil` pop 到的是 stack 頂端的最後一個 local slot。只有 1 個 slot 的函式剛好 pop 到條件，答案碰巧是對的；`(+ 1 (if (< 1 2) 10 20))` 有 3 個 slot，pop 到還是 NIL 的 slot 2，得 21。`if_value_used_by_add` 抓的是第二個問題；`if_picks_branch` 的條件是常數、沒有 slot，抓不到。負責人 12/20 修好了。
+- **extern 呼叫用了 Lisp 的名字，不是 label**（已修，2026-12-20）：`src/backend/lir/lower.rs` 的 `lower_program` 把 `ext.name` 放進 `externs`，emit 出來是 `call seven, 0`，組譯時報 label 沒定義。照 interop.md，要 `call` 的是 `extern` 最後那個 label（HIR 的 `ExternDef` 有 `label` 欄位）。`extern_call_args_in_order`、`extern_call_no_args`、`extern_two_labels` 抓到這個問題。
+- **讀全域變數走到 `todo!()`**（已修，2026-12-20）：`src/backend/lir/lower.rs` 的 `stmt` 第一個分支沒有 `ReadGlobal`，所以落到最後的 `_ => todo!()`（第 82 行）；`value` 已經有 `ReadGlobal`。`set_global`、`global_holding_closure_call` 抓到這個問題。這個修好之後還有一件事：起始程式還沒設 `GB`（見下面「judge 先假設」），harness 不設，`ldglobal`、`stglobal` 可能還是會出錯。
+- **起始程式沒有設 `GB`**（已修，2026-12-20）：`ReadGlobal` 修好之後，`set_global`、`global_holding_closure_call` 停在 `init` 的第一條 `stglobal`，模擬器報 `unset register gb`。照 os.md 3a 和 interop.md，`GB` 由程式的起始程式自己設，harness 不設；全域區放在哪裡要負責人決定。
+- **格數那一格在 `lisp.globals` label 後面**（已修，2026-12-20）：`src/codegen/emit.rs` 的 `globals` 一開始先輸出 `lisp.globals:` 再輸出 `.word N`，`GB` 指到格數，slot 0 一開始是 N，不是 `unbound`；`GB − 4` 是前一條指令。interop.md 的配置是格數在 `GB − 4`、label 在格數後面。原本的測試都沒抓到：`global_set_by_init` 先寫 slot 0 再讀，把格數蓋掉了；`global_unset_reads_unbound` 讀的是 slot 1。補了 `global_slot0_unset_reads_unbound`（slot 0 讀到 1）、`global_count_word_before_gb`（`GB − 4` 讀到 `0x46000000`）。負責人同日改好順序。
+- **起始程式佔了 trap 進入點表的格子**（還沒修，2026-12-20）：`src/codegen/emit.rs` 的 `emit` 先呼叫 `init` 再呼叫 `runtime`，`pushraw lisp.globals`、`wrreg gb` 放在位址 0、4，`jmp lisp.start` 被擠到位址 8。位址 4 是 TYPE_ERROR（CAUSE 1）的進入點、8 是 CAUSE 2，所以 trap 會跑進 `wrreg gb`、跳回 `lisp.start` 重跑，不會停在 `halt`，harness 的 trap 檢查也看不到。`trap_lands_in_entry_table` 抓到這個問題：`(+ 1 #nil)` 沒有停在進入點表，停在 0x228。修的時候兩條指令要放在 `lisp.start:` 後面、`call lisp.init` 前面；放在 label 前面的話 `jmp lisp.start` 會跳過它們，`GB` 沒設，全域變數的 6 個測試會報 `unset register gb`。
+- **呼叫 closure 的 `callc` 沒有參數個數**（已修，2026-12-20）：`src/codegen/emit.rs` 的 `Callee::Closure` 一開始只 `self.expr(c)` push 了 closure，沒有 `callc`：`stlocal` 把 closure 存進暫存的 slot，之後 `(+ 0 ...)` 拿 closure 去 `fxadd`，觸發 TYPE_ERROR（CAUSE = 1）。同日負責人加上 `callc`，但沒有寫參數個數；規格檔的 `callc` 有一個 U8 的 operand（argc），assembler 報 `invalid operands count, expected: 1, actual: 0`。`closure_no_capture_call`、`top_function_as_value` 抓到這個問題。
+- **做 closure 時無限遞迴**（已修，2026-12-20）：`src/codegen/emit.rs` 的 `MakeClosure` 在 `for c in caps` 裡寫成 `self.expr(e)`，`e` 是整個 `MakeClosure` 自己，所以一直遞迴到 stack overflow；編譯時的 warning `unused variable: c` 也指到這裡。只有帶 caps 的 closure 會走到。`closure_one_capture`、`closure_two_captures_in_order`、`closure_passed_and_called`、`closure_returned_from_function` 抓到這個問題（修好之前先 ignore，修好後拿掉）。
+- **`makenv` 不是指令**（已修，2026-12-20）：同一段輸出的是 `makenv N`，規格檔的指令叫 `makeenv`。上一個問題修好之後，帶 caps 的 closure 會在組譯時報錯。現在被上一個問題擋住，沒有測試直接看到，是讀程式看到的。
 
 ## judge 先假設、要負責人確認的事
 
@@ -67,8 +78,13 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - `or_value` 的答案用到 HIR 把 `(or a b)` 寫成 `(let ((t a)) (if t t b))`（`to_hir.rs` 的註解），所以多一格 `let` 變數。文件只寫了「`or` 的結果用 block 參數接回來」。
 - 沒測的：盒子（codegen.md 寫「盒子用什麼表示」還沒定）、tail call、呼叫自己、`lambda`、named let（pipeline.md 說第一版不支援，印法也還沒定）、`extern` 當成值（`check_extern_pass_as_value` 還是空的，MIR 會走到 `unreachable!`）。
 - 端到端的 harness 代替 OS 開機：`HP`、`HL` 設成 0，`ENV` 設成 0（NIL），照 [os.md](../../../docs/os.md) 3a 的表。`GB` 照同一張表由程式自己設，harness 不設。不設 `ENV` 的話，模擬器在第一條 `call` 就停下來（`unset register env`），因為 `call` 要把 `ENV` 存進 frame header。
+- `global_count_word_before_gb` 把格數當成 raw 的整數比（3，不是 FIXNUM 的 24），照 interop.md 的 `.word N`。
+- harness 分成兩層：`run_to_halt` 組譯、開機、跑到 `halt`；`run_machine` 再檢查不是 trap、`SP` 對，`run_expect_trap` 反過來要求停在進入點表，回傳 `CAUSE`。
+- trap 進入點表（位址 0 到 `.org 516` 之前）的空格是 assembler 填的 `halt`（os.md 第 7 題），所以 trap 也會停在 `halt`。`run` 看停下來的 `pc`：小於 516 就是 trap，測試失敗，印出 `CAUSE`、`EPC`；在 `lisp.start` 裡才是正常結束（2026-12-20 加）。加之前通過的 25 個測試，加了之後還是通過，沒有一個是碰巧 trap 停下來的。
 - 端到端跑到 `halt` 再讀 stack 頂端，是配合 `emit.rs` 現在的起始程式（`lisp.start`：`call` init、`drop`、`call` main、`halt`）。[interop.md](../../../docs/lispc/interop.md)「需要 OS 配合的事」定的起始程式是 `程式名.start`、先設 `GB`、丟掉 `main` 的回傳值、一直呼叫 `yield`。起始程式照文件改了之後，`run` 怎麼拿到結果要負責人決定，到時候改 `run`。
-- `global_set_by_init` 只要求 `main` 讀到 `init` 設的值，不管 `GB` 設在哪裡；現在的起始程式還沒設 `GB`，全域變數寫好之後這一點也要一起做。
+- 要配置記憶體的測試（closure、cons，用 `eval_heap`）把 `HP`、`HL` 設成 0x14000、0x18000，也就是主記憶體最後 16 KiB，不照 os.md 3a 設 0：os.md 說彩虹貓不用 heap，設 0 會讓第一次配置就 HEAP_FULL。不放 SDRAM 是因為模擬器的 SDRAM 現在不能寫（`WriteSdram`）。Lisp 程式的 heap 實際放哪裡、誰設，要負責人決定。
+- `extern` 的測試把手寫的組合語言函式接在 lispc 輸出的後面一起組譯（`eval_with_asm`）。`t.sub` 用 `ldarg 0`、`ldarg 1` 讀參數，照 `call` 的規定 `ldarg 0` 是最後 push 的第一個參數。
+- `global_set_by_init` 只要求 `main` 讀到 `init` 設的值，不管 `GB` 設在哪裡。起始程式 12/20 開始設 `GB`（`pushraw lisp.globals`、`wrreg gb`）。
 
 ## 每個測試在測什麼
 
@@ -234,10 +250,31 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 | `call_self_recursive` | 呼叫自己（`Callee::SelfFn`，emit 用目前函式的 label），遞迴在 `+` 裡不是最後一步 | `sum(4)` = 10；每一層的 `n` 存在 slot，要在下一層回來之後還是對的 |
 | `return_char`（ignore） | 字元常數 | `#\A` → `(65 << 3) \| 0b100` |
 | `int_outside_16_bits`（ignore） | 放不進 `pushi` 的整數 | 100000 + 1 = 100001 |
-| `let_variable`（ignore） | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |
-| `if_picks_branch`（ignore） | `if` 的條件是 `#nil` 時走 else | 2 |
+| `let_variable` | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |
+| `if_picks_branch` | `if` 的條件是 `#nil` 時走 else | 2 |
 | `call_function`（ignore） | 呼叫最外層的函式，參數的順序 | `(f 10 3)` 算 `(- a b)` 得 7，不是 −7；`main` 的最後一步是 tail call |
-| `global_set_by_init`（ignore） | `init` 在 `main` 之前跑，全域變數的值留給 `main` | `x` = 5，`(+ x 1)` 得 6 |
+| `global_set_by_init` | `init` 在 `main` 之前跑，全域變數的值留給 `main` | `x` = 5，`(+ x 1)` 得 6 |
+| `extern_call_args_in_order` | 呼叫 `extern`（`Callee::Extern`）：`call <label>, argc`，參數的順序 | `(sub 10 3)`，組合語言算 `ldarg 0 − ldarg 1`，得 7；順序反了得 −7 |
+| `extern_call_no_args` | 沒有參數的 `extern` | `(+ 1 (seven))` = 8 |
+| `extern_two_labels` | 兩個 `extern`，編號要對到各自的 label | `(- (seven) (sub 10 3))` = 0 |
+| `set_arg` | `set!` 參數（`WriteVar` 的 `Arg`，`starg`） | `a` 從 1 改成 5，`(+ a 1)` 得 6 |
+| `set_let_variable` | `set!` `let` 變數（`WriteVar` 的 `Let`，`stlocal`） | `a` 從 1 改成 10，`(- a 3)` 得 7 |
+| `set_global` | `set!` 全域變數（`WriteGlobal`、`ReadGlobal`，`stglobal`、`ldglobal`） | `x` 從 1 改成 5，`(+ x 1)` 得 6 |
+| `global_unset_reads_unbound` | 全域區一開始每格是 `unbound`；全域變數的初始值呼叫的函式讀到下面還沒設定的全域變數 | `y` 是 `(2 << 3) \| 0b110` = 22；`ldglobal` 不檢查，不會 trap |
+| `global_slot0_unset_reads_unbound` | slot 0 的全域變數還沒設定時讀它（初始值呼叫的函式讀自己） | 22；`GB` 指到格數的話會讀到 N |
+| `global_count_word_before_gb` | 全域區前面一格是格數（interop.md），GC 從 `GB − 4` 讀 | 3 個全域變數，`[GB − 4]` = 3（raw） |
+| `trap_lands_in_entry_table` | 起始程式不能佔 trap 進入點表的格子（位址 0 之後第 n 格在 4n，os.md 第 7 題） | `(+ 1 #nil)` 觸發 TYPE_ERROR，停在進入點表的 `halt`，`CAUSE` = 1 |
+| `closure_no_capture_call` | 不抓變數的 `lambda`：`pushnil`、`makeclosure`；呼叫 closure 值（`callc 2`），參數的順序 | 7；順序反了得 −7 |
+| `top_function_as_value` | 最外層的函式當成值（不抓變數的 closure），再呼叫 | 7 |
+| `closure_one_capture` | 抓一個變數：`makeenv 1`；`lambda` 裡讀 `Cap`（`ldenv 0`） | `(- k x)`，`k` = 10，`x` = 3，得 7 |
+| `closure_two_captures_in_order` | 抓兩個變數，environment 第 i 格是第 i 個 capture | `(- a b)` = 7；對調得 −7 |
+| `closure_passed_and_called` | closure 傳給別的函式，在那邊 `callc`：被呼叫時 `ENV` 是 closure 的 environment | `(+ x k)`，`x` = 1，`k` = 5，得 6 |
+| `closure_returned_from_function` | 函式回傳 closure，呼叫的第一個元素是運算式 `((make-adder 10) 3)` | 13；抓的參數 `n` 在函式回來之後還在 environment 裡 |
+| `global_holding_closure_call` | 全域變數放 closure，讀出來（`ldglobal`）再 `callc` | `(g 2)` = 3 |
+| `cons_car_cdr` | `cons`、`car`、`cdr` | `(car (cdr (cons 1 (cons 2 #nil))))` = 2 |
+| `cons_car_is_first` | `cons` 的運算元順序 | `(car (cons 1 2))` = 1；順序反了得 2 |
+| `set_car` | `set-car!`（`rplaca`） | 改成 9 之後 `car` 得 9 |
+| `set_cdr` | `set-cdr!`（`rplacd`） | 改成 9 之後 `cdr` 得 9 |
 
 ## 之後要補的
 
