@@ -56,6 +56,7 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
   - 同日負責人修好 min 版、呼叫自己改成先算參數再 `starg` 之後重跑：預設設定結果不變（`emit_tailcall.rs` 8 過 4 沒過，`e2e.rs` 50 過 2 沒過）；min 版 `emit_tailcall.rs` 7 過 4 沒過，`e2e.rs` 49 過 2 沒過。兩種設定沒過的都只剩呼叫自己的 6 個。
   - 同日負責人把呼叫自己的最後一步改成 `jmp` 之後重跑：預設設定 `emit_tailcall.rs` 12 個全過，`e2e.rs` 52 過、2 ignore；min 版 `emit_tailcall.rs` 11 個全過，`e2e.rs` 51 過、2 ignore。沒有失敗。
   - 同日改成跳到 `.b0`（`enter` 之後）再重跑：結果同上，沒有失敗。
+- 同日負責人在 f9fdbf8 用常數池（`load_abs`）做好放不進 `pushi` 的整數，`int_outside_16_bits` 拿掉 ignore，再補 5 個：負的大整數、S16 邊界外面一格、FIXNUM 29 位元的兩端、同一個值用兩次（另外看輸出裡只有一格 `.word`）、全域變數的初始值。預設設定 `e2e.rs` 59 個，58 個通過、1 個 ignore（`return_char`）；min 版 58 個，57 個通過、1 個 ignore。沒有失敗。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -264,7 +265,12 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
 | `call_in_if_condition` | 呼叫的結果當 `if` 的條件 | `f(1, 2)` = −1 < 0，走 then，10 |
 | `call_self_recursive` | 呼叫自己（`Callee::SelfFn`，emit 用目前函式的 label），遞迴在 `+` 裡不是最後一步 | `sum(4)` = 10；每一層的 `n` 存在 slot，要在下一層回來之後還是對的 |
 | `return_char`（ignore） | 字元常數 | `#\A` → `(65 << 3) \| 0b100` |
-| `int_outside_16_bits`（ignore） | 放不進 `pushi` 的整數 | 100000 + 1 = 100001 |
+| `int_outside_16_bits` | 放不進 `pushi` 的整數，走常數池的 `load_abs` | 100000 + 1 = 100001 |
+| `int_outside_16_bits_negative` | 負的大整數，常數池的字要保留正負號 | −100000 + 1 = −99999 |
+| `int_just_outside_s16` | S16 邊界外面一格的兩端都走常數池；裡面的兩端見 `int_16_bit_edges` | 32768 − (−32769) = 65537 |
+| `int_fixnum_extremes` | FIXNUM 29 位元的兩端，tag 過的字剛好在 i32 的兩端附近 | 268435455 − 1 = 268435454；−268435456 + 1 = −268435455 |
+| `int_pool_same_value_once` | 同一個大整數用兩次；另外看 lispc 的輸出裡 `.word 800000` 只有一行 | 100000 + 100000 = 200000 |
+| `int_pool_in_global_init` | 大整數當全域變數的初始值：在 `init` 裡讀常數池 | `x` = 100000，`(+ x 1)` = 100001 |
 | `let_variable` | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |
 | `if_picks_branch` | `if` 的條件是 `#nil` 時走 else | 2 |
 | `call_function` | 呼叫最外層的函式，參數的順序 | `(f 10 3)` 算 `(- a b)` 得 7，不是 −7；`main` 的最後一步是 tail call |

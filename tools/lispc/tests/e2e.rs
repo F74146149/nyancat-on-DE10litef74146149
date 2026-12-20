@@ -546,18 +546,57 @@ fn global_set_by_init() {
     assert_eq!(eval("(define x 5)\n(define (main) (+ x 1))"), fix(6));
 }
 
+// ---- 16 位元以外的整數（pushi 是 S16，放不下的走常數池 load_abs）----
+
+#[test]
+fn int_outside_16_bits() {
+    assert_eq!(eval("(define (main) (+ 100000 1))"), fix(100001));
+}
+
+/// 負的大整數：常數池放的是 tag 過的字 −100000 << 3，sign 要留著。
+#[test]
+fn int_outside_16_bits_negative() {
+    assert_eq!(eval("(define (main) (+ -100000 1))"), fix(-99999));
+}
+
+/// S16 的邊界外面一格：32768 和 −32769 都放不進 pushi。
+/// 邊界裡面的 32767、−32768 走 pushi，見 `int_16_bit_edges`。
+#[test]
+fn int_just_outside_s16() {
+    assert_eq!(eval("(define (main) (- 32768 -32769))"), fix(65537));
+}
+
+/// FIXNUM 29 位元的兩端：268435455 << 3 和 −268435456 << 3 剛好是 i32 的兩端附近。
+#[test]
+fn int_fixnum_extremes() {
+    assert_eq!(eval("(define (main) (- 268435455 1))"), fix(268435454));
+    assert_eq!(eval("(define (main) (+ -268435456 1))"), fix(-268435455));
+}
+
+/// 同一個大整數用兩次：值要對，常數池裡也只放一格。
+#[test]
+fn int_pool_same_value_once() {
+    let src = "(define (main) (+ 100000 100000))";
+    assert_eq!(eval(src), fix(200000));
+    let asm = compile(src);
+    assert_eq!(asm.matches(&format!(".word {}", 100000 << 3)).count(), 1, "{asm}");
+}
+
+/// 全域變數的初始值是大整數：在 init 裡讀常數池，再寫進全域區。
+#[test]
+fn int_pool_in_global_init() {
+    assert_eq!(
+        eval("(define x 100000)\n(define (main) (+ x 1))"),
+        fix(100001)
+    );
+}
+
 // ---- lispc 還沒寫到的 ----
 
 #[test]
 #[ignore = "LIR 還沒有字元常數（lir/lower.rs 的 Operand::Char）"]
 fn return_char() {
     assert_eq!(eval("(define (main) #\\A)"), chr('A'));
-}
-
-#[test]
-#[ignore = "emit 還沒有 16 位元以外的整數"]
-fn int_outside_16_bits() {
-    assert_eq!(eval("(define (main) (+ 100000 1))"), fix(100001));
 }
 
 #[test]
