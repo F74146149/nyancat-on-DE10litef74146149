@@ -132,7 +132,7 @@ assembler 還沒有放進 repo，但寫法已經有提案，見 [assembler.md](.
   ```text
   .word  N         ; 全域變數有幾個
   L_globals:
-  .word  0, 0, ... ; N 個，0 是 FIXNUM 0，GC 掃到也安全
+  .word  22, 22, ... ; N 個，22 是 SPECIAL unbound，GC 掃到也安全（12/20 改，原本填 FIXNUM 0）
   ```
 
   起始程式把 `GB` 設成 `L_globals` 的位址，再呼叫設定全域變數初始值的函式。X1 的 GC 從 `GB − 4` 讀出格數，掃 `GB` 起的 N 格。
