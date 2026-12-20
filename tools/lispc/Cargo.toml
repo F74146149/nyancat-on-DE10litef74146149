@@ -7,8 +7,7 @@ publish.workspace = true
 [dependencies]
 ariadne = "0.6.0"
 chumsky = "0.14.2"
-clap = "4.6.10"
-clap_derive = "4.6.9"
+clap = {version="4",features=["derive"]}
 
 # 端到端測試（tests/e2e.rs）：組譯 lispc 的輸出，在模擬器上跑。
 [dev-dependencies]

@@ -296,7 +296,6 @@ dependencies = [
  "asm",
  "chumsky",
  "clap",
- "clap_derive",
  "emu",
  "isa",
 ]

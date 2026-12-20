@@ -6,7 +6,7 @@ pub mod hir;
 pub mod lir;
 pub mod mir;
 
-type Diag = Rich<'static, String>;
+pub(crate) type Diag = Rich<'static, String>;
 
 #[macro_export]
 macro_rules! id {
