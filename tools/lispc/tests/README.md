@@ -36,13 +36,14 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 - **名字定義兩次**：文件只說報錯，沒說指向哪一個，所以只要求剛好一個錯誤，而且在兩行的其中一行。
 - **端到端的測試**：`compile` 照上表的順序呼叫 lispc，任何一步報錯都算失敗；`main` 用名字找，所以不一定要是第一個函式。`run` 用 `asm::assemble` 組譯，把機器碼放在位址 0，用 `emu::run::step` 一步一步跑，最多 100000 步。跑之前 harness 代替 OS 開機設暫存器（見下面「judge 先假設」）。跑到 `halt` 時先確認 `SP` 是 reset 值加 4，也就是 `init` 的回傳值已經丟掉、stack 上只剩 `main` 的回傳值，再讀 stack 頂端那個字，和照規格檔手算的 tagged 值比：FIXNUM 是 `n << 3`，`#nil` 是 `0b110`，`#t` 是 `(1 << 3) | 0b110`，字元是 `(碼 << 3) | 0b100`（`docs/slm32-v0.2.4.toml` 的 `fields.tag`、`fields.special`、`pushspecial`）。lispc 還沒寫到的功能先寫好測試、標 `#[ignore]`，原因寫在 ignore 裡。
 
-## 現在的結果（2026-12-19）
+## 現在的結果（2026-12-20）
 
 - `parse.rs`：42 個，全部通過。
 - `resolve.rs`：41 個，全部通過。
 - `mir_lower.rs`：16 個，全部通過（2026-12-19）。一開始呼叫的 4 個沒過，負責人同日修好，見下面「找到的問題」。
 - `e2e.rs`：15 個，9 個通過，6 個 ignore（2026-12-20）。ignore 的 6 個拿掉 ignore 跑過，每個都停在 lispc 還沒寫的 `todo!()`：字元常數、16 位元以外的整數、寫變數、`if`、呼叫、全域變數，見下面「每個測試在測什麼」。
 - `e2e.rs` 同日補了 3 個 `if` 的條件是算出來的值的測試（`if_computed_true_takes_then`、`if_computed_false_takes_else`、`if_value_used_by_add`），現在 18 個，12 個通過，6 個 ignore。這 3 個在負責人修好 `emit.rs` 的 `Branch` 之後通過，見下面「找到的問題」。`if_picks_branch` 用 `--ignored` 跑也會過，ignore 還沒拿掉。
+- `e2e.rs` 同日補了 7 個呼叫不在最後一步的測試（`call_*`，`call_function` 除外），現在 25 個，19 個通過，6 個 ignore。負責人寫好 LIR 和 emit 的 `Call` 之後第一次跑就全部通過。`call_function` 的呼叫在 `main` 的最後一步，用 `--ignored` 跑會停在 `lir/lower.rs` 的 `TailCall` `todo!()`，ignore 還沒拿掉。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -224,6 +225,13 @@ cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫�
 | `if_computed_true_takes_then` | `if` 的條件是 `(< 1 2)` 算出來的 `#t` | 走 then，10 |
 | `if_computed_false_takes_else` | `if` 的條件是 `(< 2 1)` 算出來的 `#nil` | 走 else，20 |
 | `if_value_used_by_add` | `if` 不在最後一步，結果用 join block 的參數接，再拿去加；函式有 3 個 slot | 11；條件沒 push 的話會 pop 到 NIL 的 slot、得 21 |
+| `call_args_in_order` | 不在最後一步的呼叫（`Inst::Call`），參數的順序 | `(+ 0 (f 10 3))`，`f` 算 `(- a b)`，得 7；順序反了得 −7 |
+| `call_no_args` | 沒有參數的呼叫 | `(+ (one) 1)` = 2 |
+| `call_twice_first_result_kept` | 第一次呼叫的結果存在 slot，跨過第二次呼叫還在 | `(- (f 10 3) (f 1 5))` = 7 − (−4) = 11 |
+| `call_result_as_arg` | 呼叫的結果當另一個呼叫的參數 | `f(f(10, 3), 2)` = 5 |
+| `call_function_defined_later` | 被呼叫的函式定義在後面、自己有 `enter`、讀兩次參數 | `(+ 1 (g 5))`，`g` 算 `(+ x x)`，得 11 |
+| `call_in_if_condition` | 呼叫的結果當 `if` 的條件 | `f(1, 2)` = −1 < 0，走 then，10 |
+| `call_self_recursive` | 呼叫自己（`Callee::SelfFn`，emit 用目前函式的 label），遞迴在 `+` 裡不是最後一步 | `sum(4)` = 10；每一層的 `n` 存在 slot，要在下一層回來之後還是對的 |
 | `return_char`（ignore） | 字元常數 | `#\A` → `(65 << 3) \| 0b100` |
 | `int_outside_16_bits`（ignore） | 放不進 `pushi` 的整數 | 100000 + 1 = 100001 |
 | `let_variable`（ignore） | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |

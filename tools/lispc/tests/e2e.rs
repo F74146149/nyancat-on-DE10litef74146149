@@ -163,6 +163,79 @@ fn if_value_used_by_add() {
     assert_eq!(eval("(define (main) (+ 1 (if (< 1 2) 10 20)))"), fix(11));
 }
 
+// 呼叫不在最後一步（MIR 的 `Inst::Call`）。在最後一步的是 `TailCall`，LIR 還沒有，
+// 所以這裡的呼叫都包在別的運算裡，例如 `(+ 0 (f ...))`。
+// `call` 規定最後 push 的是第 0 個參數（codegen.md「函式呼叫」）。
+
+/// 參數順序：`a` 要是 10、`b` 要是 3。順序反了會得 -7。
+#[test]
+fn call_args_in_order() {
+    assert_eq!(
+        eval("(define (f a b) (- a b))\n(define (main) (+ 0 (f 10 3)))"),
+        fix(7)
+    );
+}
+
+/// 沒有參數的呼叫：`call lisp.fnN, 0`。
+#[test]
+fn call_no_args() {
+    assert_eq!(
+        eval("(define (one) 1)\n(define (main) (+ (one) 1))"),
+        fix(2)
+    );
+}
+
+/// 兩次呼叫：第一次的結果存在 slot 裡，要跨過第二次呼叫還在。
+/// 7 - (1 - 5) = 7 - (-4) = 11。
+#[test]
+fn call_twice_first_result_kept() {
+    assert_eq!(
+        eval("(define (f a b) (- a b))\n(define (main) (- (f 10 3) (f 1 5)))"),
+        fix(11)
+    );
+}
+
+/// 呼叫的結果當另一個呼叫的參數：f(f(10, 3), 2) = f(7, 2) = 5。
+#[test]
+fn call_result_as_arg() {
+    assert_eq!(
+        eval("(define (f a b) (- a b))\n(define (main) (+ 0 (f (f 10 3) 2)))"),
+        fix(5)
+    );
+}
+
+/// 被呼叫的函式定義在後面，而且自己有 slot（`enter`）、讀兩次參數：5 + 5 + 1 = 11。
+#[test]
+fn call_function_defined_later() {
+    assert_eq!(
+        eval("(define (main) (+ 1 (g 5)))\n(define (g x) (+ x x))"),
+        fix(11)
+    );
+}
+
+/// 呼叫的結果當 `if` 的條件：f(1, 2) = -1 < 0，走 then。
+#[test]
+fn call_in_if_condition() {
+    assert_eq!(
+        eval("(define (f a b) (- a b))\n(define (main) (if (< (f 1 2) 0) 10 20))"),
+        fix(10)
+    );
+}
+
+/// 呼叫自己（`Callee::SelfFn`，emit 用目前函式的 label）。
+/// 遞迴呼叫在 `+` 裡，不是最後一步。sum(4) = 4 + 3 + 2 + 1 + 0 = 10。
+/// 每一層的 `n` 要在下一層回來之後還是對的。
+#[test]
+fn call_self_recursive() {
+    assert_eq!(
+        eval(
+            "(define (sum n) (if (< n 1) 0 (+ n (sum (- n 1)))))\n\
+             (define (main) (+ 0 (sum 4)))"
+        ),
+        fix(10)
+    );
+}
+
 // ---- lispc 還沒寫到的 ----
 
 #[test]
