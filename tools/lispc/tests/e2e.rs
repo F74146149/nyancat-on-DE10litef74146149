@@ -27,7 +27,8 @@ fn compile(src: &str) -> String {
         .position(|f| f.name == "main")
         .expect("no main");
     let lir = lispc::backend::lower_to_lir(mir).expect("LIR error");
-    lispc::codegen::emit(&lir, entry)
+    // 程式名照組譯時的檔名 e2e.s，label 是 `e2e.start`、`e2e.fnN` 這類。
+    lispc::codegen::emit("e2e", &lir, entry)
 }
 
 /// 組合語言 → 機器碼 → 在模擬器上跑到 halt，回傳 stack 頂端的值。
@@ -59,7 +60,7 @@ fn run_machine_preload(
 ) -> (u32, Machine) {
     let mut m = run_to_halt_preload(asm_src, heap, preload);
     // trap 進入點表（位址 0 開始、`.org 516` 之前）的空格是 assembler 填的 `halt`
-    // （os.md 第 7 題），trap 也會停在 halt。正常結束的 halt 在 lisp.start 裡。
+    // （os.md 第 7 題），trap 也會停在 halt。正常結束的 halt 在 e2e.start 裡。
     if m.pc < TRAP_TABLE_END {
         panic!(
             "trapped: pc={:#x} CAUSE={:?} EPC={:?}\n{asm_src}",
@@ -259,7 +260,7 @@ fn call_args_in_order() {
     );
 }
 
-/// 沒有參數的呼叫：`call lisp.fnN, 0`。
+/// 沒有參數的呼叫：`call e2e.fnN, 0`。
 #[test]
 fn call_no_args() {
     assert_eq!(
@@ -427,7 +428,7 @@ fn global_count_word_before_gb() {
 /// 位址 0 是 reset，之後是 trap 進入點表，第 n 格在 4n（os.md 第 7 題；沒填的格子是 assembler
 /// 填的 `halt`）。起始程式的指令要放在 `.org 516` 之後，不能佔進入點表的格子。
 /// `(+ 1 #nil)` 觸發 TYPE_ERROR（CAUSE 1），要停在第 1 格的 `halt`。
-/// 進入點表被起始程式佔掉的話，trap 會跑進那些指令，例如跳回 lisp.start 重跑，不會停在 halt。
+/// 進入點表被起始程式佔掉的話，trap 會跑進那些指令，例如跳回 e2e.start 重跑，不會停在 halt。
 #[test]
 fn trap_lands_in_entry_table() {
     assert_eq!(run_expect_trap(&compile("(define (main) (+ 1 #nil))")), 1);

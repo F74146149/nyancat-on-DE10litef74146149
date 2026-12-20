@@ -91,7 +91,7 @@ struct Outcome {
 }
 
 fn run(p: &Program, entry: usize, extra_asm: &str, heap: bool) -> Outcome {
-    let asm_src = format!("{}\n{extra_asm}", lispc::codegen::emit(p, entry));
+    let asm_src = format!("{}\n{extra_asm}", lispc::codegen::emit("tail", p, entry));
     let assembled = asm::assemble(&[("tail.s".to_string(), asm_src.clone())])
         .unwrap_or_else(|_| panic!("assemble failed:\n{asm_src}"));
     let program: Vec<u32> = assembled
@@ -169,7 +169,7 @@ fn assert_bounded(o: &Outcome) {
     );
 }
 
-// ---- 最外層的函式：`tailcall lisp.fnN, n` ----
+// ---- 最外層的函式：`tailcall tail.fnN, n` ----
 
 /// `main` 在最後一步呼叫 `(sub 10 3)`：參數由右到左 push，`ldarg 0` 拿到 10。
 /// 順序反了得 −7。`main` 自己 0 個參數，換成 2 個參數的 frame。

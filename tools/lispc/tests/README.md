@@ -13,9 +13,10 @@ cargo test -p lispc --test e2e                        # 只跑端到端
 cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫到、先 ignore 的端到端
 cargo test -p lispc --test emit_tailcall              # 只跑手建 LIR 的 tail call
 cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail call（call 加 ret）
+cargo test -p lispc --test cli                        # 只跑執行檔：程式名和檔名的檢查
 ```
 
-測試直接呼叫函式庫，不經過執行檔：
+除了 `cli.rs`，測試直接呼叫函式庫，不經過執行檔：
 
 | 檔案 | 測哪一步 | 呼叫的函式 |
 | --- | --- | --- |
@@ -25,6 +26,7 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
 | `mir_lower.rs` | HIR → MIR：ANF、block 參數、計算順序 | `lispc::backend::lower_to_hir`，再 `lispc::backend::mir::lower_program`（不經過還是 `todo!()` 的 `lower_to_mir`） |
 | `e2e.rs` | 端到端：原始碼經過整個 lispc、組譯、在模擬器上跑 | `lispc::frontend::parse` → `lower_to_hir` → `lower_to_mir` → `lower_to_lir` → `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
 | `emit_tailcall.rs` | emit 的 tail call：手建 LIR，組譯、在模擬器上跑，另外看 stack 最深到哪 | `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
+| `cli.rs` | 執行檔：程式名從檔名來、不合 label 規則的檔名報錯。這兩件事寫在 `main.rs`，函式庫的 `compile` 不做，所以要跑執行檔 | `lispc` 執行檔（`CARGO_BIN_EXE_lispc`），輸出再給 `asm::assemble` |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
 
 答案都是照 `docs/lispc/` 的文件手算的，沒有拿 lispc 的輸出當答案。
@@ -59,6 +61,8 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
 - 同日負責人在 f9fdbf8 用常數池（`load_abs`）做好放不進 `pushi` 的整數，`int_outside_16_bits` 拿掉 ignore，再補 5 個：負的大整數、S16 邊界外面一格、FIXNUM 29 位元的兩端、同一個值用兩次（另外看輸出裡只有一格 `.word`）、全域變數的初始值。預設設定 `e2e.rs` 59 個，58 個通過、1 個 ignore（`return_char`）；min 版 58 個，57 個通過、1 個 ignore。沒有失敗。
 - 同日負責人寫好 LIR 和 emit 的字元常數、`let-word`（還沒 commit，在工作區上跑），`return_char` 拿掉 ignore，再補 7 個字元的測試（`char_*`：visible-char 的兩端、三個名稱、`char->integer`、`char?`、`integer->char` 和 `eq?`、當參數和 `let` 變數、全域變數的初始值）和 13 個 `let-word` 的測試（`let_word_*`）。`let-word` 的測試由 harness 在開機前把一個字寫進 0x4000（`run_machine_preload`），Lisp 程式只用 `let-word` 讀，不經過 `mem-set2!`。測的是：hi、lo 有沒有放反；bit 31、bit 15 是 1 時 hi、lo 都是 0 到 65535（`rshr` 不是 `rsar`、lo 沒混進高半）；位址是算出來的值或參數；hi、lo 和外面、裡面的 `let` 變數各佔一格；結果給外面的 `+` 用；本體有好幾個運算式；`set!` hi；lo 被 lambda 抓走又 `set!`（放盒子）；輸出裡只有一條 `load_32`（只讀一次記憶體）。預設設定 `e2e.rs` 79 個全部通過；min 版 78 個全部通過。lispc 的字元超過 0x7fff 時改用常數池，但 language.md 只允許 ASCII，原始碼寫不出這種字元，沒有測試。
 - 同日補了 14 個 `mem-hi`、`mem-lo`、`mem-set2!` 的測試（`mem_*`）。`mem-hi`、`mem-lo` 和 `let-word` 一樣由 harness 先寫好 0x4000 的字；`mem-set2!` 跑完之後直接讀模擬器的記憶體（`eval_store`），不經過 `let-word`、`mem-hi`、`mem-lo`。測的是：hi、lo 有沒有放反；bit 31、bit 15 是 1 時都是 0 到 65535；`mem-lo` 有把高半清掉；`mem-set2!` 蓋掉整個字、hi 的 bit 15 變成字的 bit 31、lo 的 bit 15 不會進到高半、結果是 `#nil`；運算元是算出來的值或參數；`mem-hi`、`mem-lo` 各只有一條 `load_32`；寫進去再用 `let-word` 讀出來。預設設定 `e2e.rs` 93 個全部通過；min 版 92 個全部通過。寫測試時看到 `emit.rs` 的 `mem-lo` 用 `ror`（應該是 `rand`），負責人同時改好了；在暫存區的複本改回 `ror` 跑，`mem_lo`、`mem_lo_small_high_half`、`mem_lo_is_unsigned`、`mem_hi_lo_computed_address` 4 個會失敗（OVERFLOW 或值不對）。
+- `cli.rs`：一開始 13 個，9 個通過、4 個沒過（2026-12-20，在負責人還沒 commit 的 `main.rs` 上跑）。程式名的 6 個全過；不合法檔名的 7 個裡，`-` 和數字開頭的 3 個通過，空白、`?`、`!`、非 ASCII 的 4 個沒過，見下面「找到的問題」。同日負責人改成檢查程式名（`file_prefix`）、只收 ASCII 英數字和 `_` 之後重跑：13 個全部通過。同日依負責人的決定文件和測試以程式碼為準：`every_label_kind_has_prefix` 改成明確要 `bad.fn0`、`bad.fn0.b0`，補 `name_stops_at_first_dot`，14 個全部通過。
+- 同日 `e2e.rs`、`emit_tailcall.rs` 補上程式名之後（見「找到的問題」）整包重跑：預設設定 `e2e.rs` 93 個、`emit_tailcall.rs` 12 個、`cli.rs` 14 個全部通過；min 版 `e2e.rs` 92 個、`emit_tailcall.rs` 11 個、`cli.rs` 14 個全部通過。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -82,6 +86,9 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
 - **呼叫自己的 tail call 沒有跳回開頭**（已修，2026-12-20）：負責人先改成 `jmp <函式的 label>`，6 個測試都通過。但這個 label 在 `enter` 前面，每圈會重跑一次 `enter`：stack 不會變深（`enter` 是 `SP = FP + 16 + 4n`），只是每圈多 n 次把 local 清成 NIL 的寫入，和 optimization.md 寫的「跳到 `enter` 之後，不重新配置 local」不一樣，測試分不出來。同日再改成 `jmp <函式>.b0`，跳到 `enter` 之後，和文件一樣。寫死 `b0` 靠的是 `mir/lower.rs` 的「entry 一定是 bb0」，`lir/lower.rs` 也把 entry 排在第一個輸出。原本寫的「每圈重新 `enter` 的話 stack 一圈長一格」是 judge 弄錯了，原本的測試名稱 `self_tailcall_with_slot_skips_enter` 也一起改成 `self_tailcall_with_slot`。之前修一半時的狀況：同日負責人改成先由右到左算完新參數、再從 `starg 0` 依序寫回，這一半和 optimization.md 一樣；但最後還是 `call <目前的函式>, n`，不是 `jmp` 到入口 block（`enter` 在入口 block 的 label 前面，跳到那個 label 就會跳過 `enter`）。`starg` 把新參數都 pop 掉了，`call` 的時候 stack 上沒有參數，被呼叫的那一層照樣把 frame 的 metadata 當參數讀，`fxlt` 觸發 TYPE_ERROR（CAUSE 1）。下面是原本的描述：`src/codegen/emit.rs` 的 `Term::TailCall` 的 `SelfFn` 分支只輸出 `call <目前的函式>, n`，沒有呼叫 `push_call`，所以新參數沒算、沒 push；後面也沒有 `ret`，回來之後會直接往下跑進下一個函式的程式碼。被呼叫的那一層把 stack 上原本的東西（frame 的 metadata）當參數讀，`fxlt` 觸發 TYPE_ERROR（CAUSE 1）；有 local 的版本先把 stack 長到主記憶體外面（`unmapped address 0x18000`）。optimization.md 的做法是：新參數由右到左全部算完，從 `starg 0` 開始依序寫回，`jmp` 到 `enter` 之後（函式的第一個 block），不用 `call`。`self_tailcall_*`（4 個）、`self_tail_call_deep_sum`、`self_tail_call_swaps_args` 抓到這個問題。原本不在最後一步的 `call_self_recursive` 走 `Expr::Call`，不受影響。
 - **min 版的 tail call 只 push 參數就 `ret`**（已修，2026-12-20）：`src/codegen/emit.rs` 的 `cfg!(feature = "min-profile")` 分支在 `push_call` 之後直接 `ret`，註解寫「跟 `Expr::Call` 一樣輸出 call / callc」，但沒有輸出；`n` 沒用到，編譯時的 warning `unused variable: n` 指到這裡（第 148 行）。`ret` 回傳的是最後 push 的值：最外層的函式和 extern 是第一個參數，所以 `(f 10 3)` 得 10（`fix(10)` = 80）；closure 是 closure 自己。`--features min-profile` 下所有 tail call 的測試都抓到這個問題。
 
+- **檔名只檢查 `-` 和數字開頭**（已修，2026-12-20）：`src/main.rs` 的檢查只擋含 `-` 和數字開頭的檔名。README 的決策清單（12/16）是「英文字母、數字、`_`，不能用數字開頭」，其他字元都要報錯。`my prog.lisp`、`empty?.lisp`、`set!.lisp`、`貓.lisp` 現在都編得過，輸出的 label（例如 `empty?.start`）assembler 不收。`reject_space`、`reject_question_mark`、`reject_bang`、`reject_non_ascii` 抓到這個問題。另外錯誤訊息寫 cannot contain `` `_` ``，檢查的是 `-`；測試不比訊息的文字，所以抓不到，是讀程式看到的。中間有一版條件寫成「不是英數字 **或** 不是 `_`」，任何字元都成立，合法的 6 個也全部被拒絕；那一版還檢查整個檔名（`.lisp` 的 `.` 也會被擋），而且用 Unicode 的 `is_alphanumeric`（`貓` 算字母）。最後改成檢查程式名、「不是 ASCII 英數字 **且** 不是 `_`」。
+- **`e2e.rs`、`emit_tailcall.rs` 編不過**（已改，2026-12-20）：`emit` 多了第一個參數程式名，這兩個檔案原本還用兩個參數呼叫（`e2e.rs:30`、`emit_tailcall.rs:94`）。負責人同日決定文件和測試以目前的程式碼為準，`e2e.rs` 傳 `"e2e"`、`emit_tailcall.rs` 傳 `"tail"`，和組譯時給的檔名一樣；註解裡的 `lisp.start`、`lisp.fnN` 跟著改。之前寫的「已修」問題和「現在的結果」保留當時的 label 名字（`lisp.globals` 這類），沒有改。
+
 ## judge 先假設、要負責人確認的事
 
 - 一個錯誤的位置用 `Rich` 的 span 開頭算行號。錯誤指向整個運算式或指向那個名字都可以，因為例子裡兩者在同一行。
@@ -95,14 +102,14 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
 - 端到端的 harness 代替 OS 開機：`HP`、`HL` 設成 0，`ENV` 設成 0（NIL），照 [os.md](../../../docs/os.md) 3a 的表。`GB` 照同一張表由程式自己設，harness 不設。不設 `ENV` 的話，模擬器在第一條 `call` 就停下來（`unset register env`），因為 `call` 要把 `ENV` 存進 frame header。
 - `global_count_word_before_gb` 把格數當成 raw 的整數比（3，不是 FIXNUM 的 24），照 interop.md 的 `.word N`。
 - harness 分成兩層：`run_to_halt` 組譯、開機、跑到 `halt`；`run_machine` 再檢查不是 trap、`SP` 對，`run_expect_trap` 反過來要求停在進入點表，回傳 `CAUSE`。
-- trap 進入點表（位址 0 到 `.org 516` 之前）的空格是 assembler 填的 `halt`（os.md 第 7 題），所以 trap 也會停在 `halt`。`run` 看停下來的 `pc`：小於 516 就是 trap，測試失敗，印出 `CAUSE`、`EPC`；在 `lisp.start` 裡才是正常結束（2026-12-20 加）。加之前通過的 25 個測試，加了之後還是通過，沒有一個是碰巧 trap 停下來的。
-- 端到端跑到 `halt` 再讀 stack 頂端，是配合 `emit.rs` 現在的起始程式（`lisp.start`：`call` init、`drop`、`call` main、`halt`）。[interop.md](../../../docs/lispc/interop.md)「需要 OS 配合的事」定的起始程式是 `程式名.start`、先設 `GB`、丟掉 `main` 的回傳值、一直呼叫 `yield`。起始程式照文件改了之後，`run` 怎麼拿到結果要負責人決定，到時候改 `run`。
+- trap 進入點表（位址 0 到 `.org 516` 之前）的空格是 assembler 填的 `halt`（os.md 第 7 題），所以 trap 也會停在 `halt`。`run` 看停下來的 `pc`：小於 516 就是 trap，測試失敗，印出 `CAUSE`、`EPC`；在 `e2e.start` 裡才是正常結束（2026-12-20 加）。加之前通過的 25 個測試，加了之後還是通過，沒有一個是碰巧 trap 停下來的。
+- 端到端跑到 `halt` 再讀 stack 頂端，是配合 `emit.rs` 現在的起始程式（`e2e.start`：設 `GB`、`call` init、`drop`、`call` main、`halt`）。[interop.md](../../../docs/lispc/interop.md)「需要 OS 配合的事」定的起始程式是 `程式名.start`、先設 `GB`、丟掉 `main` 的回傳值、一直呼叫 `yield`。起始程式照文件改了之後，`run` 怎麼拿到結果要負責人決定，到時候改 `run`。
 - 要配置記憶體的測試（closure、cons，用 `eval_heap`）把 `HP`、`HL` 設成 0x14000、0x18000，也就是主記憶體最後 16 KiB，不照 os.md 3a 設 0：os.md 說彩虹貓不用 heap，設 0 會讓第一次配置就 HEAP_FULL。不放 SDRAM 是因為模擬器的 SDRAM 現在不能寫（`WriteSdram`）。Lisp 程式的 heap 實際放哪裡、誰設，要負責人決定。
 - `extern` 的測試把手寫的組合語言函式接在 lispc 輸出的後面一起組譯（`eval_with_asm`）。`t.sub` 用 `ldarg 0`、`ldarg 1` 讀參數，照 `call` 的規定 `ldarg 0` 是最後 push 的第一個參數。
 - tail call 的 stack 深度：`emit_tailcall.rs` 在跑的每一步記下 `SP` 的最大值，要求不超過 reset 值加 64 格。這個數字是 judge 定的：不做 tail call 的話每一圈至少多 5 格，1000 圈以上遠超過；做了的話只有幾個 frame。`e2e.rs` 不加這個檢查，改用夠深的遞迴（3000 圈）：主記憶體到 0x18000，stack 只有 8192 格，不做 tail call 會跑出主記憶體。
 - min 版（`--features min-profile`）把其他函式和 closure 的 tail call 編成 `call` 加 `ret`，stack 本來就會長（optimization.md「沒選的做法」的代價），所以互相呼叫的 stack 深度測試（`mutual_tailcall_stack_bounded`、`mutual_tail_call_deep`）在 min 版不跑。呼叫自己照 optimization.md 只用 `starg`、`jmp`，兩種設定都跑。
 - `emit_tailcall.rs` 手建的 LIR 假設 `blocks` 第 0 個是入口，`Branch(c, then, else)` 的 `c` 是 `#nil` 時走 `else`，和 `lir.rs` 的註解一樣；`Arg(0)` 是第一個參數。
-- `global_set_by_init` 只要求 `main` 讀到 `init` 設的值，不管 `GB` 設在哪裡。起始程式 12/20 開始設 `GB`（`pushraw lisp.globals`、`wrreg gb`）。
+- `global_set_by_init` 只要求 `main` 讀到 `init` 設的值，不管 `GB` 設在哪裡。起始程式 12/20 開始設 `GB`（現在是 `pushraw e2e.globals`、`wrreg gb`）。
 
 ## 每個測試在測什麼
 
@@ -325,8 +332,38 @@ cargo test -p lispc --no-fail-fast --features min-profile   # min 版的 tail ca
 | `self_tailcall_stack_bounded` | 呼叫自己 2000 圈，stack 深度固定；兩種設定都跑 | 2001000；`SP` 最深不超過 reset 值加 64 格 |
 | `self_tailcall_with_slot` | 有 local 的函式呼叫自己，每圈先寫 slot 0 再用它當新的 n | 同上，stack 深度固定。分不出跳到 `enter` 前面還是後面：`enter` 從 `FP` 算 `SP`、把 local 清成 NIL，重跑不會讓 stack 變深 |
 | `self_tailcall_swaps_args` | 新參數全部算完才從 `starg 0` 開始寫回 | `(swap 10 3 3)` 得 −7；算一個寫一個得 0 |
+- `cli.rs` 沒測的檔名：沒有副檔名的 `bad`、副檔名不是 `.lisp` 的 `bad.scm`，文件沒寫要不要收。`a.b.lisp` 12/20 依目前的實作寫進 interop.md（程式名是 `a`），補了 `name_stops_at_first_dot`。另外兩支程式同名時「assembler 報 label 重複」也沒測：lispc 的每份輸出都有 `.org 516`，兩份接在一起會先因為 `.org` 往回報錯，測試分不出是哪個錯。
+- `cli.rs` 的函式 label 照目前的實作用 `.fn編號`（12/20 interop.md 跟著改）。
 
 ## 之後要補的
 
 - **端到端**：`e2e.rs` 已經有了（2026-12-20），測試直接呼叫函式庫，不需要 `main.rs`。lispc 每寫好一部分，就拿掉對應測試的 ignore，再補那部分的測試：`while`、`and`、`or`、`set!`、closure、`let-word`、其他內建運算。
 - 文件「怎麼測」裡的 GC 測試和「開、關最佳化結果一樣」的測試，也要等端到端可以跑。
+
+### `cli.rs`
+
+每個測試在 `CARGO_TARGET_TMPDIR` 底下開一個空資料夾，寫一個原始檔 `(define g 100000) (define (main) (+ g 1))`，用 `lispc 檔名 -o out.s` 編譯。這個程式有全域變數和放不進 `pushi` 的整數，所以起始、`init`、函式、block、全域區、常數池這幾種 label 都會出現。
+
+程式名（成功的測試都要求：有 `程式名.start`、每個 label 都以 `程式名.` 開頭、輸出給 `asm::assemble` 組譯得過）：
+
+| 測試 | 在測什麼 | 例子 |
+| --- | --- | --- |
+| `name_strips_lisp_extension` | 程式名是檔名第一個 `.` 前面那段 | `bad.lisp` → `bad.start`，輸出裡沒有 `.lisp` |
+| `every_label_kind_has_prefix` | 每一種 label 都有前綴，名字照 interop.md、codegen.md | `bad.start`、`bad.init`、`bad.init.b0`、`bad.fn0`、`bad.fn0.b0`、`bad.globals`、`bad.k0` |
+| `name_stops_at_first_dot` | 只取第一個 `.` 前面 | `a.b.lisp` → `a`，輸出裡沒有 `a.b.` |
+| `name_ignores_directory` | 只看檔名，不看資料夾 | `sub/dir/bad.lisp` → `bad` |
+| `name_keeps_case` | label 分大小寫，程式名不轉小寫 | `Bad.lisp` → `Bad` |
+| `name_with_underscore_and_digit` | 數字、`_` 不在開頭可以用 | `prog_2.lisp` |
+| `name_starting_with_underscore` | 只禁止數字開頭，`_` 開頭可以 | `_x.lisp` |
+
+不合法的檔名（都要求：結束碼不是 0、stderr 有訊息、沒有產生 `out.s`；不比訊息的文字）：
+
+| 測試 | 檔名 | 為什麼不合法 |
+| --- | --- | --- |
+| `reject_dash` | `my-prog.lisp` | `-` 不在 label 的字元裡 |
+| `reject_leading_digit` | `1st.lisp` | 數字開頭 |
+| `reject_only_digit` | `0.lisp` | 數字開頭（`0` 是邊界） |
+| `reject_space` | `my prog.lisp` | 空白 |
+| `reject_question_mark` | `empty?.lisp` | `?`，interop.md 舉的 Lisp 名字字元 |
+| `reject_bang` | `set!.lisp` | `!`，同上 |
+| `reject_non_ascii` | `貓.lisp` | 「英文字母」只有 ASCII |
