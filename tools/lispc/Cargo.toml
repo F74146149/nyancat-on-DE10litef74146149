@@ -1,0 +1,19 @@
+[package]
+name = "lispc"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[features]
+min-profile = []
+
+[dependencies]
+ariadne = "0.6.0"
+chumsky = "0.14.2"
+clap = {version="4",features=["derive"]}
+
+# 端到端測試（tests/e2e.rs）：組譯 lispc 的輸出，在模擬器上跑。
+[dev-dependencies]
+asm = { path = "../asm" }
+emu = { path = "../emu" }
+isa = { path = "../isa" }

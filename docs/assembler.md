@@ -125,7 +125,7 @@ count.loop:
 - **數字**：十進位、`0x` 十六進位、`0b` 二進位，可以有負號。
 - **大小寫**：指令名稱不分大小寫；label 和 `.equ` 的名字分大小寫。
 
-沒選的做法：沿用舊 assembler 的寫法（`#` 註解、`!label 名字`、`!alias 名字 值`）。舊程式裡收 label 的幾十行可以留著，但每個 label 要多打一個詞，組員也要學一套只有這裡用的寫法。規格檔和 [lisp-compiler.md](lisp-compiler.md) 裡的例子本來就是一般組譯器的樣子。
+沒選的做法：沿用舊 assembler 的寫法（`#` 註解、`!label 名字`、`!alias 名字 值`）。舊程式裡收 label 的幾十行可以留著，但每個 label 要多打一個詞，組員也要學一套只有這裡用的寫法。規格檔和 [lispc/codegen.md](lispc/codegen.md) 裡的例子本來就是一般組譯器的樣子。
 
 ### 名字可以用哪些字元
 
@@ -327,7 +327,7 @@ CPU 或模擬器停在某個位址時，在這個檔案裡搜尋那個位址，�
 
 ## 對 Lisp compiler 的回答
 
-[lisp-compiler.md](lisp-compiler.md) 列了四件要 assembler 配合的事：
+[lispc/interop.md](lispc/interop.md) 列了四件要 assembler 配合的事：
 
 | compiler 問的 | 答案 |
 | --- | --- |
