@@ -54,6 +54,7 @@ pub enum Term {
     },
     /// 值是 #nil 時走第二個
     Branch(Expr, usize, usize),
+    TailCall(Callee, Vec<Expr>),
 }
 
 pub enum Callee {

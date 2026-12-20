@@ -61,6 +61,16 @@ impl<'a> Emitter<'a> {
         );
     }
 
+    fn push_call(&mut self, callee: &lir::Callee, args: &[lir::Expr]) -> usize {
+        for a in args.iter().rev() {
+            self.expr(a);
+        }
+        if let lir::Callee::Closure(c) = callee {
+            self.expr(c);
+        }
+        args.len()
+    }
+
     fn func(&mut self, f: &lir::Func, label: &str) {
         self.label(label);
         self.cur = label.to_string();
@@ -130,6 +140,45 @@ impl<'a> Emitter<'a> {
                     self.inst(format!("jmp {}.b{}", label, else_));
                 }
             }
+            lir::Term::TailCall(callee, args) => match callee {
+                lir::Callee::SelfFn => {
+                    for a in args.iter().rev() {
+                        self.expr(a);
+                    }
+                    for i in 0..args.len() {
+                        self.inst(format!("starg {i}"));
+                    }
+                    self.inst(format!("jmp {}.b0", self.cur))
+                }
+
+                _ => {
+                    if cfg!(feature = "min-profile") {
+                        let args_len = self.push_call(callee, args);
+                        match callee {
+                            lir::Callee::Func(funcid) => {
+                                self.inst(format!("call lisp.fn{}, {}", funcid, args_len))
+                            }
+                            lir::Callee::Extern(eid) => {
+                                self.inst(format!("call {}, {}", self.p.externs[*eid], args_len));
+                            }
+                            lir::Callee::Closure(_) => self.inst(format!("callc {}", args_len)),
+                            lir::Callee::SelfFn => unreachable!(),
+                        }
+                        self.inst("ret");
+                    } else {
+                        let n = self.push_call(callee, args);
+                        match callee {
+                            lir::Callee::Func(f) => self.inst(format!("tailcall lisp.fn{f}, {n}")),
+                            lir::Callee::Extern(e) => {
+                                let l = &self.p.externs[*e];
+                                self.inst(format!("tailcall {l}, {n}"))
+                            }
+                            lir::Callee::Closure(_) => self.inst(format!("tailcallc {n}")),
+                            lir::Callee::SelfFn => unreachable!(),
+                        }
+                    }
+                }
+            },
         }
     }
 
@@ -148,21 +197,17 @@ impl<'a> Emitter<'a> {
             lir::Expr::True => self.inst("pusht"),
             lir::Expr::Int(_) => todo!(),
             lir::Expr::Call(callee, args) => {
-                for arg in args.iter().rev() {
-                    self.expr(arg);
-                }
+                let args_len = self.push_call(callee, args);
+
                 match callee {
                     Callee::Func(funcid) => {
-                        self.inst(format!("call lisp.fn{}, {}", funcid, args.len()))
+                        self.inst(format!("call lisp.fn{}, {}", funcid, args_len))
                     }
                     Callee::Extern(eid) => {
-                        self.inst(format!("call {}, {}", self.p.externs[*eid], args.len()));
+                        self.inst(format!("call {}, {}", self.p.externs[*eid], args_len));
                     }
-                    Callee::SelfFn => self.inst(format!("call {}, {}", self.cur, args.len())),
-                    Callee::Closure(c) => {
-                        self.expr(c);
-                        self.inst(format!("callc {}", args.len()))
-                    }
+                    Callee::SelfFn => self.inst(format!("call {}, {}", self.cur, args_len)),
+                    Callee::Closure(_) => self.inst(format!("callc {}", args_len)),
                 }
             }
             lir::Expr::Cap(i) => self.inst(format!("ldenv {i}")),

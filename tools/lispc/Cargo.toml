@@ -4,6 +4,9 @@ version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
 
+[features]
+min-profile = []
+
 [dependencies]
 ariadne = "0.6.0"
 chumsky = "0.14.2"

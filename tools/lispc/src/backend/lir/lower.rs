@@ -100,19 +100,11 @@ impl Lower<'_> {
                 mir::Var::Cap(i) => lir::Expr::Cap(*i as u8),
             },
 
-            mir::Inst::Call { callee, args, .. } => {
-                let callee = match callee {
-                    mir::Callee::Func(func_id) => lir::Callee::Func(func_id.idx()),
-                    mir::Callee::SelfFn => lir::Callee::SelfFn,
-                    mir::Callee::Extern(extern_id) => lir::Callee::Extern(extern_id.idx()),
-                    mir::Callee::Closure(operand) => {
-                        lir::Callee::Closure(Box::new(self.operand(*operand)))
-                    }
-                };
-                let args = args.iter().map(|op| self.operand(*op)).collect();
+            mir::Inst::Call { callee, args, .. } => lir::Expr::Call(
+                self.callee(callee),
+                args.iter().map(|a| self.operand(*a)).collect(),
+            ),
 
-                lir::Expr::Call(callee, args)
-            }
             mir::Inst::ReadGlobal { g, .. } => lir::Expr::Global(g.idx() as u16),
             mir::Inst::MakeClosure { func, caps, .. } => {
                 lir::Expr::MakeClosure(func.idx(), caps.iter().map(|c| self.operand(*c)).collect())
@@ -140,11 +132,33 @@ impl Lower<'_> {
             mir::Term::Branch(cond, then, else_) => {
                 lir::Term::Branch(self.operand(*cond), then.idx(), else_.idx())
             }
+            mir::Term::TailCall(callee, args) => {
+                if matches!(callee, mir::Callee::SelfFn) {
+                    assert_eq!(
+                        args.len(),
+                        self.f.n_args as usize,
+                        "function `{}`have different arity with n_args when tailcalling itself ",
+                        self.f.name,
+                    );
+                }
+                lir::Term::TailCall(
+                    self.callee(callee),
+                    args.iter().map(|a| self.operand(*a)).collect(),
+                )
+            }
             _ => todo!(),
         }
     }
 }
 impl Lower<'_> {
+    fn callee(&self, c: &mir::Callee) -> lir::Callee {
+        match c {
+            mir::Callee::Func(f) => lir::Callee::Func(f.idx()),
+            mir::Callee::SelfFn => lir::Callee::SelfFn,
+            mir::Callee::Extern(e) => lir::Callee::Extern(e.idx()),
+            mir::Callee::Closure(op) => lir::Callee::Closure(Box::new(self.operand(*op))),
+        }
+    }
     fn operand(&self, op: Operand) -> Expr {
         match op {
             Operand::Temp(t) => Expr::Slot(self.temp_slot(t)),
