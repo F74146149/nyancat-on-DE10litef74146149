@@ -1,4 +1,4 @@
-use std::fmt::Write as _;
+use std::{collections::HashMap, fmt::Write as _};
 
 use crate::backend::{
     hir::PrimOpKind::{self},
@@ -10,6 +10,8 @@ pub fn emit(p: &lir::Program, entry: usize) -> String {
         p,
         out: String::new(),
         cur: String::new(),
+        pool: Vec::new(),
+        pool_ix: HashMap::new(),
     };
 
     e.runtime(entry);
@@ -18,6 +20,7 @@ pub fn emit(p: &lir::Program, entry: usize) -> String {
         e.func(f, &format!("lisp.fn{i}"));
     }
     e.globals();
+    e.consts();
 
     e.out
 }
@@ -27,6 +30,10 @@ struct Emitter<'a> {
     out: String,
     /// 目前正在輸出的函式的 label
     cur: String,
+    /// 常數池裡的 tagged word，索引就是 label 編號
+    pool: Vec<i32>,
+    /// 同樣的值只放一次
+    pool_ix: HashMap<i32, usize>,
 }
 
 impl<'a> Emitter<'a> {
@@ -52,13 +59,29 @@ impl<'a> Emitter<'a> {
 
     fn globals(&mut self) {
         self.inst(format!(".word {}", self.p.n_globals));
-        self.inst("lisp.globals:");
+        self.label("lisp.globals");
         self.inst(
             (0..self.p.n_globals)
                 .map(|_| ".word 22")
                 .collect::<Vec<_>>()
                 .join("\n"),
         );
+    }
+
+    fn consts(&mut self) {
+        for id in 0..self.pool.len() {
+            let v = self.pool[id];
+            self.label(&format!("lisp.k{id}"));
+            self.inst(format!(".word {v}"))
+        }
+    }
+
+    fn load_pool(&mut self, word: i32) {
+        let n = *self.pool_ix.entry(word).or_insert_with(|| {
+            self.pool.push(word);
+            self.pool.len() - 1
+        });
+        self.inst(format!("load_abs lisp.k{n}"));
     }
 
     fn push_call(&mut self, callee: &lir::Callee, args: &[lir::Expr]) -> usize {
@@ -195,7 +218,7 @@ impl<'a> Emitter<'a> {
             lir::Expr::Arg(id) => self.inst(format!("ldarg {id}")),
             lir::Expr::Nil => self.inst("pushnil"),
             lir::Expr::True => self.inst("pusht"),
-            lir::Expr::Int(_) => todo!(),
+            lir::Expr::Int(v) => self.load_pool(v << 3),
             lir::Expr::Call(callee, args) => {
                 let args_len = self.push_call(callee, args);
 
