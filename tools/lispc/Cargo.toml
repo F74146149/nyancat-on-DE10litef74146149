@@ -9,3 +9,9 @@ ariadne = "0.6.0"
 chumsky = "0.14.2"
 clap = "4.6.10"
 clap_derive = "4.6.9"
+
+# 端到端測試（tests/e2e.rs）：組譯 lispc 的輸出，在模擬器上跑。
+[dev-dependencies]
+asm = { path = "../asm" }
+emu = { path = "../emu" }
+isa = { path = "../isa" }

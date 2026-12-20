@@ -293,9 +293,12 @@ name = "lispc"
 version = "0.1.0"
 dependencies = [
  "ariadne",
+ "asm",
  "chumsky",
  "clap",
  "clap_derive",
+ "emu",
+ "isa",
 ]
 
 [[package]]

@@ -9,6 +9,8 @@ cargo test -p lispc --test parse                      # 只跑讀取
 cargo test -p lispc --test resolve                    # 只跑名字解析
 cargo test -p lispc --test assign_conv                # 只跑 assignment conversion
 cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
+cargo test -p lispc --test e2e                        # 只跑端到端
+cargo test -p lispc --test e2e -- --ignored           # 只跑 lispc 還沒寫到、先 ignore 的端到端
 ```
 
 測試直接呼叫函式庫，不經過執行檔：
@@ -19,6 +21,7 @@ cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 | `resolve.rs` | 名字解析：AST 變成 HIR | `lispc::backend::lower_to_hir` |
 | `assign_conv.rs` | assignment conversion：被抓又被 `set!` 的變數放進盒子 | `lispc::backend::lower_to_hir`（這個 pass 在裡面跑） |
 | `mir_lower.rs` | HIR → MIR：ANF、block 參數、計算順序 | `lispc::backend::lower_to_hir`，再 `lispc::backend::mir::lower_program`（不經過還是 `todo!()` 的 `lower_to_mir`） |
+| `e2e.rs` | 端到端：原始碼經過整個 lispc、組譯、在模擬器上跑 | `lispc::frontend::parse` → `lower_to_hir` → `lower_to_mir` → `lower_to_lir` → `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
 
 答案都是照 `docs/lispc/` 的文件手算的，沒有拿 lispc 的輸出當答案。
@@ -31,12 +34,14 @@ cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 - **assignment conversion 的測試**：要看 HIR 的形狀，所以檔案裡有一個 HIR 印表函式 `show`，把一個函式的本體印成一行，和手寫的答案比。印的樣子和原始碼很像：盒子的三個節點印成 `(box-new e)`、`(box-get n)`、`(box-set! n e)`，內建運算印成 `PrimOpKind` 的名字（`(Add a b)`），多個運算式的本體印成 `(begin ...)`，`lambda` 在參數後面印出抓了哪些變數 `(captures n)`。HIR 之後加的節點印成 `Debug`，不會讓測試編不過。
 - **HIR → MIR 的測試**：把一個函式的 MIR 印成文字，和手寫的答案比。pipeline.md 說 MIR 的印表函式由負責人寫，現在還沒有，所以 `mir_lower.rs` 自己有一個印表函式 `show_func`，只是測試用的，照 pipeline.md「MIR 印成文字」的表印。文件說暫存值、`let` 變數、block 怎麼編號是負責人的選擇，所以印之前先重新編號，答案才不會綁在 lispc 剛好產生的編號上：block 從 entry 開始廣度優先排，後繼照結尾寫的順序（`branch c, then, else`）；暫存值和 `let` 變數照在印出來的文字裡第一次出現的順序（block 參數算在 block 那一行）。這樣印出來，pipeline.md 的 `sum` 例子和文件一字不差（`doc_sum_example`）。表裡沒有寫法的東西（tail call、呼叫自己、`Cap`、帶 caps 的 closure）印成 `<...>`，沒有測試用到。
 - **名字定義兩次**：文件只說報錯，沒說指向哪一個，所以只要求剛好一個錯誤，而且在兩行的其中一行。
+- **端到端的測試**：`compile` 照上表的順序呼叫 lispc，任何一步報錯都算失敗；`main` 用名字找，所以不一定要是第一個函式。`run` 用 `asm::assemble` 組譯，把機器碼放在位址 0，用 `emu::run::step` 一步一步跑，最多 100000 步。跑之前 harness 代替 OS 開機設暫存器（見下面「judge 先假設」）。跑到 `halt` 時先確認 `SP` 是 reset 值加 4，也就是 `init` 的回傳值已經丟掉、stack 上只剩 `main` 的回傳值，再讀 stack 頂端那個字，和照規格檔手算的 tagged 值比：FIXNUM 是 `n << 3`，`#nil` 是 `0b110`，`#t` 是 `(1 << 3) | 0b110`，字元是 `(碼 << 3) | 0b100`（`docs/slm32-v0.2.4.toml` 的 `fields.tag`、`fields.special`、`pushspecial`）。lispc 還沒寫到的功能先寫好測試、標 `#[ignore]`，原因寫在 ignore 裡。
 
 ## 現在的結果（2026-12-19）
 
 - `parse.rs`：42 個，全部通過。
 - `resolve.rs`：41 個，全部通過。
 - `mir_lower.rs`：16 個，全部通過（2026-12-19）。一開始呼叫的 4 個沒過，負責人同日修好，見下面「找到的問題」。
+- `e2e.rs`：15 個，9 個通過，6 個 ignore（2026-12-20）。ignore 的 6 個拿掉 ignore 跑過，每個都停在 lispc 還沒寫的 `todo!()`：字元常數、16 位元以外的整數、寫變數、`if`、呼叫、全域變數，見下面「每個測試在測什麼」。
 - `assign_conv.rs`：10 個，全部通過。`let_word_var` 在 `let-word` 的盒子寫好之後拿掉 ignore，同時補了 `let_word_lo_only`、`let_word_both`（2026-12-18）。
 - 內建運算的兩個測試（`builtins_resolve`、`builtin_arity`）在內建運算寫好之後拿掉 ignore（2026-12-17）。
 - `global_init_reads_later_global` 在語意檢查寫好之後拿掉 ignore，同時補了初始值順序的另外四個測試（2026-12-17）。
@@ -58,6 +63,9 @@ cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 - 設定初始值的函式最後 `return #nil`。文件沒寫它回傳什麼。
 - `or_value` 的答案用到 HIR 把 `(or a b)` 寫成 `(let ((t a)) (if t t b))`（`to_hir.rs` 的註解），所以多一格 `let` 變數。文件只寫了「`or` 的結果用 block 參數接回來」。
 - 沒測的：盒子（codegen.md 寫「盒子用什麼表示」還沒定）、tail call、呼叫自己、`lambda`、named let（pipeline.md 說第一版不支援，印法也還沒定）、`extern` 當成值（`check_extern_pass_as_value` 還是空的，MIR 會走到 `unreachable!`）。
+- 端到端的 harness 代替 OS 開機：`HP`、`HL` 設成 0，`ENV` 設成 0（NIL），照 [os.md](../../../docs/os.md) 3a 的表。`GB` 照同一張表由程式自己設，harness 不設。不設 `ENV` 的話，模擬器在第一條 `call` 就停下來（`unset register env`），因為 `call` 要把 `ENV` 存進 frame header。
+- 端到端跑到 `halt` 再讀 stack 頂端，是配合 `emit.rs` 現在的起始程式（`lisp.start`：`call` init、`drop`、`call` main、`halt`）。[interop.md](../../../docs/lispc/interop.md)「需要 OS 配合的事」定的起始程式是 `程式名.start`、先設 `GB`、丟掉 `main` 的回傳值、一直呼叫 `yield`。起始程式照文件改了之後，`run` 怎麼拿到結果要負責人決定，到時候改 `run`。
+- `global_set_by_init` 只要求 `main` 讀到 `init` 設的值，不管 `GB` 設在哪裡；現在的起始程式還沒設 `GB`，全域變數寫好之後這一點也要一起做。
 
 ## 每個測試在測什麼
 
@@ -198,7 +206,27 @@ cargo test -p lispc --test mir_lower                  # 只跑 HIR → MIR
 | `closure_call_args_then_callee` | 呼叫 closure：參數由右到左算完，最後才算被呼叫的值 | `get a0` 排在兩個參數後面，`callc t4(t3, t1)` |
 | `closure_call_callee_after_single_arg` | 同上，只有一個參數，和參數存的順序無關 | `get a0` 在 `car` 之後，`callc t2(t1)` |
 
+### `e2e.rs`
+
+| 測試 | 測什麼 | 答案的重點 |
+| --- | --- | --- |
+| `return_int` | 最小的程式：`main` 回傳常數 | `pushi` 的值 tag 成 FIXNUM：42 → `42 << 3` |
+| `return_nil` | `main` 回傳 `#nil` | `0b110`；也確認 `init` 回傳的 `#nil` 被丟掉，stack 上只剩一個值 |
+| `return_true` | `main` 回傳 `#t` | `(1 << 3) \| 0b110` = 14 |
+| `add_constants` | 內建運算 `+` 走完整條路 | 3 |
+| `sub_to_negative` | `-` 的運算元順序、負數的 tag | `(- 3 10)` 是 −7，不是 7 |
+| `nested_arith` | 巢狀的運算式，中間結果存進 slot 再讀出來 | `(+ (- 10 3) 5)` = 12 |
+| `add_three_left_to_right` | `+` 接三個運算元，由左到右兩個兩個做 | 6 |
+| `int_16_bit_edges` | `pushi` 的兩端 | 32767 + (−32768) = −1 |
+| `main_is_not_first_function` | 起始程式呼叫的是 `main`，不是第一個函式 | 2，不是 1 |
+| `return_char`（ignore） | 字元常數 | `#\A` → `(65 << 3) \| 0b100` |
+| `int_outside_16_bits`（ignore） | 放不進 `pushi` 的整數 | 100000 + 1 = 100001 |
+| `let_variable`（ignore） | `let` 的變數寫進 slot 再讀 | `(- a 3)`，`a` = 10，得 7 |
+| `if_picks_branch`（ignore） | `if` 的條件是 `#nil` 時走 else | 2 |
+| `call_function`（ignore） | 呼叫最外層的函式，參數的順序 | `(f 10 3)` 算 `(- a b)` 得 7，不是 −7；`main` 的最後一步是 tail call |
+| `global_set_by_init`（ignore） | `init` 在 `main` 之前跑，全域變數的值留給 `main` | `x` = 5，`(+ x 1)` 得 6 |
+
 ## 之後要補的
 
-- **端到端**：Lisp 原始碼經過 lispc、`asm::assemble`，在模擬器上跑，比對結果。要等產生指令的部分和 `main.rs` 寫好，也要在 `tools/lispc/Cargo.toml` 加 `asm`、`emu` 當 dev-dependencies。
+- **端到端**：`e2e.rs` 已經有了（2026-12-20），測試直接呼叫函式庫，不需要 `main.rs`。lispc 每寫好一部分，就拿掉對應測試的 ignore，再補那部分的測試：`while`、`and`、`or`、`set!`、closure、`let-word`、其他內建運算。
 - 文件「怎麼測」裡的 GC 測試和「開、關最佳化結果一樣」的測試，也要等端到端可以跑。
