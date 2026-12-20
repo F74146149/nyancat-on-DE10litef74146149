@@ -5,10 +5,12 @@
 //! in tests on the computer. Frame buffer pixels go through a separate buffer
 //! (`ide_frame`), because 76,800 bytes a frame are too many for JSON.
 //!
-//! The assembler and the emulator are used as libraries: `asm::assemble`
-//! and `emu::run::step`. Nothing here decides what an instruction does.
+//! The Lisp compiler, the assembler and the emulator are used as libraries:
+//! `lispc::compile`, `asm::assemble` and `emu::run::step`. Nothing here
+//! decides how Lisp compiles or what an instruction does.
 
 pub mod disasm;
+pub mod lisp;
 pub mod session;
 pub mod value;
 
@@ -39,6 +41,7 @@ pub fn handle(request: &str) -> String {
     };
     let answer = SESSION.with_borrow_mut(|session| match req["cmd"].as_str() {
         Some("assemble") => assemble(&req),
+        Some("build") => build(&req),
         Some("load") => load(&req, session),
         Some("run") => with_session(session, |s| run(&req, s)),
         Some("state") => with_session(session, |s| Ok(state(s))),
@@ -89,7 +92,12 @@ fn assemble(req: &Value) -> Result<Value, String> {
         })
         .collect();
 
-    match asm::assemble(&sources) {
+    assemble_sources(&sources)
+}
+
+/// `asm::assemble` on `sources`, as the `assemble` answer.
+fn assemble_sources(sources: &[(String, String)]) -> Result<Value, String> {
+    match asm::assemble(sources) {
         Ok(out) => {
             let words = parse_hex(&out.hex)?;
             // Only the first place of a label is valid (asm::Assembled).
@@ -117,6 +125,84 @@ fn assemble(req: &Value) -> Result<Value, String> {
             Ok(json!({ "ok": false, "diagnostics": list }))
         }
     }
+}
+
+// ===== build =====
+
+/// What language a file is in: `lang` when the page sends it, else by the
+/// file's extension (`.lisp`, `.scm` are Lisp; anything else is assembly).
+fn is_lisp(file: &Value, name: &str) -> bool {
+    match file["lang"].as_str() {
+        Some(lang) => lang == "lisp",
+        None => name.ends_with(".lisp") || name.ends_with(".scm"),
+    }
+}
+
+/// `{"cmd":"build","files":[{"name":..,"text":..,"lang":"lisp"|"asm"}]}`:
+/// compiles the Lisp file with `lispc::compile`, then assembles its output
+/// together with the assembly files, as
+/// `lispc -o foo.lisp.s foo.lisp && asm -o out.hex foo.lisp.s a.asm` would.
+///
+/// At most one Lisp file: its output starts with `jmp foo.start` and
+/// `.org 516` (the reset jump and the trap table), so it is put first
+/// whatever its place in the list. Assembly files after it can hold the
+/// labels its `extern`s name.
+///
+/// The answer is the `assemble` answer plus `"lisp": true|false`,
+/// `"stage": "compile"|"assemble"` (where it failed) and
+/// `"generated": [{"file","name","asm"}]`, the compiler's output.
+fn build(req: &Value) -> Result<Value, String> {
+    let files = req["files"].as_array().ok_or("files must be a list")?;
+    let mut lisp_files = Vec::new();
+    let mut asm_files = Vec::new();
+    for f in files {
+        let name = f["name"].as_str().unwrap_or("untitled.asm").to_string();
+        let text = f["text"].as_str().unwrap_or("").to_string();
+        if is_lisp(f, &name) {
+            lisp_files.push((name, text));
+        } else {
+            asm_files.push((name, text));
+        }
+    }
+    if lisp_files.len() > 1 {
+        let names: Vec<_> = lisp_files.iter().map(|(n, _)| n.as_str()).collect();
+        let text = format!(
+            "only one Lisp program can be built at a time, but {} are included: {}. \
+             Leave out all but one (click ● on the others).",
+            names.len(),
+            names.join(", ")
+        );
+        return Ok(json!({
+            "ok": false, "lisp": true, "stage": "compile", "generated": [],
+            "diagnostics": [{ "text": text, "file": null, "line": null, "col": null }],
+        }));
+    }
+
+    let mut sources = Vec::new();
+    let mut generated = Vec::new();
+    if let Some((name, text)) = lisp_files.pop() {
+        match lisp::compile(&name, &text) {
+            Ok(asm_text) => {
+                let asm_name = format!("{name}.s");
+                generated.push(json!({ "file": name, "name": asm_name, "asm": asm_text }));
+                sources.push((asm_name, asm_text));
+            }
+            Err(diagnostics) => {
+                return Ok(json!({
+                    "ok": false, "lisp": true, "stage": "compile", "generated": [],
+                    "diagnostics": diagnostics,
+                }));
+            }
+        }
+    }
+    let lisp = !generated.is_empty();
+    sources.extend(asm_files);
+
+    let mut answer = assemble_sources(&sources)?;
+    answer["lisp"] = json!(lisp);
+    answer["stage"] = json!("assemble");
+    answer["generated"] = json!(generated);
+    Ok(answer)
 }
 
 /// The words of a .hex: one hex number a line, `//` comments, blank lines skipped.
@@ -166,7 +252,11 @@ fn report_place(text: &str) -> (Option<String>, Option<usize>, Option<usize>) {
 
 // ===== load =====
 
-/// `{"cmd":"load","words":[..],"labels":{..},"min":bool}` → the listing and state.
+/// `{"cmd":"load","words":[..],"labels":{..},"min":bool,"regs":{"hp":N,..}}`
+/// → the listing and state. `regs` (optional) are system registers to set
+/// before the first step, in place of the OS: a Lisp program expects
+/// HP, HL and ENV set the way docs/os.md 3a boots (the lispc e2e tests set
+/// them the same way), and the page can give HP/HL a heap.
 fn load(req: &Value, session: &mut Option<Session>) -> Result<Value, String> {
     let words: Vec<u32> = req["words"]
         .as_array()
@@ -195,6 +285,20 @@ fn load(req: &Value, session: &mut Option<Session>) -> Result<Value, String> {
     // memory does not shrink.
     *session = None;
     let mut s = Session::new(words, labels, is_min)?;
+    if let Some(map) = req["regs"].as_object() {
+        for (name, value) in map {
+            let reg = REGS
+                .iter()
+                .copied()
+                .find(|r| r.name() == name.as_str())
+                .ok_or_else(|| format!("no system register {name:?}"))?;
+            let v = value
+                .as_u64()
+                .and_then(|v| u32::try_from(v).ok())
+                .ok_or_else(|| format!("regs.{name} must be a 32-bit number"))?;
+            s.machine.reg.write(reg, v);
+        }
+    }
     let listing: Vec<Value> = s
         .program
         .iter()
@@ -297,6 +401,10 @@ fn state(s: &mut Session) -> Value {
         .collect();
 
     let (stack, stack_cut) = stack_view(s, &frames);
+    // What a Lisp program's `main` returned, once it halts: the top of stack.
+    let top = s
+        .top_of_stack()
+        .map(|v| json!({ "value": v, "desc": value::describe(v) }));
     let io = &s.machine.mem.io;
     let io_view = json!({
         "led": io.led,
@@ -348,6 +456,7 @@ fn state(s: &mut Session) -> Value {
         "frames": frame_list,
         "stack": stack,
         "stack_cut": stack_cut,
+        "top": top,
         "io": io_view,
         "out_total": s.out.len(),
         "out": out,
