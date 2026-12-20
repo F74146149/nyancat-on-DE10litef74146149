@@ -12,7 +12,6 @@ pub fn emit(p: &lir::Program, entry: usize) -> String {
         cur: String::new(),
     };
 
-    e.init();
     e.runtime(entry);
     e.func(&p.init, "lisp.init");
     for (i, f) in p.funcs.iter().enumerate() {
@@ -39,15 +38,12 @@ impl<'a> Emitter<'a> {
         let _ = writeln!(self.out, "{l}:");
     }
 
-    fn init(&mut self) {
-        self.inst("pushraw lisp.globals");
-        self.inst("wrreg gb");
-    }
-
     fn runtime(&mut self, entry: usize) {
         self.inst("jmp lisp.start");
         self.inst(".org 516");
         self.label("lisp.start");
+        self.inst("pushraw lisp.globals");
+        self.inst("wrreg gb");
         self.inst("call lisp.init, 0");
         self.inst("drop");
         self.inst(format!("call lisp.fn{entry}, 0"));
@@ -55,11 +51,11 @@ impl<'a> Emitter<'a> {
     }
 
     fn globals(&mut self) {
-        self.inst(format!("        .word {}", self.p.n_globals));
+        self.inst(format!(".word {}", self.p.n_globals));
         self.inst("lisp.globals:");
         self.inst(
             (0..self.p.n_globals)
-                .map(|_| "        .word 22")
+                .map(|_| ".word 22")
                 .collect::<Vec<_>>()
                 .join("\n"),
         );
