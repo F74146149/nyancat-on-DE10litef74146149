@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use crate::backend::{
-    hir::PrimOpKind,
+    hir::PrimOpKind::{self},
     lir::{self, Callee},
 };
 
@@ -184,17 +184,94 @@ impl<'a> Emitter<'a> {
     }
 
     fn prim(&mut self, op: PrimOpKind) {
+        use PrimOpKind as K;
         match op {
-            PrimOpKind::Add => self.inst("fxadd"),
-            PrimOpKind::Sub => self.inst("fxsub"),
-            PrimOpKind::Lt => self.inst("fxlt"),
-            PrimOpKind::Cons => self.inst("cons"),
-            PrimOpKind::Car => self.inst("car"),
-            PrimOpKind::Cdr => self.inst("cdr"),
-            PrimOpKind::SetCar => self.inst("rplaca"),
-            PrimOpKind::SetCdr => self.inst("rplacd"),
+            K::Cons => self.inst("cons"),
+            K::Car => self.inst("car"),
+            K::Cdr => self.inst("cdr"),
+            K::SetCar => self.inst("rplaca"),
+            K::SetCdr => self.inst("rplacd"),
+            K::Add => self.inst("fxadd"),
+            K::Sub => self.inst("fxsub"),
+            K::Lt => self.inst("fxlt"),
+            K::Le => self.inst("fxle"),
+            K::Gt => self.inst("fxgt"),
+            K::Ge => self.inst("fxge"),
+            K::Neg => self.inst("fxneg"),
+            K::Eq => self.inst("eq"),
+            K::NumEq => self.inst("fxeq"),
+            K::Not | K::IsNull => {
+                self.inst("pushnil");
+                self.inst("eq")
+            }
+            K::LogAnd => self.inst("rand"),
+            K::LogIor => self.inst("ror"),
+            K::LogXor => self.inst("rxor"),
+            K::IsPair => self.inst("tagp cons"),
+            K::IsFixnum => self.inst("tagp fixnum"),
+            K::IsChar => self.inst("tagp char"),
+            K::IsProcedure => self.inst("tagp closure"),
+            K::VectorRef => self.inst("objref"),
+            K::VectorSet => self.inst("objset"),
+            K::VectorLength => self.inst("objlen"),
+            K::CharToInteger => self.inst("settag fixnum"),
+            K::IntegerToChar => self.inst("settag char"),
+            K::Mul => self.inst("fxmul"),
+            K::Div => self.inst("fxdiv"),
+            K::Mod => self.inst("fxmod"),
 
-            _ => todo!(),
+            K::Shl => {
+                self.inst("fixraw");
+                self.inst("rshl")
+            }
+            K::Shr => {
+                self.inst("fixraw");
+                self.inst("rsar");
+                self.inst("settag fixnum")
+            }
+            K::MemRef => {
+                self.inst("fixraw");
+                self.inst("load_32");
+                self.inst("rawfix");
+            }
+            K::MemHi => {
+                self.inst("fixraw");
+                self.inst("load_32");
+                self.inst("pushraw 16");
+                self.inst("rshr");
+                self.inst("rawfix")
+            }
+            K::MemLo => {
+                self.inst("fixraw");
+                self.inst("load_32");
+                self.inst("pushraw 0xFFFF");
+                self.inst("ror");
+                self.inst("rawfix")
+            }
+            K::MemSet => {
+                self.inst("fixraw");
+                self.inst("swap");
+                self.inst("fixraw");
+                self.inst("swap");
+                self.inst("store_32");
+                self.inst("pushnil");
+            }
+            K::MemSet2 => {
+                self.inst("fixraw");
+                self.inst("pushraw 0xffff");
+                self.inst("rand"); // addr hi lo16
+                self.inst("swap");
+                self.inst("fixraw");
+                self.inst("pushraw 16");
+                self.inst("rshl"); // addr lo16 hi<<16
+                self.inst("ror"); // addr word
+                self.inst("swap");
+                self.inst("fixraw");
+                self.inst("swap"); // addr' word
+                self.inst("store_32");
+                self.inst("pushnil");
+            }
+            K::MakeVector => unreachable!(),
         }
     }
 }
