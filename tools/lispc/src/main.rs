@@ -55,6 +55,20 @@ fn main() -> ExitCode {
         }
         Some(v) => &v.to_string_lossy(),
     };
+
+    let prog_name = file_path.file_prefix().unwrap().to_string_lossy();
+
+    if prog_name
+        .chars()
+        .any(|c| !c.is_ascii_alphanumeric() && c != '_')
+        || prog_name.chars().next().is_some_and(|c| c.is_ascii_digit())
+    {
+        eprintln!(
+            "{}: filename can only start with [a-zA-Z_] and contain [a-zA-Z0-9_]",
+            cli.file
+        );
+        return ExitCode::FAILURE;
+    }
     let src = match std::fs::read_to_string(file_path) {
         Err(err) => {
             eprintln!("{}: {err}", cli.file);
@@ -63,7 +77,7 @@ fn main() -> ExitCode {
         Ok(v) => v,
     };
 
-    match lispc::compile(filename, &src) {
+    match lispc::compile(&prog_name, &src) {
         Ok(asm) => {
             let file = match File::create(&cli.output) {
                 Err(err) => {

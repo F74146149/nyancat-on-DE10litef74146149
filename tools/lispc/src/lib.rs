@@ -82,6 +82,6 @@ pub fn compile(filename: &str, src: &str) -> Result<String, Vec<Diag>> {
     };
 
     let lir = backend::lower_to_lir(mir).map_err(|e| vec![e])?;
-    Ok(codegen::emit(&lir, entry))
+    Ok(codegen::emit(filename, &lir, entry))
 }
 

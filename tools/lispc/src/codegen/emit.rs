@@ -5,9 +5,10 @@ use crate::backend::{
     lir::{self, Callee},
 };
 
-pub fn emit(p: &lir::Program, entry: usize) -> String {
+pub fn emit(filename: &str, p: &lir::Program, entry: usize) -> String {
     let mut e = Emitter {
         p,
+        filename,
         out: String::new(),
         cur: String::new(),
         pool: Vec::new(),
@@ -15,9 +16,9 @@ pub fn emit(p: &lir::Program, entry: usize) -> String {
     };
 
     e.runtime(entry);
-    e.func(&p.init, "lisp.init");
+    e.func(&p.init, &format!("{filename}.init"));
     for (i, f) in p.funcs.iter().enumerate() {
-        e.func(f, &format!("lisp.fn{i}"));
+        e.func(f, &format!("{filename}.fn{i}"));
     }
     e.globals();
     e.consts();
@@ -27,6 +28,7 @@ pub fn emit(p: &lir::Program, entry: usize) -> String {
 
 struct Emitter<'a> {
     p: &'a lir::Program,
+    filename: &'a str,
     out: String,
     /// 目前正在輸出的函式的 label
     cur: String,
@@ -46,20 +48,22 @@ impl<'a> Emitter<'a> {
     }
 
     fn runtime(&mut self, entry: usize) {
-        self.inst("jmp lisp.start");
+        let filename = self.filename;
+        self.inst(format!("jmp {filename}.start"));
         self.inst(".org 516");
-        self.label("lisp.start");
-        self.inst("pushraw lisp.globals");
+        self.label(&format!("{filename}.start"));
+        self.inst(format!("pushraw {filename}.globals"));
         self.inst("wrreg gb");
-        self.inst("call lisp.init, 0");
+        self.inst(format!("call {filename}.init, 0"));
         self.inst("drop");
-        self.inst(format!("call lisp.fn{entry}, 0"));
+        self.inst(format!("call {filename}.fn{entry}, 0"));
         self.inst("halt");
     }
 
     fn globals(&mut self) {
+        let filename = self.filename;
         self.inst(format!(".word {}", self.p.n_globals));
-        self.label("lisp.globals");
+        self.label(&format!("{filename}.globals"));
         self.inst(
             (0..self.p.n_globals)
                 .map(|_| ".word 22")
@@ -71,7 +75,7 @@ impl<'a> Emitter<'a> {
     fn consts(&mut self) {
         for id in 0..self.pool.len() {
             let v = self.pool[id];
-            self.label(&format!("lisp.k{id}"));
+            self.label(&format!("{}.k{id}", self.filename));
             self.inst(format!(".word {v}"))
         }
     }
@@ -81,7 +85,7 @@ impl<'a> Emitter<'a> {
             self.pool.push(word);
             self.pool.len() - 1
         });
-        self.inst(format!("load_abs lisp.k{n}"));
+        self.inst(format!("load_abs {}.k{n}", self.filename));
     }
 
     fn push_call(&mut self, callee: &lir::Callee, args: &[lir::Expr]) -> usize {
@@ -196,9 +200,8 @@ impl<'a> Emitter<'a> {
                     if cfg!(feature = "min-profile") {
                         let args_len = self.push_call(callee, args);
                         match callee {
-                            lir::Callee::Func(funcid) => {
-                                self.inst(format!("call lisp.fn{}, {}", funcid, args_len))
-                            }
+                            lir::Callee::Func(funcid) => self
+                                .inst(format!("call {}.fn{}, {}", self.filename, funcid, args_len)),
                             lir::Callee::Extern(eid) => {
                                 self.inst(format!("call {}, {}", self.p.externs[*eid], args_len));
                             }
@@ -209,7 +212,9 @@ impl<'a> Emitter<'a> {
                     } else {
                         let n = self.push_call(callee, args);
                         match callee {
-                            lir::Callee::Func(f) => self.inst(format!("tailcall lisp.fn{f}, {n}")),
+                            lir::Callee::Func(f) => {
+                                self.inst(format!("tailcall {}.fn{f}, {n}", self.filename))
+                            }
                             lir::Callee::Extern(e) => {
                                 let l = &self.p.externs[*e];
                                 self.inst(format!("tailcall {l}, {n}"))
@@ -224,6 +229,7 @@ impl<'a> Emitter<'a> {
     }
 
     fn expr(&mut self, e: &lir::Expr) {
+        let filename = self.filename;
         match e {
             lir::Expr::Prim(op, args) => {
                 for a in args {
@@ -242,7 +248,7 @@ impl<'a> Emitter<'a> {
 
                 match callee {
                     Callee::Func(funcid) => {
-                        self.inst(format!("call lisp.fn{}, {}", funcid, args_len))
+                        self.inst(format!("call {filename}.fn{}, {}", funcid, args_len))
                     }
                     Callee::Extern(eid) => {
                         self.inst(format!("call {}, {}", self.p.externs[*eid], args_len));
@@ -264,7 +270,7 @@ impl<'a> Emitter<'a> {
                     self.inst(format!("makeenv {}", caps.len()));
                 }
 
-                self.inst(format!("makeclosure lisp.fn{f}"))
+                self.inst(format!("makeclosure {filename}.fn{f}"))
             }
             lir::Expr::Char(char) => {
                 let char = *char as u32;
