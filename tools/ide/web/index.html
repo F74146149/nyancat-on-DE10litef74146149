@@ -8,9 +8,9 @@
 </head>
 <body>
 <header id="toolbar">
-  <span class="brand">SLM32 IDE</span>
+  <span class="brand"><span class="logo">◆</span> SLM32 IDE</span>
   <div class="group">
-    <button id="btn-assemble" title="Assemble all files and load the program (Ctrl+Enter)">▶ Assemble &amp; load</button>
+    <button id="btn-build" class="primary" title="Compile the Lisp or blocks file, assemble, and load the program (Ctrl+Enter)">▶ Build &amp; load</button>
     <button id="btn-reset" title="Load the same program again, from reset">⟲ Reset</button>
   </div>
   <div class="group">
@@ -19,115 +19,153 @@
     <button id="btn-over" title="Step over a call (F10)">Over</button>
     <button id="btn-out" title="Run until this function returns (Shift+F11)">Out</button>
   </div>
-  <div class="group">
-    <label title="How many instructions to run per screen refresh while running">Speed
-      <select id="speed">
-        <option value="84000">1 vblank / frame (real time)</option>
-        <option value="2000">slow (2k / frame)</option>
-        <option value="200">very slow (200 / frame)</option>
-        <option value="1000000" selected>fast (1M / frame)</option>
-      </select>
-    </label>
-    <label title="Like the emu --min flag: [opt] instructions and out trap UNIMPL, as on the minimal CPU">
-      <input type="checkbox" id="opt-min"> --min</label>
-  </div>
   <div id="status" class="status">No program loaded</div>
 </header>
 
 <main id="layout">
-  <!-- left: files and editor -->
-  <section class="panel" id="editor-panel">
-    <div class="tabs" id="file-tabs"></div>
-    <div class="tab-actions">
-      <button id="btn-new" title="New file">＋ New</button>
-      <button id="btn-open" title="Open .asm files">Open…</button>
-      <button id="btn-save" title="Download this file">Save</button>
-      <button id="btn-load-hex" title="Load a .hex (no labels) to debug it">Load .hex…</button>
-      <button id="btn-example" title="Open the example program">Example</button>
-      <input type="file" id="file-open" accept=".asm,.s,.txt" multiple hidden>
-      <input type="file" id="file-hex" accept=".hex,.txt" hidden>
+  <!-- left: files and options -->
+  <aside class="panel" id="sidebar">
+    <div class="side-head">
+      <span>Files</span>
+      <span class="side-actions">
+        <button id="btn-new" class="icon" title="New file">＋</button>
+        <button id="btn-open" class="icon" title="Open files from the computer">⇪</button>
+      </span>
     </div>
-    <div class="editor" id="editor">
-      <div class="gutter" id="gutter"></div>
-      <div class="code-wrap">
-        <pre class="highlight" id="highlight" aria-hidden="true"></pre>
-        <textarea id="code" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div id="new-menu" class="menu hidden">
+      <button data-new="blocks"><span class="lang lang-blocks">▦</span> Blocks <small>drag and drop, makes Lisp</small></button>
+      <button data-new="lisp"><span class="lang lang-lisp">λ</span> Lisp <small>.lisp, compiled by lispc</small></button>
+      <button data-new="asm"><span class="lang lang-asm">≡</span> Assembly <small>.asm</small></button>
+    </div>
+    <div id="file-list" class="file-list"></div>
+    <div class="side-head"><span>Examples</span></div>
+    <div id="example-list" class="file-list examples"></div>
+    <div class="side-head"><span>Options</span></div>
+    <div class="options">
+      <label title="How many instructions to run per screen refresh while running">Speed
+        <select id="speed">
+          <option value="84000">real time (1 vblank / frame)</option>
+          <option value="2000">slow (2k / frame)</option>
+          <option value="200">very slow (200 / frame)</option>
+          <option value="1000000" selected>fast (1M / frame)</option>
+        </select>
+      </label>
+      <label class="check" title="Lisp programs only. The IDE has no OS, so the heap would be empty (HP = HL = 0) and the first cons, lambda or vector would trap HEAP_FULL. On: HP/HL = 0x14000–0x18000 in main memory, as the lispc tests do.">
+        <input type="checkbox" id="opt-heap" checked> Lisp heap</label>
+      <label class="check" title="Like the emu --min flag: [opt] instructions and out trap UNIMPL, as on the minimal CPU">
+        <input type="checkbox" id="opt-min"> --min <small>minimal CPU</small></label>
+      <button id="btn-load-hex" title="Load a .hex (no labels) to debug it">Load .hex…</button>
+    </div>
+    <input type="file" id="file-open" accept=".asm,.s,.lisp,.scm,.blocks,.txt" multiple hidden>
+    <input type="file" id="file-hex" accept=".hex,.txt" hidden>
+  </aside>
+
+  <!-- middle: the editor -->
+  <section class="panel" id="editor-panel">
+    <div class="editor-head">
+      <span id="file-title" class="file-title"></span>
+      <span class="spacer"></span>
+      <span id="blocks-actions" class="group hidden">
+        <button id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
+        <button id="btn-redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+        <button id="btn-cleanup" title="Line the blocks up">Clean up</button>
+        <label class="check" title="Show the Lisp the blocks make"><input type="checkbox" id="opt-preview" checked> Lisp</label>
+        <button id="btn-to-lisp" title="Make a .lisp file from these blocks, to go on by typing">→ .lisp file</button>
+      </span>
+      <button id="btn-save" title="Download this file (Ctrl+S)">Save</button>
+    </div>
+    <div class="editor-body">
+      <div class="editor" id="editor">
+        <div class="gutter" id="gutter"></div>
+        <div class="code-wrap">
+          <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+          <textarea id="code" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div class="blocks-area hidden" id="blocks-area">
+        <div id="blocks-host" class="blocks-host"></div>
+        <div id="preview" class="preview">
+          <div class="preview-head">Lisp <small>made from the blocks; click a line to find its block</small></div>
+          <pre id="preview-code" class="preview-code"></pre>
+        </div>
       </div>
     </div>
-    <div class="bottom-tabs">
-      <button class="btab active" data-pane="problems">Problems <span id="problem-count"></span></button>
-      <button class="btab" data-pane="console">Output <span id="out-count"></span></button>
-      <button class="btab" data-pane="history">History</button>
+    <div class="dock">
+      <div class="dock-tabs">
+        <button class="dtab active" data-pane="problems">Problems <span id="problem-count"></span></button>
+        <button class="dtab" data-pane="console">Output <span id="out-count"></span></button>
+        <button class="dtab" data-pane="generated">Compiled assembly</button>
+        <button class="dtab" data-pane="history">History</button>
+      </div>
+      <div class="dock-pane" id="pane-problems"></div>
+      <div class="dock-pane hidden" id="pane-console"></div>
+      <div class="dock-pane hidden" id="pane-generated"><div class="muted">Build a Lisp or blocks file to see what lispc makes of it.</div></div>
+      <div class="dock-pane hidden" id="pane-history"></div>
     </div>
-    <div class="bottom-pane" id="pane-problems"></div>
-    <div class="bottom-pane hidden" id="pane-console"></div>
-    <div class="bottom-pane hidden" id="pane-history"></div>
   </section>
 
-  <!-- middle: listing -->
-  <section class="panel" id="listing-panel">
-    <h2>Listing <small>click an address for a breakpoint</small></h2>
-    <div id="listing" class="listing"></div>
-  </section>
-
-  <!-- right: state -->
-  <section class="panel scroll" id="state-panel">
-    <details open>
-      <summary>Registers</summary>
-      <div id="regs" class="regs"></div>
-    </details>
-    <details open>
-      <summary>Call stack</summary>
-      <div id="frames"></div>
-    </details>
-    <details open>
-      <summary>Stack <small>top first</small></summary>
-      <div id="stack" class="words"></div>
-    </details>
-    <details open>
-      <summary>Screen</summary>
-      <div class="screen-row">
-        <canvas id="screen" width="160" height="120"></canvas>
-        <div class="screen-side">
-          <label>Show
-            <select id="fb-select">
+  <!-- right: the machine -->
+  <section class="panel" id="debug-panel">
+    <div class="resizer" id="resizer" title="Drag to resize"></div>
+    <details open class="device">
+      <summary>Device <small>screen, HEX, LEDs, switches</small></summary>
+      <div class="device-body">
+        <div class="screen-box">
+          <canvas id="screen" width="160" height="120"></canvas>
+          <div class="screen-bar">
+            <select id="fb-select" title="Which frame buffer to show">
               <option value="display" selected>what the board shows</option>
               <option value="0f">task 0 front</option><option value="0b">task 0 back</option>
               <option value="1f">task 1 front</option><option value="1b">task 1 back</option>
               <option value="2f">task 2 front</option><option value="2b">task 2 back</option>
               <option value="3f">task 3 front</option><option value="3b">task 3 back</option>
             </select>
-          </label>
-          <div id="screen-info" class="muted"></div>
+            <span id="screen-info" class="muted"></span>
+          </div>
+        </div>
+        <div class="board" title="HEX bits are 0 = on, so all segments light up after reset">
+          <div class="hexes" id="hexes"></div>
+          <div class="leds" id="leds"></div>
+          <div class="switches" id="switches"></div>
         </div>
       </div>
     </details>
-    <details open>
-      <summary>Board <small>HEX bits are 0 = on, so all segments light up after reset</small></summary>
-      <div class="board">
-        <div class="hexes" id="hexes"></div>
-        <div class="leds" id="leds"></div>
-        <div class="switches" id="switches"></div>
+    <div class="dbg-tabs">
+      <button class="gtab active" data-pane="listing">Listing</button>
+      <button class="gtab" data-pane="state">Registers &amp; stack</button>
+      <button class="gtab" data-pane="memory">Memory</button>
+    </div>
+    <div class="dbg-body">
+      <div class="gpane" id="gpane-listing">
+        <div class="pane-note">Click an address for a breakpoint.</div>
+        <div id="listing" class="listing"></div>
       </div>
-    </details>
-    <details>
-      <summary>Memory</summary>
-      <div class="mem-bar">
-        <input id="mem-addr" value="0x0000" size="12">
-        <button id="mem-go">Go</button>
-        <button id="mem-sp">SP</button>
-        <button id="mem-prev">↑</button>
-        <button id="mem-next">↓</button>
+      <div class="gpane hidden" id="gpane-state">
+        <h3>Registers</h3>
+        <div id="regs" class="regs"></div>
+        <h3>Call stack</h3>
+        <div id="frames"></div>
+        <h3>Stack <small>top first</small></h3>
+        <div id="stack" class="words"></div>
+        <h3 id="inspect-box">Inspector <small>click a pointer value</small></h3>
+        <div id="inspector" class="muted">Click a cons / object / closure value in the stack or memory.</div>
       </div>
-      <div id="memory" class="memory"></div>
-    </details>
-    <details open id="inspect-box">
-      <summary>Inspector <small>click a pointer value</small></summary>
-      <div id="inspector" class="muted">Click a cons / object / closure value in the stack or memory.</div>
-    </details>
+      <div class="gpane hidden" id="gpane-memory">
+        <div class="mem-bar">
+          <input id="mem-addr" value="0x0000" size="12">
+          <button id="mem-go">Go</button>
+          <button id="mem-sp">SP</button>
+          <button id="mem-heap" title="The Lisp heap">Heap</button>
+          <button id="mem-prev">↑</button>
+          <button id="mem-next">↓</button>
+        </div>
+        <div id="memory" class="memory"></div>
+      </div>
+    </div>
   </section>
 </main>
 
+<script src="blocks.js"></script>
 <script src="ide.js"></script>
 </body>
 </html>
