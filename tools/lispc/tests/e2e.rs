@@ -48,7 +48,16 @@ fn run_with(asm_src: &str, heap: Option<(u32, u32)>) -> u32 {
 
 /// 同 `run_with`，另外回傳停下來時的機器，給要看暫存器、記憶體的測試用。
 fn run_machine(asm_src: &str, heap: Option<(u32, u32)>) -> (u32, Machine) {
-    let mut m = run_to_halt(asm_src, heap);
+    run_machine_preload(asm_src, heap, &[])
+}
+
+/// 同 `run_machine`，開機前先把 `preload` 的每個 `(位址, 字)` 寫進記憶體（給 `let-word` 的測試用）。
+fn run_machine_preload(
+    asm_src: &str,
+    heap: Option<(u32, u32)>,
+    preload: &[(u32, u32)],
+) -> (u32, Machine) {
+    let mut m = run_to_halt_preload(asm_src, heap, preload);
     // trap 進入點表（位址 0 開始、`.org 516` 之前）的空格是 assembler 填的 `halt`
     // （os.md 第 7 題），trap 也會停在 halt。正常結束的 halt 在 lisp.start 裡。
     if m.pc < TRAP_TABLE_END {
@@ -83,6 +92,11 @@ fn run_expect_trap(asm_src: &str) -> u32 {
 
 /// 組譯、開機、跑到 `halt`，不管停在哪裡都回傳機器。沒停或模擬器出錯就讓測試失敗。
 fn run_to_halt(asm_src: &str, heap: Option<(u32, u32)>) -> Machine {
+    run_to_halt_preload(asm_src, heap, &[])
+}
+
+/// 同 `run_to_halt`，程式放好之後、開始跑之前先寫入 `preload`。
+fn run_to_halt_preload(asm_src: &str, heap: Option<(u32, u32)>, preload: &[(u32, u32)]) -> Machine {
     let assembled = asm::assemble(&[("e2e.s".to_string(), asm_src.to_string())])
         .unwrap_or_else(|_| panic!("assemble failed:\n{asm_src}"));
     let program: Vec<u32> = assembled
@@ -95,6 +109,9 @@ fn run_to_halt(asm_src: &str, heap: Option<(u32, u32)>) -> Machine {
 
     let mut m = Machine::new();
     m.mem.write_words(0, &program).expect("program too big");
+    for &(addr, word) in preload {
+        m.mem.write_u32(addr, word).expect("cannot preload word");
+    }
 
     // 代替 OS 開機（docs/os.md 3a）：HP、HL 設成 0，ENV 設成 0（NIL）。
     // GB 照 3a 由程式自己設，harness 不設。
@@ -579,7 +596,11 @@ fn int_pool_same_value_once() {
     let src = "(define (main) (+ 100000 100000))";
     assert_eq!(eval(src), fix(200000));
     let asm = compile(src);
-    assert_eq!(asm.matches(&format!(".word {}", 100000 << 3)).count(), 1, "{asm}");
+    assert_eq!(
+        asm.matches(&format!(".word {}", 100000 << 3)).count(),
+        1,
+        "{asm}"
+    );
 }
 
 /// 全域變數的初始值是大整數：在 init 裡讀常數池，再寫進全域區。
@@ -591,13 +612,376 @@ fn int_pool_in_global_init() {
     );
 }
 
-// ---- lispc 還沒寫到的 ----
+// ---- 字元常數（codegen.md「常數」：`pushi 碼`、`settag char`）----
+// 答案是 CHAR 的 tagged 值 `(碼 << 3) | 0b100`。language.md 只允許 ASCII 33–126
+// 和三個名稱（9、10、32），所以都放得進 `pushi`。
 
 #[test]
-#[ignore = "LIR 還沒有字元常數（lir/lower.rs 的 Operand::Char）"]
 fn return_char() {
     assert_eq!(eval("(define (main) #\\A)"), chr('A'));
 }
+
+#[test]
+fn char_visible_range_ends() {
+    // visible-char 的兩端：`!`（33）、`~`（126）。
+    assert_eq!(eval("(define (main) #\\!)"), chr('!'));
+    assert_eq!(eval("(define (main) #\\~)"), chr('~'));
+}
+
+#[test]
+fn char_names() {
+    assert_eq!(eval("(define (main) #\\space)"), chr(' '));
+    assert_eq!(eval("(define (main) #\\newline)"), chr('\n'));
+    assert_eq!(eval("(define (main) #\\tab)"), chr('\t'));
+}
+
+#[test]
+fn char_to_integer() {
+    // `settag fixnum` 只換 tag，值不變：(char->integer #\A) + 1 = 66。
+    assert_eq!(eval("(define (main) (+ (char->integer #\\A) 1))"), fix(66));
+}
+
+#[test]
+fn char_is_char() {
+    assert_eq!(eval("(define (main) (char? #\\a))"), TRUE);
+    assert_eq!(eval("(define (main) (fixnum? #\\a))"), NIL);
+}
+
+#[test]
+fn char_eq_integer_to_char() {
+    // (integer->char 65) 和 #\A 是同一個 tagged 值，`eq` 得 #t。
+    assert_eq!(eval("(define (main) (eq? (integer->char 65) #\\A))"), TRUE);
+}
+
+#[test]
+fn char_as_argument_and_let() {
+    assert_eq!(
+        eval("(define (id c) c)\n(define (main) (let ((x #\\z)) (id x)))"),
+        chr('z')
+    );
+}
+
+#[test]
+fn char_in_global_init() {
+    assert_eq!(eval("(define g #\\Q)\n(define (main) g)"), chr('Q'));
+}
+
+// ---- let-word（codegen.md「32 位元的字」）----
+// harness 開機前在 WORD_ADDR 寫好一個字，Lisp 程式只用 `let-word` 讀，不經過 `mem-set2!`，
+// 所以這裡只測 `let-word`。WORD_ADDR = 0x4000 放得進 `pushi`，在程式碼和全域區後面，
+// 也在 stack（0x10000 起）和 HEAP（0x14000 起）前面。
+// hi 是 `rshr 16`（邏輯右移），lo 是 `rand 0xFFFF`，兩個都是 0 到 65535。
+
+const WORD_ADDR: u32 = 0x4000;
+
+fn eval_word(src: &str, word: u32) -> u32 {
+    run_machine_preload(&compile(src), None, &[(WORD_ADDR, word)]).0
+}
+
+#[test]
+fn let_word_hi() {
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 h))", 0xDEAD_BEEF),
+        fix(0xDEAD)
+    );
+}
+
+#[test]
+fn let_word_lo() {
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 l))", 0xDEAD_BEEF),
+        fix(0xBEEF)
+    );
+}
+
+#[test]
+fn let_word_both_halves() {
+    // 0xDEAD - 0xBEEF = 57005 - 48879 = 8126；分得出 hi、lo 有沒有放反。
+    assert_eq!(
+        eval_word(
+            "(define (main) (let-word (h l) 16384 (- h l)))",
+            0xDEAD_BEEF
+        ),
+        fix(8126)
+    );
+}
+
+#[test]
+fn let_word_hi_is_unsigned() {
+    // bit 31 是 1：右移要補 0（`rshr`），不能補符號位（`rsar`），否則不是 65535。
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 h))", 0xFFFF_0000),
+        fix(0xFFFF)
+    );
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 l))", 0xFFFF_0000),
+        fix(0)
+    );
+}
+
+#[test]
+fn let_word_lo_is_unsigned() {
+    // bit 15 是 1：lo 是 32768，不是負數；hi 是 0，高半沒有混進 lo。
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 l))", 0x0000_8000),
+        fix(0x8000)
+    );
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 h))", 0x0000_8000),
+        fix(0)
+    );
+}
+
+#[test]
+fn let_word_computed_address() {
+    // 位址是算出來的值：16380 + 4 = 16384。
+    assert_eq!(
+        eval_word(
+            "(define (main) (let-word (h l) (+ 16380 4) h))",
+            0x1234_5678
+        ),
+        fix(0x1234)
+    );
+}
+
+#[test]
+fn let_word_address_from_argument() {
+    assert_eq!(
+        eval_word(
+            "(define (rd a) (let-word (h l) a l))\n(define (main) (rd 16384))",
+            0x1234_5678
+        ),
+        fix(0x5678)
+    );
+}
+
+#[test]
+fn let_word_slots_do_not_clash() {
+    // hi、lo 各佔一格 local，和外面的 let 變數、裡面的 let 變數分開：
+    // a = 1，h = 2，l = 3，b = 4，a + h + l + b = 10。
+    assert_eq!(
+        eval_word(
+            "(define (main) (let ((a 1)) (let-word (h l) 16384 (let ((b 4)) (+ a h l b)))))",
+            0x0002_0003
+        ),
+        fix(10)
+    );
+}
+
+#[test]
+fn let_word_value_used_by_add() {
+    // let-word 不在最後一步：結果要留在 stack 上給外面的 `+`。
+    assert_eq!(
+        eval_word(
+            "(define (main) (+ 100 (let-word (h l) 16384 h)))",
+            0x0005_0000
+        ),
+        fix(105)
+    );
+}
+
+#[test]
+fn let_word_body_several_exprs() {
+    // 本體有好幾個運算式，結果是最後一個。
+    assert_eq!(
+        eval_word("(define (main) (let-word (h l) 16384 h 7 l))", 0x0001_0002),
+        fix(2)
+    );
+}
+
+#[test]
+fn let_word_set_variable() {
+    // `set!` hi（沒被 lambda 抓走，不放盒子）：寫的是 hi 那一格。
+    assert_eq!(
+        eval_word(
+            "(define (main) (let-word (h l) 16384 (set! h (+ h 10)) (- h l)))",
+            0x0005_0002
+        ),
+        fix(13)
+    );
+}
+
+#[test]
+fn let_word_boxed_variable() {
+    // lo 被 lambda 抓走又被 `set!`，在本體開頭放進盒子（codegen.md assignment conversion）。
+    // l = 2，lambda 把它改成 3，再讀到 3；h = 5 沒放盒子。5 + 3 = 8。
+    let asm =
+        compile("(define (main) (let-word (h l) 16384 ((lambda () (set! l (+ l 1)))) (+ h l)))");
+    assert_eq!(
+        run_machine_preload(&asm, Some(HEAP), &[(WORD_ADDR, 0x0005_0002)]).0,
+        fix(8)
+    );
+}
+
+#[test]
+fn let_word_reads_memory_once() {
+    // codegen.md：let-word 只讀一次記憶體。這個程式沒有別的記憶體存取，
+    // 輸出裡應該剛好一條 `load_32`。
+    let asm = compile("(define (main) (let-word (h l) 16384 (- h l)))");
+    let loads = asm
+        .lines()
+        .filter(|l| l.split(';').next().unwrap_or("").split_whitespace().next() == Some("load_32"))
+        .count();
+    assert_eq!(loads, 1, "{asm}");
+}
+
+// ---- mem-hi、mem-lo、mem-set2!（codegen.md「32 位元的字」）----
+// mem-hi、mem-lo 和 let-word 一樣，由 harness 先在 WORD_ADDR 寫好一個字。
+// mem-set2! 跑完之後直接讀模擬器的記憶體，不經過 let-word、mem-hi、mem-lo。
+
+/// 輸出裡有幾條 `load_32`（去掉註解，只看指令名稱）。
+fn count_load_32(asm: &str) -> usize {
+    asm.lines()
+        .filter(|l| l.split(';').next().unwrap_or("").split_whitespace().next() == Some("load_32"))
+        .count()
+}
+
+/// 跑 `src`，回傳 main 的結果和停下來時 WORD_ADDR 的字。WORD_ADDR 一開始是 `init`。
+fn eval_store(src: &str, init: u32) -> (u32, u32) {
+    let (top, mut m) = run_machine_preload(&compile(src), None, &[(WORD_ADDR, init)]);
+    let word = m.mem.peek_u32(WORD_ADDR).expect("cannot read WORD_ADDR");
+    (top, word)
+}
+
+#[test]
+fn mem_hi() {
+    assert_eq!(
+        eval_word("(define (main) (mem-hi 16384))", 0xDEAD_BEEF),
+        fix(0xDEAD)
+    );
+}
+
+#[test]
+fn mem_lo() {
+    // 0xDEADBEEF 的低半是 0xBEEF；高半要清掉（`rand 0xFFFF`），
+    // 不然結果不是 0xBEEF，或是放不進 FIXNUM 而觸發 OVERFLOW。
+    assert_eq!(
+        eval_word("(define (main) (mem-lo 16384))", 0xDEAD_BEEF),
+        fix(0xBEEF)
+    );
+}
+
+#[test]
+fn mem_lo_small_high_half() {
+    // 高半不是 0 但結果放得進 FIXNUM：高半沒清掉的話得到 0x12345678，不是 0x5678。
+    assert_eq!(
+        eval_word("(define (main) (mem-lo 16384))", 0x1234_5678),
+        fix(0x5678)
+    );
+}
+
+#[test]
+fn mem_hi_is_unsigned() {
+    // bit 31 是 1：右移要補 0（`rshr`），得 65535。
+    assert_eq!(
+        eval_word("(define (main) (mem-hi 16384))", 0xFFFF_0000),
+        fix(0xFFFF)
+    );
+}
+
+#[test]
+fn mem_lo_is_unsigned() {
+    // bit 15 是 1：lo 是 32768，不是負數。
+    assert_eq!(
+        eval_word("(define (main) (mem-lo 16384))", 0x0000_8000),
+        fix(0x8000)
+    );
+}
+
+#[test]
+fn mem_hi_lo_computed_address() {
+    assert_eq!(
+        eval_word(
+            "(define (main) (- (mem-hi (+ 16380 4)) (mem-lo (+ 16380 4))))",
+            0xDEAD_BEEF
+        ),
+        fix(8126)
+    );
+}
+
+#[test]
+fn mem_hi_lo_read_once_each() {
+    // codegen.md：mem-hi、mem-lo 是 let-word 的前半或後半，各讀一次記憶體。
+    assert_eq!(count_load_32(&compile("(define (main) (mem-hi 16384))")), 1);
+    assert_eq!(count_load_32(&compile("(define (main) (mem-lo 16384))")), 1);
+}
+
+#[test]
+fn mem_set2_writes_word() {
+    // hi = 0xDEAD（57005），lo = 0xBEEF（48879），合成 0xDEADBEEF。結果是 #nil。
+    assert_eq!(
+        eval_store("(define (main) (mem-set2! 16384 57005 48879))", 0),
+        (NIL, 0xDEAD_BEEF)
+    );
+}
+
+#[test]
+fn mem_set2_hi_not_swapped() {
+    // hi、lo 很好分：放反的話是 0x00020001。
+    assert_eq!(
+        eval_store("(define (main) (mem-set2! 16384 1 2))", 0).1,
+        0x0001_0002
+    );
+}
+
+#[test]
+fn mem_set2_overwrites_whole_word() {
+    // 原本是 0xFFFFFFFF；寫 0、0 之後整個字是 0，沒有留下舊的位元。
+    assert_eq!(
+        eval_store("(define (main) (mem-set2! 16384 0 0))", 0xFFFF_FFFF).1,
+        0
+    );
+}
+
+#[test]
+fn mem_set2_top_bits() {
+    // hi 的 bit 15 變成字的 bit 31；lo 的 bit 15 留在 bit 15，不會進到高半。
+    assert_eq!(
+        eval_store("(define (main) (mem-set2! 16384 32768 32768))", 0).1,
+        0x8000_8000
+    );
+    assert_eq!(
+        eval_store("(define (main) (mem-set2! 16384 65535 65535))", 0).1,
+        0xFFFF_FFFF
+    );
+}
+
+#[test]
+fn mem_set2_computed_operands() {
+    // 三個運算元都是算出來的值：位址 16380 + 4，hi 3 * 4 = 12，lo 10 - 3 = 7。
+    assert_eq!(
+        eval_store(
+            "(define (main) (mem-set2! (+ 16380 4) (* 3 4) (- 10 3)))",
+            0
+        )
+        .1,
+        0x000C_0007
+    );
+}
+
+#[test]
+fn mem_set2_from_arguments() {
+    assert_eq!(
+        eval_store(
+            "(define (wr a h l) (mem-set2! a h l))\n(define (main) (wr 16384 4660 22136))",
+            0
+        )
+        .1,
+        0x1234_5678
+    );
+}
+
+#[test]
+fn mem_set2_then_let_word() {
+    // 寫進去再用 let-word 讀出來：h - l = 0xDEAD - 0xBEEF = 8126。
+    let (top, word) = eval_store(
+        "(define (main) (mem-set2! 16384 57005 48879) (let-word (h l) 16384 (- h l)))",
+        0,
+    );
+    assert_eq!((top, word), (fix(8126), 0xDEAD_BEEF));
+}
+
+// ---- lispc 還沒寫到的 ----
 
 #[test]
 fn call_function() {
