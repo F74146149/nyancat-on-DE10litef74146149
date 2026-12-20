@@ -23,6 +23,7 @@ pub struct Block {
 }
 
 pub enum Expr {
+    Char(char),
     Int(i32),
     Arg(u8),
     Slot(u8),
@@ -43,6 +44,7 @@ pub enum Place {
 pub enum Stmt {
     Set(Place, Expr),
     Eval(Expr),
+    LetWord { hi: u8, lo: u8, addr: Expr },
 }
 
 pub enum Term {

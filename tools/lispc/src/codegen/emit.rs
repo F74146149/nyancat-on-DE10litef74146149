@@ -125,6 +125,24 @@ impl<'a> Emitter<'a> {
                 self.expr(e);
                 self.inst("drop");
             }
+            lir::Stmt::LetWord { hi, lo, addr } => {
+                self.expr(addr);
+                self.inst("fixraw");
+                self.inst("load_32");
+                self.inst("dup");
+
+                // hi part
+                self.inst("pushraw 16");
+                self.inst("rshr");
+                self.inst("rawfix");
+                self.inst(format!("stlocal {hi}"));
+
+                // lo part
+                self.inst("pushraw 0xFFFF");
+                self.inst("rand");
+                self.inst("rawfix");
+                self.inst(format!("stlocal {lo}"));
+            }
         }
     }
 
@@ -248,6 +266,15 @@ impl<'a> Emitter<'a> {
 
                 self.inst(format!("makeclosure lisp.fn{f}"))
             }
+            lir::Expr::Char(char) => {
+                let char = *char as u32;
+                if char <= 0x7fff {
+                    self.inst(format!("pushi {char}"));
+                    self.inst("settag char")
+                } else {
+                    self.load_pool((char << 3 | 0b100) as i32)
+                }
+            }
         }
     }
 
@@ -313,7 +340,7 @@ impl<'a> Emitter<'a> {
                 self.inst("fixraw");
                 self.inst("load_32");
                 self.inst("pushraw 0xFFFF");
-                self.inst("ror");
+                self.inst("rand");
                 self.inst("rawfix")
             }
             K::MemSet => {

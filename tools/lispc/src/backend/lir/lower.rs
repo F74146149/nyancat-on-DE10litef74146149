@@ -84,6 +84,14 @@ impl Lower<'_> {
             mir::Inst::ReadGlobal { dst, .. } => {
                 lir::Stmt::Set(lir::Place::Slot(self.temp_slot(*dst)), self.value(inst))
             }
+            mir::Inst::LetWord { hi, lo, addr } => {
+                let addr = self.operand(*addr);
+                lir::Stmt::LetWord {
+                    hi: hi.idx() as u8,
+                    lo: lo.idx() as u8,
+                    addr,
+                }
+            }
             _ => todo!(),
         }
     }
@@ -165,7 +173,7 @@ impl Lower<'_> {
             Operand::Int(v) => Expr::Int(v.get()),
             Operand::Nil => Expr::Nil,
             Operand::True => Expr::True,
-            Operand::Char(_) => todo!("步驟 7"),
+            Operand::Char(c) => Expr::Char(c),
         }
     }
 
