@@ -1,9 +1,15 @@
 use std::fmt::Write as _;
 
-use crate::backend::{hir::PrimOpKind, lir};
+use crate::backend::{
+    hir::PrimOpKind,
+    lir::{self, Callee},
+};
 
 pub fn emit(p: &lir::Program, entry: usize) -> String {
-    let mut e = Emitter { out: String::new() };
+    let mut e = Emitter {
+        out: String::new(),
+        cur: String::new(),
+    };
     e.runtime(entry);
     e.func(&p.init, "lisp.init");
     for (i, f) in p.funcs.iter().enumerate() {
@@ -14,6 +20,8 @@ pub fn emit(p: &lir::Program, entry: usize) -> String {
 
 struct Emitter {
     out: String,
+    /// 目前正在輸出的函式的 label
+    cur: String,
 }
 
 impl Emitter {
@@ -37,6 +45,8 @@ impl Emitter {
 
     fn func(&mut self, f: &lir::Func, label: &str) {
         self.label(label);
+        self.cur = label.to_string();
+
         if f.n_slots > 0 {
             self.inst(format!("enter {}", f.n_slots));
         }
@@ -115,6 +125,17 @@ impl Emitter {
             lir::Expr::Nil => self.inst("pushnil"),
             lir::Expr::True => self.inst("pusht"),
             lir::Expr::Int(_) => todo!(),
+            lir::Expr::Call(callee, args) => {
+                for arg in args.iter().rev() {
+                    self.expr(arg);
+                }
+                match callee {
+                    Callee::Func(funcid) => {
+                        self.inst(format!("call lisp.fn{}, {}", funcid, args.len()))
+                    }
+                    Callee::SelfFn => self.inst(format!("call {}, {}", self.cur, args.len())),
+                }
+            }
         }
     }
 

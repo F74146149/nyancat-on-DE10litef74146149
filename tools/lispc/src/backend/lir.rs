@@ -1,12 +1,7 @@
 mod lower;
 pub use lower::*;
 
-use crate::{
-    I29,
-    backend::hir::{ExternDef, ExternId, FuncId, GlobalId, PrimOpKind},
-    backend::mir::{BlockId, LetVarId, TempId},
-    frontend::ast::Span,
-};
+use crate::backend::hir::PrimOpKind;
 
 pub struct Program {
     pub funcs: Vec<Func>,
@@ -32,6 +27,7 @@ pub enum Expr {
     Prim(PrimOpKind, Vec<Expr>),
     Nil,
     True,
+    Call(Callee, Vec<Expr>),
 }
 
 pub enum Stmt {
@@ -48,4 +44,9 @@ pub enum Term {
     },
     /// 值是 #nil 時走第二個
     Branch(Expr, usize, usize),
+}
+
+pub enum Callee {
+    Func(usize),
+    SelfFn,
 }

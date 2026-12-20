@@ -57,7 +57,9 @@ impl Lower<'_> {
     /// 這條 inst 的結果要放到哪裡
     fn stmt(&self, inst: &mir::Inst) -> lir::Stmt {
         match inst {
-            mir::Inst::ReadVar { dst, .. } | mir::Inst::Prim { dst, .. } => {
+            mir::Inst::ReadVar { dst, .. }
+            | mir::Inst::Prim { dst, .. }
+            | mir::Inst::Call { dst, .. } => {
                 lir::Stmt::SetSlot(self.temp_slot(*dst), self.value(inst))
             }
             _ => todo!(),
@@ -75,6 +77,17 @@ impl Lower<'_> {
                 mir::Var::Let(l) => lir::Expr::Slot(l.idx() as u8),
                 mir::Var::Cap(i) => todo!(),
             },
+            mir::Inst::Call { callee, args, .. } => {
+                let callee = match callee {
+                    mir::Callee::Func(func_id) => lir::Callee::Func(func_id.idx()),
+                    mir::Callee::SelfFn => lir::Callee::SelfFn,
+                    mir::Callee::Extern(extern_id) => todo!(),
+                    mir::Callee::Closure(operand) => todo!(),
+                };
+                let args = args.iter().map(|op| self.operand(*op)).collect();
+
+                lir::Expr::Call(callee, args)
+            }
             _ => todo!(),
         }
     }
