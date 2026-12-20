@@ -7,30 +7,41 @@ use crate::backend::{
 
 pub fn emit(p: &lir::Program, entry: usize) -> String {
     let mut e = Emitter {
+        p,
         out: String::new(),
         cur: String::new(),
     };
+
+    e.init();
     e.runtime(entry);
     e.func(&p.init, "lisp.init");
     for (i, f) in p.funcs.iter().enumerate() {
         e.func(f, &format!("lisp.fn{i}"));
     }
+    e.globals();
+
     e.out
 }
 
-struct Emitter {
+struct Emitter<'a> {
+    p: &'a lir::Program,
     out: String,
     /// 目前正在輸出的函式的 label
     cur: String,
 }
 
-impl Emitter {
+impl<'a> Emitter<'a> {
     fn inst(&mut self, s: impl AsRef<str>) {
         let _ = writeln!(self.out, "        {}", s.as_ref());
     }
 
     fn label(&mut self, l: &str) {
         let _ = writeln!(self.out, "{l}:");
+    }
+
+    fn init(&mut self) {
+        self.inst("pushraw lisp.globals");
+        self.inst("wrreg gb");
     }
 
     fn runtime(&mut self, entry: usize) {
@@ -41,6 +52,17 @@ impl Emitter {
         self.inst("drop");
         self.inst(format!("call lisp.fn{entry}, 0"));
         self.inst("halt");
+    }
+
+    fn globals(&mut self) {
+        self.inst(format!("        .word {}", self.p.n_globals));
+        self.inst("lisp.globals:");
+        self.inst(
+            (0..self.p.n_globals)
+                .map(|_| "        .word 22")
+                .collect::<Vec<_>>()
+                .join("\n"),
+        );
     }
 
     fn func(&mut self, f: &lir::Func, label: &str) {
@@ -62,9 +84,13 @@ impl Emitter {
 
     fn stmt(&mut self, s: &lir::Stmt) {
         match s {
-            lir::Stmt::SetSlot(i, e) => {
+            lir::Stmt::Set(i, e) => {
                 self.expr(e);
-                self.inst(format!("stlocal {i}"));
+                match i {
+                    lir::Place::Arg(i) => self.inst(format!("starg {i}")),
+                    lir::Place::Slot(i) => self.inst(format!("stlocal {i}")),
+                    lir::Place::Global(i) => self.inst(format!("stglobal {i}")),
+                }
             }
             lir::Stmt::Eval(e) => {
                 self.expr(e);
@@ -133,8 +159,30 @@ impl Emitter {
                     Callee::Func(funcid) => {
                         self.inst(format!("call lisp.fn{}, {}", funcid, args.len()))
                     }
+                    Callee::Extern(eid) => {
+                        self.inst(format!("call {}, {}", self.p.externs[*eid], args.len()));
+                    }
                     Callee::SelfFn => self.inst(format!("call {}, {}", self.cur, args.len())),
+                    Callee::Closure(c) => {
+                        self.expr(c);
+                        self.inst(format!("callc {}", args.len()))
+                    }
                 }
+            }
+            lir::Expr::Cap(i) => self.inst(format!("ldenv {i}")),
+            lir::Expr::Global(i) => self.inst(format!("ldglobal {i}")),
+            lir::Expr::MakeClosure(f, caps) => {
+                if caps.is_empty() {
+                    self.inst("pushnil");
+                } else {
+                    for c in caps {
+                        self.expr(c);
+                    }
+
+                    self.inst(format!("makeenv {}", caps.len()));
+                }
+
+                self.inst(format!("makeclosure lisp.fn{f}"))
             }
         }
     }
@@ -144,6 +192,11 @@ impl Emitter {
             PrimOpKind::Add => self.inst("fxadd"),
             PrimOpKind::Sub => self.inst("fxsub"),
             PrimOpKind::Lt => self.inst("fxlt"),
+            PrimOpKind::Cons => self.inst("cons"),
+            PrimOpKind::Car => self.inst("car"),
+            PrimOpKind::Cdr => self.inst("cdr"),
+            PrimOpKind::SetCar => self.inst("rplaca"),
+            PrimOpKind::SetCdr => self.inst("rplacd"),
 
             _ => todo!(),
         }

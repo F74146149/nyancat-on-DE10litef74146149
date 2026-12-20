@@ -14,8 +14,15 @@ pub fn lower_program(p: &mir::Program<'_>) -> Result<lir::Program, Diag> {
     }
 
     let init = lower_func(&p.init)?;
+    let externs = p.externs.iter().map(|ext| ext.label.to_string()).collect();
+    let n_globals = p.n_globals;
 
-    Ok(lir::Program { funcs, init })
+    Ok(lir::Program {
+        funcs,
+        init,
+        externs,
+        n_globals,
+    })
 }
 
 struct Lower<'m> {
@@ -59,8 +66,23 @@ impl Lower<'_> {
         match inst {
             mir::Inst::ReadVar { dst, .. }
             | mir::Inst::Prim { dst, .. }
-            | mir::Inst::Call { dst, .. } => {
-                lir::Stmt::SetSlot(self.temp_slot(*dst), self.value(inst))
+            | mir::Inst::Call { dst, .. }
+            | mir::Inst::MakeClosure { dst, .. } => {
+                lir::Stmt::Set(lir::Place::Slot(self.temp_slot(*dst)), self.value(inst))
+            }
+            mir::Inst::WriteVar { var, val } => {
+                let arg = match var {
+                    mir::Var::Arg(i) => lir::Place::Arg(*i),
+                    mir::Var::Let(let_var_id) => lir::Place::Slot(let_var_id.idx() as u8),
+                    mir::Var::Cap(_) => unreachable!(),
+                };
+                lir::Stmt::Set(arg, self.operand(*val))
+            }
+            mir::Inst::WriteGlobal { g, val } => {
+                lir::Stmt::Set(lir::Place::Global(g.idx() as u16), self.operand(*val))
+            }
+            mir::Inst::ReadGlobal { dst, .. } => {
+                lir::Stmt::Set(lir::Place::Slot(self.temp_slot(*dst)), self.value(inst))
             }
             _ => todo!(),
         }
@@ -75,18 +97,25 @@ impl Lower<'_> {
             mir::Inst::ReadVar { var, .. } => match var {
                 mir::Var::Arg(i) => lir::Expr::Arg(*i),
                 mir::Var::Let(l) => lir::Expr::Slot(l.idx() as u8),
-                mir::Var::Cap(i) => todo!(),
+                mir::Var::Cap(i) => lir::Expr::Cap(*i as u8),
             },
+
             mir::Inst::Call { callee, args, .. } => {
                 let callee = match callee {
                     mir::Callee::Func(func_id) => lir::Callee::Func(func_id.idx()),
                     mir::Callee::SelfFn => lir::Callee::SelfFn,
-                    mir::Callee::Extern(extern_id) => todo!(),
-                    mir::Callee::Closure(operand) => todo!(),
+                    mir::Callee::Extern(extern_id) => lir::Callee::Extern(extern_id.idx()),
+                    mir::Callee::Closure(operand) => {
+                        lir::Callee::Closure(Box::new(self.operand(*operand)))
+                    }
                 };
                 let args = args.iter().map(|op| self.operand(*op)).collect();
 
                 lir::Expr::Call(callee, args)
+            }
+            mir::Inst::ReadGlobal { g, .. } => lir::Expr::Global(g.idx() as u16),
+            mir::Inst::MakeClosure { func, caps, .. } => {
+                lir::Expr::MakeClosure(func.idx(), caps.iter().map(|c| self.operand(*c)).collect())
             }
             _ => todo!(),
         }

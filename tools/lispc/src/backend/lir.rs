@@ -6,6 +6,8 @@ use crate::backend::hir::PrimOpKind;
 pub struct Program {
     pub funcs: Vec<Func>,
     pub init: Func,
+    pub externs: Vec<String>,
+    pub n_globals: u32,
 }
 
 pub struct Func {
@@ -28,10 +30,18 @@ pub enum Expr {
     Nil,
     True,
     Call(Callee, Vec<Expr>),
+    Cap(u8),                       // ldenv
+    Global(u16),                   // ldglobal
+    MakeClosure(usize, Vec<Expr>), // 函式編號、captures
+}
+pub enum Place {
+    Arg(u8),
+    Slot(u8),
+    Global(u16),
 }
 
 pub enum Stmt {
-    SetSlot(u8, Expr),
+    Set(Place, Expr),
     Eval(Expr),
 }
 
@@ -49,4 +59,6 @@ pub enum Term {
 pub enum Callee {
     Func(usize),
     SelfFn,
+    Extern(usize),
+    Closure(Box<Expr>),
 }
