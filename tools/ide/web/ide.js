@@ -465,7 +465,7 @@ function renderGenerated(name, hitLine) {
   if (!generated.length) { pane.append(el("div", "muted", "Build a Lisp or blocks file to see what lispc makes of it.")); return; }
   for (const g of generated) {
     if (name && g.name !== name) continue;
-    pane.append(el("div", "muted", g.runtime ? `; ${g.name} — Lisp runtime, added because the blocks call it` : `; ${g.name} — lispc's output for ${g.file}`));
+    pane.append(el("div", "muted", g.runtime ? `; ${g.name} — Lisp runtime, added because the program calls it` : `; ${g.name} — lispc's output for ${g.file}`));
     g.asm.split("\n").forEach((line, i) => {
       const d = el("div", "gen-line" + (hitLine === i + 1 ? " hit" : ""));
       d.innerHTML = `<span class="hl-paren">${String(i + 1).padStart(4)}  </span>` + (highlightAsm(line) || " ");
@@ -485,7 +485,6 @@ for (const b of document.querySelectorAll(".dtab")) b.onclick = () => showPane(b
 // ===== building =====
 
 let program = null;          // { words, labels, name, lisp }
-let runtimeFiles = [];       // [{ name, text }]: tools/lispc/rt/, from the wasm
 let listingRows = new Map(); // addr -> row element
 let breakpoints = new Set();
 let state = null;
@@ -512,15 +511,10 @@ function buildAndLoad() {
       sent.push({ name: f.name, text: f.text, lang: lang === "lisp" ? "lisp" : "asm" });
     }
   }
-  // Runtime files the blocks call (docs/lispc/codegen.md: blocks only; a
-  // .lisp file includes them itself). Skipped when an included file already
-  // defines the label, e.g. the person added make_vector.asm themselves.
-  const added = BlocksCore.runtimeFilesToAdd(Object.values(gens).flatMap((g) => g.runtime || []), runtimeFiles, sent);
-  for (const f of added) sent.push({ name: f.name, text: f.text, lang: "asm" });
   const r = guarded(() => wasm.call({ cmd: "build", files: sent }));
   if (!r) return;
   if (r.error) { problems = [{ text: r.error }]; renderProblems(); showPane("problems"); return; }
-  generated = [...(r.generated || []), ...added.map((f) => ({ file: null, name: f.name, asm: f.text, runtime: true }))];
+  generated = r.generated || [];
   renderGenerated();
   if (!r.ok) {
     problems = r.diagnostics.map((d) => {
@@ -1084,7 +1078,6 @@ document.addEventListener("keydown", (ev) => {
     await wasm.init();
     const rt = wasm.call({ cmd: "runtime" });
     if (rt && !rt.error) {
-      runtimeFiles = rt.files;
       BlocksCore.setRuntime(rt.funcs);
       blockEditor?.renderPalette();
       blockEditor?.updateDatalists();

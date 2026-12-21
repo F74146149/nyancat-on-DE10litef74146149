@@ -119,28 +119,11 @@ const HELPER_NEEDS = { "_fill-rect": ["_clamp", "_color-word"] };
 // Each is { name, params, label, file, decl }, decl being the `extern` line
 // the file gives. A call block whose name is one of them, when no function,
 // assembly function or global of the program has that name, makes the
-// generator put the `extern` at the top and ask for the file
-// (generate().runtime); the page adds that file to the build.
+// generator put the `extern` at the top (generate().runtime names its
+// file); the build request adds the file (tools/ide/src/rt.rs).
 let RUNTIME = [];
 function setRuntime(funcs) { RUNTIME = Array.isArray(funcs) ? funcs : []; }
 const runtimeFunc = (name) => RUNTIME.find((f) => f.name === name) || null;
-
-// The runtime files to add to a build: each of `wanted` (file names from
-// generate().runtime) found in `files` ([{ name, text }], from the wasm),
-// unless an assembly file already in `sent` ([{ name, text, lang }])
-// defines one of its `rt.` labels, e.g. the person added it themselves.
-function runtimeFilesToAdd(wanted, files, sent) {
-  const out = [];
-  for (const name of new Set(wanted)) {
-    const file = files.find((f) => f.name === name);
-    if (!file) continue;
-    const labels = [...file.text.matchAll(/^(rt\.[A-Za-z0-9_]+):/gm)].map((m) => m[1]);
-    const defines = (text, l) => text.split("\n").some((line) => line.trimStart().startsWith(l + ":"));
-    if (sent.some((f) => f.lang === "asm" && labels.some((l) => defines(f.text, l)))) continue;
-    out.push(file);
-  }
-  return out;
-}
 
 // ===== block types =====
 // parts: strings are labels; {f: name, type, def} a field; {in: name,
@@ -607,7 +590,7 @@ function fmt(n, col) {
   return out;
 }
 
-const BlocksCore = { DEFS, CATS, PALETTE, PALETTE_ORDER, paletteItems, makeFromPalette, setRuntime, runtimeFilesToAdd, makeBlock, parseWorkspace, serialize, generate, nameProblem, walk, splitNames };
+const BlocksCore = { DEFS, CATS, PALETTE, PALETTE_ORDER, paletteItems, makeFromPalette, setRuntime, makeBlock, parseWorkspace, serialize, generate, nameProblem, walk, splitNames };
 root.BlocksCore = BlocksCore;
 if (typeof module !== "undefined") module.exports = BlocksCore;
 

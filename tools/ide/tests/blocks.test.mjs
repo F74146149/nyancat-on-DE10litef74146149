@@ -209,25 +209,6 @@ test("the Runtime palette has a call block per function, set to its name and inp
   assert.ok(!C.serialize({ stacks: [{ x: 0, y: 0, blocks: [b] }] }).includes("rt."));
 }));
 
-test("runtime files to add: the wanted ones, once, unless an included file defines the label", () => {
-  const files = [
-    { name: "rt/make_vector.asm", text: "rt.make_vector:\n        ret\nrt.make_vector.loop:\n" },
-    { name: "rt/other.asm", text: "rt.two:\n        ret\n" },
-  ];
-  const lisp = { name: "t.blocks", text: "(define (main) 0)", lang: "lisp" };
-  const names = (list) => list.map((f) => f.name);
-  assert.deepEqual(names(C.runtimeFilesToAdd(["rt/make_vector.asm", "rt/make_vector.asm"], files, [lisp])), ["rt/make_vector.asm"]);
-  assert.deepEqual(names(C.runtimeFilesToAdd([], files, [lisp])), []);
-  assert.deepEqual(names(C.runtimeFilesToAdd(["rt/missing.asm"], files, [lisp])), []);
-  // The person added the file (under any name): not added again.
-  const own = { name: "make_vector.asm", text: "; mine\n  rt.make_vector:\n        ret\n", lang: "asm" };
-  assert.deepEqual(names(C.runtimeFilesToAdd(["rt/make_vector.asm", "rt/other.asm"], files, [lisp, own])), ["rt/other.asm"]);
-  // Only a definition counts: a call, a longer label or Lisp text do not.
-  const calls = { name: "a.asm", text: "        call rt.make_vector, 2\nrt.make_vectorx:\n", lang: "asm" };
-  const lispDef = { name: "b.lisp", text: "rt.make_vector:", lang: "lisp" };
-  assert.deepEqual(names(C.runtimeFilesToAdd(["rt/make_vector.asm"], files, [lisp, calls, lispDef])), ["rt/make_vector.asm"]);
-});
-
 test("without a runtime list the palette is empty and a call is a plain call", () => {
   assert.deepEqual(C.paletteItems("rt"), []);
   const g = gen([main(B("result", {}, { v: callB("make-vector", B("num", { v: "1" }), B("num", { v: "2" })) }))]);
@@ -353,7 +334,7 @@ test("screen blocks run on the minimal CPU (--min): no [opt] instruction", { ski
   assert.equal(r.state.frames_shown, 1);
 });
 
-test("a make-vector block builds with rt/make_vector.asm from the wasm and runs", { skip: !haveWasm && "web/ide.wasm not built" }, async () => {
+test("a make-vector block builds (the build adds rt/make_vector.asm) and runs", { skip: !haveWasm && "web/ide.wasm not built" }, async () => {
   const call = await ide();
   const rt = call({ cmd: "runtime" });
   C.setRuntime(rt.funcs);
@@ -363,11 +344,9 @@ test("a make-vector block builds with rt/make_vector.asm from the wasm and runs"
     const g = gen([main(B("result", {}, { v: callB("make-vector", B("num", { v: "3" }), B("num", { v: "7" })) }))]);
     assert.deepEqual(g.problems, []);
     assert.deepEqual(g.runtime, ["rt/make_vector.asm"]);
-    // The page adds the files the generator asks for (ide.js buildAndLoad).
-    const files = [{ name: "t.blocks", text: g.code, lang: "lisp" }];
-    for (const f of C.runtimeFilesToAdd(g.runtime, rt.files, files)) files.push({ name: f.name, text: f.text, lang: "asm" });
-    assert.equal(files.length, 2);
-    const built = call({ cmd: "build", files });
+    // Sent as the page does: only the Lisp; the build adds the runtime file.
+    const built = call({ cmd: "build", files: [{ name: "t.blocks", text: g.code, lang: "lisp" }] });
+    assert.deepEqual(built.generated.filter((x) => x.runtime).map((x) => x.name), ["rt/make_vector.asm"]);
     assert.equal(built.ok, true, JSON.stringify(built.diagnostics) + "\n" + g.code);
     call({ cmd: "load", words: built.words, labels: built.labels, min: false, regs: { hp: 0x14000, hl: 0x18000, env: 0 } });
     const r = call({ cmd: "run", max: 200000, until: null });

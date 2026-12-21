@@ -150,6 +150,10 @@ fn is_lisp(file: &Value, name: &str) -> bool {
 /// whatever its place in the list. Assembly files after it can hold the
 /// labels its `extern`s name.
 ///
+/// A Lisp program that calls a runtime function (`tools/lispc/rt/`) gets
+/// its file added after the others, unless one of them defines the label;
+/// it is listed in `generated` with `"runtime": true`.
+///
 /// The answer is the `assemble` answer plus `"lisp": true|false`,
 /// `"stage": "compile"|"assemble"` (where it failed) and
 /// `"generated": [{"file","name","asm"}]`, the compiler's output.
@@ -198,6 +202,15 @@ fn build(req: &Value) -> Result<Value, String> {
         }
     }
     let lisp = !generated.is_empty();
+    // Runtime files the Lisp program calls (tools/lispc/rt/, see src/rt.rs),
+    // unless an included file already defines the label. The program still
+    // writes the `extern` itself; blocks write it for the person.
+    if let Some((_, compiled)) = sources.first() {
+        for (name, text) in rt::needed(compiled, &asm_files) {
+            generated.push(json!({ "file": null, "name": name, "asm": text, "runtime": true }));
+            asm_files.push((name.to_string(), text.to_string()));
+        }
+    }
     sources.extend(asm_files);
 
     let mut answer = assemble_sources(&sources)?;

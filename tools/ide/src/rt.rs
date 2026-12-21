@@ -88,6 +88,42 @@ fn defines(text: &str, label: &str) -> bool {
     })
 }
 
+/// The labels a runtime file defines for callers: `rt.<name>:` with no
+/// second dot, so `rt.make_vector.loop` is left out.
+pub fn labels_in(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter_map(|l| l.trim_start().split_once(':').map(|(label, _)| label))
+        .filter(|label| {
+            label.strip_prefix("rt.").is_some_and(|rest| {
+                !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            })
+        })
+        .collect()
+}
+
+/// The runtime files a build needs: each file one of whose labels is used
+/// as an operand in `compiled` (lispc's output, e.g. `call rt.make_vector,
+/// 2`) and is not defined by any of `asm_files` (the person may have added
+/// the file themselves).
+pub fn needed<'a>(
+    compiled: &str,
+    asm_files: &[(String, String)],
+) -> Vec<(&'static str, &'static str)> {
+    let used = |label: &str| {
+        compiled.lines().any(|line| {
+            let code = line.split(';').next().unwrap_or("");
+            code.split(|c: char| c.is_whitespace() || c == ',')
+                .any(|tok| tok == label)
+        })
+    };
+    let defined = |label: &str| asm_files.iter().any(|(_, text)| defines(text, label));
+    files()
+        .iter()
+        .filter(|(_, text)| labels_in(text).into_iter().any(|l| used(l) && !defined(l)))
+        .copied()
+        .collect()
+}
+
 /// The `runtime` answer: `{"files":[{"name","text"}],"funcs":[{"name","params","label","file","decl"}]}`.
 pub fn answer() -> Value {
     let files: Vec<Value> = files()
