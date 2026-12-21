@@ -170,8 +170,6 @@ pub enum PrimOpKind {
     IsChar,
     /// `(procedure? x)`：`tagp closure`
     IsProcedure,
-    /// `(make-vector n x)`：之後由一個 pass 改寫成填值的迴圈
-    MakeVector,
     /// `(vector-ref v i)`：`objref`
     VectorRef,
     /// `(vector-set! v i x)`：`objset`
@@ -216,13 +214,6 @@ impl PrimOpKind {
                 }
             }
 
-            "make-vector" => {
-                if !(1..=2).contains(&argc) {
-                    Err(format!("expected 1 or 2 arguments but found {argc}"))
-                } else {
-                    Ok(Some(Self::MakeVector))
-                }
-            }
             _ => match Self::by_name(name) {
                 None => Ok(None),
                 Some(kind) => {
@@ -240,13 +231,13 @@ impl PrimOpKind {
     }
 
     /// 這個名字是不是內建運算。只看名字，不看參數個數：
-    /// `by_name` 查得到的，加上 `from_name` 自己處理的 `+`、`-`、`*`、`make-vector`。
+    /// `by_name` 查得到的，加上 `from_name` 自己處理的 `+`、`-`、`*`。
     pub fn is_builtin_name(name: &str) -> bool {
-        matches!(name, "+" | "-" | "*" | "make-vector") || Self::by_name(name).is_some()
+        matches!(name, "+" | "-" | "*") || Self::by_name(name).is_some()
     }
 
     /// 名字對到哪個運算，照 docs/lispc/codegen.md 的表抄的。只查名字，不檢查參數個數。
-    /// `+`、`-`、`*`、`make-vector` 不在這裡：它們的參數個數不固定
+    /// `+`、`-`、`*`不在這裡：它們的參數個數不固定
     /// （例如 `-` 要看個數才知道是 `Neg` 還是 `Sub`），由 `from_name` 自己處理。
     pub fn by_name(name: &str) -> Option<Self> {
         use PrimOpKind as PK;
@@ -296,7 +287,7 @@ impl PrimOpKind {
     }
 
     /// HIR 節點固定有幾個運算元。原始碼可以寫幾個參數不看這裡：
-    /// `(+ a b c)` 進 HIR 前拆成兩個 `Add`，`(make-vector n)` 補上 `#nil`。
+    /// `(+ a b c)` 進 HIR 前拆成兩個 `Add`。
     pub fn arity(self) -> usize {
         use PrimOpKind as PK;
         match self {
@@ -335,7 +326,6 @@ impl PrimOpKind {
             | PK::Cons
             | PK::SetCar
             | PK::SetCdr
-            | PK::MakeVector
             | PK::VectorRef
             | PK::MemSet => 2,
 

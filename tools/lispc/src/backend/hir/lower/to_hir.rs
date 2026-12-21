@@ -378,17 +378,11 @@ impl<'src> Lowerer<'src> {
                 if let A::Var(name) = &f.0 {
                     match PrimOpKind::from_name(name, args.len()) {
                         Ok(Some(kind)) => {
-                            let mut args: Vec<_> =
+                            let args: Vec<_> =
                                 args.iter().map(|item| self.lower_expr(item)).collect();
                             use PrimOpKind as PK;
 
-                            if matches!(kind, PK::MakeVector) && args.len() == 1 {
-                                args.push(Expr {
-                                    kind: ExprKind::Nil,
-                                    span,
-                                });
-                                ExprKind::PrimOp(kind, args)
-                            } else if matches!(kind, PK::Add | PK::Mul) {
+                            if matches!(kind, PK::Add | PK::Mul) {
                                 let make = |a: Expr, b: Expr| Expr {
                                     span: Span::from(a.span.start..b.span.end),
                                     kind: ExprKind::PrimOp(kind, vec![a, b]),

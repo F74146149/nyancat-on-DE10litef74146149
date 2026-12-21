@@ -361,6 +361,105 @@ fn extern_two_labels() {
     );
 }
 
+// ---- rt.make_vector（tools/lispc/rt/make_vector.asm，docs/lispc/codegen.md「cons 和 vector」）----
+// 照文件，要用的程式自己把它一起組譯：這裡接在 lispc 輸出的後面，再給 heap。
+
+/// `tools/lispc/rt/make_vector.asm` 的內容。
+const RT_MAKE_VECTOR: &str = include_str!("../rt/make_vector.asm");
+const EXTERN_MAKE_VECTOR: &str = "(extern (make-vector n x) rt.make_vector)\n";
+
+/// 宣告 `make-vector`、接上 rt，在有 heap 的機器上跑。
+fn eval_rt(body: &str) -> u32 {
+    let src = format!("{EXTERN_MAKE_VECTOR}{body}");
+    run_with(&format!("{}\n{RT_MAKE_VECTOR}", compile(&src)), Some(HEAP))
+}
+
+/// 長度是 `n`。
+#[test]
+fn rt_make_vector_length() {
+    assert_eq!(
+        eval_rt("(define (main) (vector-length (make-vector 5 7)))"),
+        fix(5)
+    );
+}
+
+/// 頭尾兩格都填成 `x`：迴圈從 `n − 1` 填到 0，兩端最容易差一格。
+#[test]
+fn rt_make_vector_fills_first_and_last() {
+    assert_eq!(
+        eval_rt("(define (main) (vector-ref (make-vector 5 7) 0))"),
+        fix(7)
+    );
+    assert_eq!(
+        eval_rt("(define (main) (vector-ref (make-vector 5 7) 4))"),
+        fix(7)
+    );
+}
+
+/// 每一格都是 `x`：7 + 7 + 7 = 21。
+#[test]
+fn rt_make_vector_fills_every_slot() {
+    assert_eq!(
+        eval_rt(
+            "(define (main) (let ((v (make-vector 3 7)))\n\
+               (+ (vector-ref v 0) (vector-ref v 1) (vector-ref v 2))))"
+        ),
+        fix(21)
+    );
+}
+
+/// `n` 是 0：配一個空的 vector，第一圈就結束。
+#[test]
+fn rt_make_vector_empty() {
+    assert_eq!(
+        eval_rt("(define (main) (vector-length (make-vector 0 7)))"),
+        fix(0)
+    );
+}
+
+/// `x` 是 `#nil`：沒有「省略 `x`」的寫法，要填 `#nil` 就自己寫。
+#[test]
+fn rt_make_vector_nil() {
+    assert_eq!(
+        eval_rt("(define (main) (vector-ref (make-vector 2 #nil) 1))"),
+        NIL
+    );
+}
+
+/// 全域變數的初始值配 vector，`main` 改一格再讀回來：9 + 長度 3 = 12。
+#[test]
+fn rt_make_vector_global() {
+    assert_eq!(
+        eval_rt(
+            "(define v (make-vector 3 #nil))\n\
+             (define (main) (begin (vector-set! v 1 9) (+ (vector-ref v 1) (vector-length v))))"
+        ),
+        fix(12)
+    );
+}
+
+/// `x` 本身是配出來的：每一格指到同一個 pair，讀回它的 car。
+#[test]
+fn rt_make_vector_of_pairs() {
+    assert_eq!(
+        eval_rt("(define (main) (car (vector-ref (make-vector 2 (cons 4 5)) 1)))"),
+        fix(4)
+    );
+}
+
+/// `n` 不是 FIXNUM：`allocv` 觸發 TYPE_ERROR（cause 1），停在 trap 表裡。
+#[test]
+fn rt_make_vector_not_fixnum_traps() {
+    let src = format!("{EXTERN_MAKE_VECTOR}(define (main) (make-vector #nil 0))");
+    let mut m = run_to_halt(&format!("{}\n{RT_MAKE_VECTOR}", compile(&src)), Some(HEAP));
+    assert!(
+        m.pc < TRAP_TABLE_END,
+        "expected a trap, halted at pc={:#x}",
+        m.pc
+    );
+    assert_eq!(m.reg.read(Sysreg::Cause).expect("CAUSE unset"), 1);
+}
+
 // ---- 寫變數（MIR 的 WriteVar、WriteGlobal）----
 
 /// `set!` 參數：emit 成 `starg 0`。1 改成 5 再加 1 得 6。

@@ -245,9 +245,11 @@ name = "ide"
 version = "0.1.0"
 dependencies = [
  "arbitrary-int",
+ "ariadne",
  "asm",
  "emu",
  "isa",
+ "lispc",
  "serde_json",
 ]
 

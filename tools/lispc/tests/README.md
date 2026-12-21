@@ -24,7 +24,7 @@ cargo test -p lispc --test cli                        # 只跑執行檔：程式
 | `resolve.rs` | 名字解析：AST 變成 HIR | `lispc::backend::lower_to_hir` |
 | `assign_conv.rs` | assignment conversion：被抓又被 `set!` 的變數放進盒子 | `lispc::backend::lower_to_hir`（這個 pass 在裡面跑） |
 | `mir_lower.rs` | HIR → MIR：ANF、block 參數、計算順序 | `lispc::backend::lower_to_hir`，再 `lispc::backend::mir::lower_program`（不經過還是 `todo!()` 的 `lower_to_mir`） |
-| `e2e.rs` | 端到端：原始碼經過整個 lispc、組譯、在模擬器上跑 | `lispc::frontend::parse` → `lower_to_hir` → `lower_to_mir` → `lower_to_lir` → `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
+| `e2e.rs` | 端到端：原始碼經過整個 lispc、組譯、在模擬器上跑。`rt_make_vector_*` 照 codegen.md 的規定，把 `../rt/make_vector.asm` 接在 lispc 的輸出後面一起組譯，用 `extern` 呼叫 | `lispc::frontend::parse` → `lower_to_hir` → `lower_to_mir` → `lower_to_lir` → `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
 | `emit_tailcall.rs` | emit 的 tail call：手建 LIR，組譯、在模擬器上跑，另外看 stack 最深到哪 | `lispc::codegen::emit`，再 `asm::assemble`、`emu::run::step` |
 | `cli.rs` | 執行檔：程式名從檔名來、不合 label 規則的檔名報錯。這兩件事寫在 `main.rs`，函式庫的 `compile` 不做，所以要跑執行檔 | `lispc` 執行檔（`CARGO_BIN_EXE_lispc`），輸出再給 `asm::assemble` |
 | `common/mod.rs` | 共用的小工具：位元組位置換成行號、把 AST 印成字串 | — |
@@ -93,7 +93,7 @@ cargo test -p lispc --test cli                        # 只跑執行檔：程式
 
 - 一個錯誤的位置用 `Rich` 的 span 開頭算行號。錯誤指向整個運算式或指向那個名字都可以，因為例子裡兩者在同一行。
 - 參數和 `let-word` 的盒子插在本體最前面，原本的本體整個接在後面，不攤平：本體有好幾個運算式時印成 `(begin (set! p (box-new p)) (begin ...))`。這是負責人 12/18 選的做法（`Seq` 不攤平），文件只寫了「本體最前面加上」，沒寫攤不攤平。
-- `builtin_arity` 假設 `car`、`cons`、`not`、`vector-ref`、`mem-set!`、`mem-set2!` 的參數個數是固定的，照文件各表的寫法。`+` 可以接兩個以上（「`(+ a b c)` … 由左到右兩個兩個做」），`-` 可以只接一個（`(- a)`），所以這兩個沒放進參數個數錯誤的測試。寫這個測試時 `*` 能不能接三個文件還沒寫；12/17 負責人定了只有 `+`、`*` 可以接兩個以上，這些情況（`(* 1 2 3)`、`(+ 1)`、`(- 1 2 3)`、`make-vector` 的個數）還沒有測試。
+- `builtin_arity` 假設 `car`、`cons`、`not`、`vector-ref`、`mem-set!`、`mem-set2!` 的參數個數是固定的，照文件各表的寫法。`+` 可以接兩個以上（「`(+ a b c)` … 由左到右兩個兩個做」），`-` 可以只接一個（`(- a)`），所以這兩個沒放進參數個數錯誤的測試。寫這個測試時 `*` 能不能接三個文件還沒寫；12/17 負責人定了只有 `+`、`*` 可以接兩個以上，這些情況（`(* 1 2 3)`、`(+ 1)`、`(- 1 2 3)`）還沒有測試。12/21 `make-vector` 不再是內建運算，`builtins_resolve` 拿掉它的兩行，改由 `make_vector_is_not_builtin`、`make_vector_without_extern_is_error` 測它現在是普通的名字。
 
 - `mir_lower.rs` 的印法有幾處文件的表沒寫，judge 自己定：沒有參數的呼叫印成 `call f0()`；寫全域變數印成 `setglobal g1, t2`（照 `set l0, t4` 的樣子）；設定初始值的函式第一行是 `fn init (args 0, lets 0, temps N) entry b0`。
 - 設定初始值的函式最後 `return #nil`。文件沒寫它回傳什麼。
