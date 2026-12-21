@@ -483,8 +483,6 @@ fn builtins_resolve() {
   (fixnum? p)
   (char? p)
   (procedure? p)
-  (make-vector 3)
-  (make-vector 3 0)
   (vector-ref v 0)
   (vector-set! v 0 1)
   (vector-length v)
@@ -495,6 +493,26 @@ fn builtins_resolve() {
   (mem-set2! 0 1 2)
   (mem-hi 0)
   (mem-lo 0))");
+}
+
+/// `make-vector` 不是內建運算（docs/lispc/codegen.md「cons 和 vector」，12/21），
+/// 所以可以拿來當 `extern` 的名字，照 `extern` 的參數個數呼叫。
+#[test]
+fn make_vector_is_not_builtin() {
+    ok("\
+(extern (make-vector n x) rt.make_vector)
+(define (f) (make-vector 3 0))");
+}
+
+/// 沒有宣告時 `make-vector` 只是一個查不到的名字。
+#[test]
+fn make_vector_without_extern_is_error() {
+    err(
+        "\
+(define (f) 1)
+(define (g) (make-vector 3 0))",
+        &[2],
+    );
 }
 
 /// 固定參數個數的內建運算，個數不對時報錯。
