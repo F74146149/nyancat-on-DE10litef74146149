@@ -23,6 +23,7 @@
 | 允許 | Verilog testbench 讀的測資檔 | 一行一筆輸入和預期輸出的資料檔，例如 ALU 的 `sim/golden/alu.csv`。預期輸出要從 SLM32 模擬器或規格檔來，不能從被測的 Verilog 跑出來；負責人要讀過，講得出每筆在測什麼、漏了什麼。讀檔、給輸入、比對結果的 testbench 是 Verilog，仍然禁止。coding agent 可以直接寫入 `sim/golden/`（2026-12-13 加；testbench 本身 2026-12-15 起改用 tbgen 產生，見下一列） |
 | 允許 | 用 tbgen 產生 testbench | AI 可以填 tbgen 的規格檔 `sim/tb.toml`、執行 `sim/tbgen.py`、寫入產生的 `sim/tb/tb_*.v`。欄位照 DUT 的埠宣告和 [interfaces.md](interfaces.md) 抄；時序模式（`comb`、`seq`、`seq_pre`）照文件寫的模組行為選；不檢查的輸出和只印出的欄位照測資檔。文件沒寫清楚的地方 AI 不補，問負責人。產生的檔案不手改，要改就改 `sim/tb.toml` 再重新產生。負責人要讀過自己模組那一段，講得出時序模式和不檢查的輸出。tbgen 做不到的特殊 testbench 照舊由負責人自己寫（2026-12-15 加，見使用規則 12） |
 | 允許 | OS 以外、在 SLM32 上跑的程式 | 彩虹貓、Bad Apple 播放程式、TinyLM，組合語言和 Lisp 都算。不限制；用了 AI，負責人要讀過，講得出程式怎麼運作（2026-12-09 加） |
+| 允許 | Lisp 的 runtime（`tools/lispc/rt/`） | Lisp 程式用 `extern` 呼叫的組合語言函式，例如 `rt.make_vector`。它不屬於 OS 或 Lisp compiler 的核心程式，比照上一列「OS 以外的程式」，coding agent 可以直接寫入 `tools/lispc/rt/`。負責人要讀過，講得出它怎麼運作、為什麼 GC 安全（2026-12-21 加，見使用規則 13） |
 | 允許 | Bad Apple 壓縮工具 | 把影片轉成放進 SDRAM 的資料，和 GIF 轉 .hex 腳本是同一類。負責人要讀過、測過，講得出壓縮的方法（2026-12-09 加） |
 | 允許 | assembler、模擬器、Lisp compiler、OS 本體的機械性改動 | 只有兩種：不改程式行為的結構調整（拆檔、搬程式、改名、`mod`／`use`、格式化），和把 spec、指令集檔裡已經定好的表照抄成程式（例如錯誤表變成錯誤的 enum 和錯誤訊息、常數）。表沒寫清楚的地方 AI 不補，由負責人決定。coding agent 可以直接寫入（2026-12-09 加） |
 | 允許 | SLM32 IDE（`tools/ide/`） | 網頁上的編輯器和除錯器，給寫組合語言的組員用。它把 assembler 和模擬器當成函式庫呼叫（`asm::assemble`、`emu::run::step`），自己不決定指令怎麼組譯、怎麼執行。coding agent 可以直接寫入 `tools/ide/`。為了讓 IDE 呼叫而改 assembler、模擬器時，仍照上一列只做機械性改動；位址對應到檔名和行號的對照表是 assembler 的核心邏輯，由負責人自己寫（2026-12-12 加） |
@@ -38,7 +39,7 @@
 ## 使用規則
 
 1. **除錯時**：把錯誤訊息、warning 或模擬結果貼給 AI，問「可能是什麼原因」。看懂原因後自己改，不要直接貼 AI 給的程式碼。
-2. **coding agent**：可以讀程式、解釋錯誤，也可以寫入文件類檔案、測試、轉檔工具、SLM32 IDE（`tools/ide/`，2026-12-12 加）、testbench 讀的測資檔（2026-12-13 加）、tbgen 的規格檔 `sim/tb.toml` 和它產生的 testbench（2026-12-15 加），和四個軟體裡的機械性改動；不能讓它寫入或修改其他的 .v、.sv 和 testbench（例外只有照文件建立只有模組宣告的新檔案，見規則 10，和用 tbgen 產生 testbench，見規則 12），也不能寫 assembler、模擬器、Lisp compiler 和 OS 本體的核心邏輯。
+2. **coding agent**：可以讀程式、解釋錯誤，也可以寫入文件類檔案、測試、轉檔工具、SLM32 IDE（`tools/ide/`，2026-12-12 加）、Lisp 的 runtime（`tools/lispc/rt/`，2026-12-21 加，見規則 13）、testbench 讀的測資檔（2026-12-13 加）、tbgen 的規格檔 `sim/tb.toml` 和它產生的 testbench（2026-12-15 加），和四個軟體裡的機械性改動；不能讓它寫入或修改其他的 .v、.sv 和 testbench（例外只有照文件建立只有模組宣告的新檔案，見規則 10，和用 tbgen 產生 testbench，見規則 12），也不能寫 assembler、模擬器、Lisp compiler 和 OS 本體的核心邏輯。
 3. **平台的範本與 testbench 框架**：由平台負責人自己寫。組員照範本寫自己的模組，範本本身也是人寫的。2026-12-15 起 testbench 的框架是 tbgen，它不是全部由人寫的，見規則 12。
 4. **看不懂就不要用**：Q&A 會問到你交出去的每一行，AI 的解釋你講不出來，就等於沒學會。
 5. **記錄 AI 產生的內容**：AI 寫出來、進了 repo 或要交出去的東西才在下面的紀錄表加一列，例如文件、圖、簡報、報告、測試、工具、程式，包括機械性改動。查資料、解釋概念、除錯時說明原因、看程式指出問題不用逐次記，commit message 和 PR 說明也不用。報告的「AI 使用說明」從紀錄表整理，再用一句話概括沒有逐次記的用途，例如「用 Claude Code 查資料、解釋概念、協助除錯（只說明原因，修正由組員自己做），並起草 commit message」。（2026-12-09 改）
@@ -56,6 +57,7 @@
     - tbgen 做不到的特殊需求，例如 `.ppm` 輸出框架，testbench 照舊由負責人自己手寫，AI 不寫。
 
     代價：Q&A 問到 testbench 時，負責人講的是 tbgen 產生的程式，所以 Brian 要講得出 tbgen 產生的每一行，每個負責人要講得出自己那段 `sim/tb.toml`。AI 填的 `sim/tb.toml` 和產生的 testbench 和負責人自己的改動分開 commit，commit message 寫明是 tbgen 產生的，並在紀錄表記一列。
+13. **Lisp 的 runtime（2026-12-21）**：Brian 在 2026-12-21 定：`tools/lispc/rt/` 底下的組合語言函式（Lisp 的 runtime，例如 `rt.make_vector`）不屬於 OS 或 Lisp compiler 的核心程式，比照「OS 以外、在 SLM32 上跑的程式」，可以用 AI 寫。道理：compiler 不產生它，也不知道它存在；Lisp 程式和其他 `extern` 一樣，自己宣告、自己把它一起組譯（見 [lispc/codegen.md](lispc/codegen.md)「cons 和 vector」）。它照 Lisp 的呼叫規則寫，和其他程式寫的組合語言函式沒有差別。界線：compiler 產生指令的部分照舊是 compiler 的核心邏輯；OS 的程式（trap 的進出、排程器、task 切換、GC、UNIMPL 的 handler、系統呼叫的包裝、OS 的 I/O 程式）照舊是 OS 本體，不能因為放進 `rt/` 就改用 AI 寫。代價：rt 的函式要守 GC 的規則（例如 `allocv` 配出來的 payload 要在下一次可能觸發 GC 之前填好），寫錯時錯在所有用它的程式裡，所以負責人要讀過，講得出它怎麼運作、為什麼安全；AI 寫的 rt 分開 commit，並在紀錄表記一列。
 
 ## AI 使用紀錄
 
