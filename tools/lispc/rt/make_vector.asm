@@ -1,4 +1,5 @@
 ; rt.make_vector(n, x)：ldarg 0 = n（非負 fixnum），ldarg 1 = x
+;! (extern (make-vector n x) rt.make_vector)
 rt.make_vector:
         enter 1                     ; local 0 = vector
         ldarg 0
