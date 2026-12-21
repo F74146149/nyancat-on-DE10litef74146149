@@ -11,6 +11,7 @@
 
 pub mod disasm;
 pub mod lisp;
+pub mod rt;
 pub mod session;
 pub mod value;
 
@@ -42,6 +43,7 @@ pub fn handle(request: &str) -> String {
     let answer = SESSION.with_borrow_mut(|session| match req["cmd"].as_str() {
         Some("assemble") => assemble(&req),
         Some("build") => build(&req),
+        Some("runtime") => Ok(rt::answer()),
         Some("load") => load(&req, session),
         Some("run") => with_session(session, |s| run(&req, s)),
         Some("state") => with_session(session, |s| Ok(state(s))),

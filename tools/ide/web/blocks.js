@@ -24,7 +24,7 @@
 const RESERVED = ["define", "extern", "set!", "if", "while", "and", "or", "begin", "let", "let-word", "lambda"];
 const BUILTINS = ["+", "-", "*", "/", "mod", "=", "<", "<=", ">", ">=", "eq?", "not", "null?",
   "logand", "logior", "logxor", "shl", "shr", "cons", "car", "cdr", "set-car!", "set-cdr!",
-  "pair?", "fixnum?", "char?", "procedure?", "make-vector", "vector-ref", "vector-set!",
+  "pair?", "fixnum?", "char?", "procedure?", "vector-ref", "vector-set!",
   "vector-length", "char->integer", "integer->char", "mem-ref", "mem-set!", "mem-set2!",
   "mem-hi", "mem-lo"];
 const FIX_MIN = -268435456, FIX_MAX = 268435455; // FIXNUM, 29 bits
@@ -114,6 +114,34 @@ const HELPERS = {
 };
 const HELPER_NEEDS = { "_fill-rect": ["_clamp", "_color-word"] };
 
+// The Lisp runtime: assembly functions in tools/lispc/rt/, found when the
+// IDE is built (tools/ide/src/rt.rs) and handed over by setRuntime().
+// Each is { name, params, label, file, decl }, decl being the `extern` line
+// the file gives. A call block whose name is one of them, when no function,
+// assembly function or global of the program has that name, makes the
+// generator put the `extern` at the top and ask for the file
+// (generate().runtime); the page adds that file to the build.
+let RUNTIME = [];
+function setRuntime(funcs) { RUNTIME = Array.isArray(funcs) ? funcs : []; }
+const runtimeFunc = (name) => RUNTIME.find((f) => f.name === name) || null;
+
+// The runtime files to add to a build: each of `wanted` (file names from
+// generate().runtime) found in `files` ([{ name, text }], from the wasm),
+// unless an assembly file already in `sent` ([{ name, text, lang }])
+// defines one of its `rt.` labels, e.g. the person added it themselves.
+function runtimeFilesToAdd(wanted, files, sent) {
+  const out = [];
+  for (const name of new Set(wanted)) {
+    const file = files.find((f) => f.name === name);
+    if (!file) continue;
+    const labels = [...file.text.matchAll(/^(rt\.[A-Za-z0-9_]+):/gm)].map((m) => m[1]);
+    const defines = (text, l) => text.split("\n").some((line) => line.trimStart().startsWith(l + ":"));
+    if (sent.some((f) => f.lang === "asm" && labels.some((l) => defines(f.text, l)))) continue;
+    out.push(file);
+  }
+  return out;
+}
+
 // ===== block types =====
 // parts: strings are labels; {f: name, type, def} a field; {in: name,
 // shadow, def} a value slot; {st: name} a list of blocks; {args: true} a
@@ -127,6 +155,7 @@ const CATS = [
   { id: "logic", name: "Logic", color: "#3a9fa6" },
   { id: "lists", name: "Lists", color: "#c25a9a" },
   { id: "funcs", name: "Functions", color: "#d65577" },
+  { id: "rt", name: "Runtime", color: "#6d7a8c" },
   { id: "board", name: "Board", color: "#b8962a" },
   { id: "screen", name: "Screen", color: "#4a8fe0" },
 ];
@@ -236,14 +265,14 @@ const DEFS = {
   car: { cat: "lists", kind: "value", parts: ["first of", { in: "x" }], tip: "(car x)", gen: (b, g) => L(["car", g.val(b, "x")]) },
   cdr: { cat: "lists", kind: "value", parts: ["rest of", { in: "x" }], tip: "(cdr x)", gen: (b, g) => L(["cdr", g.val(b, "x")]) },
   isempty: { cat: "lists", kind: "value", parts: [{ in: "x" }, "is empty?"], tip: "(null? x)", gen: (b, g) => L(["null?", g.val(b, "x")]) },
-  // No vector blocks yet: lispc does not compile make-vector (it reaches
-  // unreachable!() in tools/lispc/src/codegen/emit.rs), so a vector cannot be
-  // made. Add mkvec, vref, vset and vlen here when it does.
+  // make-vector is not a builtin: it is rt.make_vector in the Runtime
+  // category, a call block (see RUNTIME). vector-ref and friends have no
+  // blocks yet.
 
   // ---- functions ----
   call: { cat: "funcs", kind: "value", parts: ["call", { f: "name", type: "func", def: "draw" }, { args: true }], defN: 0,
     tip: "(name a b ...) — call a function. Its value is what the function gives back. It can also stand alone as a step.",
-    gen: (b, g) => L([g.name(b, "name"), ...g.args(b)]) },
+    gen: (b, g) => { const n = g.name(b, "name"); g.runtime(n); return L([n, ...g.args(b)]); } },
 
   // ---- board ----
   setleds: { cat: "board", kind: "stmt", parts: ["set LEDs to", num("v", 0)],
@@ -293,9 +322,30 @@ const PALETTE_ORDER = {
   logic: ["compare", "andor", "not", "bool"],
   lists: ["list", "cons", "car", "cdr", "isempty"],
   funcs: ["call"],
+  rt: [], // filled from RUNTIME, see paletteItems
   board: ["setleds", "switches", "switch", "sethex", "sethexraw", "wait"],
   screen: ["clear", "rect", "show", "color"],
 };
+
+// What the palette shows for category `cat`: block types, or for the
+// runtime a call block already set to each function, as
+// { t, f, n, tip }.
+function paletteItems(cat) {
+  if (cat !== "rt") return PALETTE_ORDER[cat];
+  return RUNTIME.map((fn) => ({
+    t: "call", f: { name: fn.name }, n: fn.params.length,
+    tip: `${fn.decl} — in ${fn.file}. Using it adds this extern and the file to the build.`,
+  }));
+}
+
+// A new block for a palette item (a type, or a preset from paletteItems).
+function makeFromPalette(item) {
+  if (typeof item === "string") return makeBlock(item);
+  const b = makeBlock(item.t);
+  Object.assign(b.f, item.f || {});
+  if (item.n !== undefined) b.n = item.n;
+  return b;
+}
 
 // ===== blocks as data =====
 
@@ -368,7 +418,15 @@ function generate(wsOrText) {
     ? wsOrText : parseWorkspace(wsOrText);
   const problems = [];
   const helpers = new Set();
+  const usedRuntime = new Set();
   let tmpCount = 0;
+  // Top-level names the program defines itself: a call to one of them is
+  // not a runtime call, even when a runtime function has the same name.
+  const ownNames = new Set();
+  for (const s of ws.stacks) {
+    const b = s.blocks[0];
+    if (b && (b.t === "defun" || b.t === "extern" || b.t === "global")) ownNames.add(String(b.f.name ?? "").trim());
+  }
 
   const g = {
     gen(b) {
@@ -430,6 +488,7 @@ function generate(wsOrText) {
     },
     tmp(prefix) { return `_${prefix}${++tmpCount}`; },
     helper(name) { helpers.add(name); for (const n of HELPER_NEEDS[name] || []) helpers.add(n); },
+    runtime(name) { if (!ownNames.has(name) && runtimeFunc(name)) usedRuntime.add(name); },
   };
 
   // Top-level forms in reading order (top to bottom, then left to right).
@@ -449,6 +508,12 @@ function generate(wsOrText) {
 
   const lines = [";; Made from blocks by the SLM32 IDE. Change the blocks, not this text."];
   const ids = [null];
+  const runtime = RUNTIME.filter((fn) => usedRuntime.has(fn.name));
+  if (runtime.length) {
+    lines.push("");
+    ids.push(null);
+    for (const fn of runtime) { lines.push(fn.decl); ids.push(null); }
+  }
   const order2 = ["_clamp", "_color-word", "_fill-rect", "_show-frame"].filter((h) => helpers.has(h));
   for (const h of order2) {
     lines.push("");
@@ -468,7 +533,7 @@ function generate(wsOrText) {
   });
   // A block's range covers its children's lines too.
   for (const s of ws.stacks) for (const b of s.blocks) spanRanges(b, ranges);
-  return { code: lines.join("\n") + "\n", lines: ids, ranges, problems };
+  return { code: lines.join("\n") + "\n", lines: ids, ranges, problems, runtime: [...new Set(runtime.map((fn) => fn.file))] };
 }
 
 function spanRanges(b, ranges) {
@@ -542,7 +607,7 @@ function fmt(n, col) {
   return out;
 }
 
-const BlocksCore = { DEFS, CATS, PALETTE, PALETTE_ORDER, makeBlock, parseWorkspace, serialize, generate, nameProblem, walk, splitNames };
+const BlocksCore = { DEFS, CATS, PALETTE, PALETTE_ORDER, paletteItems, makeFromPalette, setRuntime, runtimeFilesToAdd, makeBlock, parseWorkspace, serialize, generate, nameProblem, walk, splitNames };
 root.BlocksCore = BlocksCore;
 if (typeof module !== "undefined") module.exports = BlocksCore;
 
@@ -653,13 +718,15 @@ class BlockEditor {
       this.cats.append(b);
     }
     this.pblocks.replaceChildren();
-    const note = { lists: "Lists need the Lisp heap (on by default).", screen: "Draw on the hidden picture, then \"show frame\".", board: "SW, LEDR and HEX are on the Board panel." }[this.cat];
+    const note = { rt: "Assembly functions from tools/lispc/rt/. Using one adds its extern and its .asm file to the build. Most need the Lisp heap.", lists: "Lists need the Lisp heap (on by default).", screen: "Draw on the hidden picture, then \"show frame\".", board: "SW, LEDR and HEX are on the Board panel." }[this.cat];
     if (note) this.pblocks.append(h("div", "blk-note", note));
-    for (const t of PALETTE_ORDER[this.cat]) {
-      const b = makeBlock(t);
+    const items = paletteItems(this.cat);
+    if (this.cat === "rt" && !items.length) this.pblocks.append(h("div", "blk-note", "No runtime functions were found in tools/lispc/rt/ (or the IDE's wasm is not loaded yet)."));
+    for (const item of items) {
+      const b = makeFromPalette(item);
       const el = this.renderBlock(b, true);
-      el.title = DEFS[t].tip;
-      el.addEventListener("pointerdown", (ev) => this.startDrag(ev, { fromPalette: t }, el));
+      el.title = typeof item === "string" ? DEFS[item].tip : item.tip;
+      el.addEventListener("pointerdown", (ev) => this.startDrag(ev, { fromPalette: item }, el));
       const wrap = h("div", "blk-pitem");
       wrap.append(el);
       this.pblocks.append(wrap);
@@ -705,6 +772,7 @@ class BlockEditor {
       if (x.t === "global" || x.t === "let" || x.t === "set") names.add(x.f.name);
       if (x.t === "for") names.add(x.f.var);
     });
+    for (const fn of RUNTIME) funcs.add(fn.name);
     this.datalists.names.replaceChildren(...[...names].filter(Boolean).sort().map((n) => { const o = h("option"); o.value = n; return o; }));
     this.datalists.funcs.replaceChildren(...[...funcs].filter(Boolean).sort().map((n) => { const o = h("option"); o.value = n; return o; }));
   }
@@ -715,7 +783,8 @@ class BlockEditor {
       const b = s.blocks[0];
       if ((b.t === "defun" || b.t === "extern") && b.f.name === name) return splitNames(b.f.params).length;
     }
-    return null;
+    const fn = runtimeFunc(name);
+    return fn ? fn.params.length : null;
   }
 
   renderBlock(b, inPalette = false) {
@@ -1031,7 +1100,7 @@ class BlockEditor {
   beginDrag(what) {
     const before = serialize(this.ws);
     let blocks;
-    if (what.fromPalette) blocks = [makeBlock(what.fromPalette)];
+    if (what.fromPalette) blocks = [makeFromPalette(what.fromPalette)];
     else {
       blocks = this.detach(what.id);
       if (!blocks.length) return null;

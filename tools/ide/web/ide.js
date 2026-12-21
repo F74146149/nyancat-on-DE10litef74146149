@@ -237,7 +237,7 @@ let blockEditor = null;
 const LISP_KW = new Set(["define", "extern", "set!", "if", "while", "and", "or", "begin", "let", "let-word", "lambda"]);
 const LISP_BUILTIN = new Set(["+", "-", "*", "/", "mod", "=", "<", "<=", ">", ">=", "eq?", "not", "null?",
   "logand", "logior", "logxor", "shl", "shr", "cons", "car", "cdr", "set-car!", "set-cdr!", "pair?", "fixnum?",
-  "char?", "procedure?", "make-vector", "vector-ref", "vector-set!", "vector-length", "char->integer",
+  "char?", "procedure?", "vector-ref", "vector-set!", "vector-length", "char->integer",
   "integer->char", "mem-ref", "mem-set!", "mem-set2!", "mem-hi", "mem-lo"]);
 
 function highlightAsm(line) {
@@ -465,7 +465,7 @@ function renderGenerated(name, hitLine) {
   if (!generated.length) { pane.append(el("div", "muted", "Build a Lisp or blocks file to see what lispc makes of it.")); return; }
   for (const g of generated) {
     if (name && g.name !== name) continue;
-    pane.append(el("div", "muted", `; ${g.name} — lispc's output for ${g.file}`));
+    pane.append(el("div", "muted", g.runtime ? `; ${g.name} — Lisp runtime, added because the blocks call it` : `; ${g.name} — lispc's output for ${g.file}`));
     g.asm.split("\n").forEach((line, i) => {
       const d = el("div", "gen-line" + (hitLine === i + 1 ? " hit" : ""));
       d.innerHTML = `<span class="hl-paren">${String(i + 1).padStart(4)}  </span>` + (highlightAsm(line) || " ");
@@ -485,6 +485,7 @@ for (const b of document.querySelectorAll(".dtab")) b.onclick = () => showPane(b
 // ===== building =====
 
 let program = null;          // { words, labels, name, lisp }
+let runtimeFiles = [];       // [{ name, text }]: tools/lispc/rt/, from the wasm
 let listingRows = new Map(); // addr -> row element
 let breakpoints = new Set();
 let state = null;
@@ -511,10 +512,15 @@ function buildAndLoad() {
       sent.push({ name: f.name, text: f.text, lang: lang === "lisp" ? "lisp" : "asm" });
     }
   }
+  // Runtime files the blocks call (docs/lispc/codegen.md: blocks only; a
+  // .lisp file includes them itself). Skipped when an included file already
+  // defines the label, e.g. the person added make_vector.asm themselves.
+  const added = BlocksCore.runtimeFilesToAdd(Object.values(gens).flatMap((g) => g.runtime || []), runtimeFiles, sent);
+  for (const f of added) sent.push({ name: f.name, text: f.text, lang: "asm" });
   const r = guarded(() => wasm.call({ cmd: "build", files: sent }));
   if (!r) return;
   if (r.error) { problems = [{ text: r.error }]; renderProblems(); showPane("problems"); return; }
-  generated = r.generated || [];
+  generated = [...(r.generated || []), ...added.map((f) => ({ file: null, name: f.name, asm: f.text, runtime: true }))];
   renderGenerated();
   if (!r.ok) {
     problems = r.diagnostics.map((d) => {
@@ -1076,6 +1082,14 @@ document.addEventListener("keydown", (ev) => {
   updateButtons();
   try {
     await wasm.init();
+    const rt = wasm.call({ cmd: "runtime" });
+    if (rt && !rt.error) {
+      runtimeFiles = rt.files;
+      BlocksCore.setRuntime(rt.funcs);
+      blockEditor?.renderPalette();
+      blockEditor?.updateDatalists();
+      updatePreview();
+    }
     setStatus("Ready. Ctrl+Enter builds and loads.", "");
   } catch (e) {
     setStatus(String(e.message || e), "stopped");
