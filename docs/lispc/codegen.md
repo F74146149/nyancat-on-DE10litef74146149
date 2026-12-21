@@ -58,7 +58,7 @@ st... n        ; 依 x 的種類用 starg / stlocal / stglobal
 | `(shl a n)` | `fixraw`、`rshl` | |
 | `(shr a n)` | `fixraw`、`rsar`、`settag fixnum` | |
 
-只有 `+`、`*` 可以接兩個以上的運算元（負責人決定，12/17），由左到右兩個兩個做：`(+ a b c)` 是 `(+ (+ a b) c)`。拆開之後每個 `+`、`*` 都只有兩個運算元，後面的步驟不用處理多個運算元的情況。其他內建運算的參數個數是固定的（`-`、`make-vector` 是一個或兩個），寫錯個數在建 AST 時報錯。
+只有 `+`、`*` 可以接兩個以上的運算元（負責人決定，12/17），由左到右兩個兩個做：`(+ a b c)` 是 `(+ (+ a b) c)`。拆開之後每個 `+`、`*` 都只有兩個運算元，後面的步驟不用處理多個運算元的情況。其他內建運算的參數個數是固定的（`-` 是一個或兩個），寫錯個數在建 AST 時報錯。
 
 沒選的做法：`-` 也接兩個以上（Scheme 的寫法，`(- a b c)` 是 `(a − b) − c`）；`logand`、`logior`、`logxor` 也接兩個以上。
 
@@ -173,6 +173,8 @@ ret
 寫法：最外層的 `(define x <e>)`。和函式定義的差別只在 `define` 後面接的是名字，還是括號。
 
 ```lisp
+(extern (make-vector n x) rt.make_vector)
+
 (define frame-count 0)
 (define line-buf (make-vector 40 0))
 ```
@@ -202,7 +204,7 @@ ret
 - `<e>` 可以讀寫定義在它上面的全域變數。讀定義在它下面的全域變數時報錯。讀自己也報錯，例如 `(define a a)`。
   - `<e>` 裡的 `lambda` 讀到下面的全域變數也報錯（負責人決定，12/17），就算這個 `lambda` 要等全部的初始值設好才會被呼叫。為什麼：檢查只要走遍整個 `<e>`，不用分哪些部分會在初始化時執行。代價是 `(define h (lambda () counter))` 這種其實安全的寫法也被擋下來，要把 `counter` 搬到上面。沒選的做法：不檢查 `lambda` 的本體，代價是 `(define a ((lambda () b)))` 這種當場呼叫的寫法抓不到，執行時讀到 `unbound`。
   - `<e>` 呼叫的函式讀到下面的全域變數不報錯，因為函式可以呼叫任何最外層的函式（上一點），要抓到得分析整支程式誰呼叫誰。執行時讀到的是 `unbound`。
-- `<e>` 可以配置記憶體，例如 `make-vector`。GC 的 root 包括全域區，還沒設定的格子是 SPECIAL `unbound`（`.word 22`），不是指標，GC 掃到也安全。
+- `<e>` 可以配置記憶體，例如 `cons`，或呼叫 `rt.make_vector`。GC 的 root 包括全域區，還沒設定的格子是 SPECIAL `unbound`（`.word 22`），不是指標，GC 掃到也安全。
 - 全域區一開始每格填 `unbound`（負責人決定，12/20）：規格檔 `fields.special` 的 `unbound = 2`，tag 過是 `(2 << 3) | 0b110` = 22。
   - 為什麼：讀到還沒設定的全域變數時，值一看就知道是「還沒設定」，除錯時分得出來；FIXNUM 0 和真的設成 0 分不出來。
   - 代價：`ldglobal` 本身不檢查，讀到 `unbound` 不會 trap；要等拿它去算，例如 `fxadd`，才觸發 TYPE_ERROR，停下來的地方離讀的地方可能很遠。拿去當條件時 `unbound` 不是 `#nil`，算成真。
@@ -368,30 +370,54 @@ ret
 | `(vector-length v)` | `objlen` | |
 | `(char->integer c)`、`(integer->char n)` | `settag fixnum`、`settag char` | |
 
-`(make-vector <n> <x>)`：用一個 pass 改寫成填值的迴圈（負責人決定，12/16）。沒寫 `<x>` 時填 `#nil`。
+沒有 `make-vector` 這個內建運算（負責人決定，2026-12-21）。要配 vector 時，用 `extern` 宣告組合語言的函式 `rt.make_vector`，見[interop.md](interop.md)「Lisp 呼叫組合語言的函式：`extern`」：
 
-問題在 `allocv`：它照長度配一個 object，但規格檔寫 payload 未初始化，裡面是上一次留下的垃圾。GC 會把垃圾當成指標，所以下一次可能觸發 GC 的指令之前，每一格都要填好。
+```lisp
+(extern (make-vector n x) rt.make_vector)
 
-這個 pass 把 `make-vector` 節點換成下面這些節點：
+(define line-buf (make-vector 40 0))
+```
 
-1. 算 `<n>`、`<x>`，各放進一格沒有名字的 local。
-2. 一個只有 compiler 能產生的 `allocv` 節點，原始碼寫不出來。
-3. 一個 `while` 迴圈：用一格沒有名字的 local 當索引，從 0 數到 `n − 1`，每一圈做一次 `objset`。
-4. 最後留下 vector。
+`make-vector` 不再是內建運算的名字，所以可以拿來當 `extern` 的名字；要叫別的名字也可以。參數個數照 `extern` 的規則固定是兩個，沒有「省略 `<x>` 時填 `#nil`」的寫法，要填 `#nil` 就自己寫 `#nil`。
+
+`rt.make_vector` 照 Lisp 的呼叫規則寫：`ldarg 0` 是 `n`、`ldarg 1` 是 `x`，最後留下 vector 再 `ret`。它做的事：
+
+1. `enter 1` 開一格 local，`ldarg 0`、`allocv vector` 配出 vector，存進 local 0。
+2. 從 `i = n` 開始往前數：`i` 是 0 就結束；否則 `i` 減一，`objset` 把第 `i` 格設成 `x`。
+3. 讀回 local 0，`ret`。
+
+為什麼要整段填完：`allocv` 照長度配一個 object，但規格檔寫 payload 未初始化，裡面是上一次留下的垃圾。GC 會把垃圾當成指標，所以下一次可能觸發 GC 的指令之前，每一格都要填好。
 
 為什麼這樣是安全的：
 
-- `<n>`、`<x>` 在 `allocv` 之前算完，所以 `<x>` 本身要配置記憶體也沒關係。
-- 從 `allocv` 到迴圈結束，只有 `objset`、比較、`fxadd` 和跳躍，沒有會配置記憶體的指令，也沒有 `call`。這幾條都不是 `[opt]`，不會進 UNIMPL handler。
-- 索引最大到 `n`，`n` 是 FIXNUM，所以 `fxadd` 不會溢位。
+- `n`、`x` 是參數，呼叫之前就算完了，所以 `x` 本身要配置記憶體也沒關係。
+- 從 `allocv` 到 `ret`，只有 `objset`、`fxeq`、`fxsub`、`dup`、`swap`、`drop`、local 的讀寫和跳躍，沒有會配置記憶體的指令，也沒有 `call`。這幾條都不是 `[opt]`，不會進 UNIMPL handler。
+- vector 在填值的整段時間都放在 local 0（`enter` 先填 `#nil`），是 GC 會掃的地方。
+- 從 `n` 往下數，只有 `i > 0` 時才做 `fxsub`，不會溢位；也不用另外存 `n`。`n` 是 0 時第一圈就結束。
 - vblank 中斷可能發生在迴圈中間，但 OS 的 GC 只掃自己這個 task 的 stack 和 heap，而且只在這個 task 自己配置記憶體時才跑（見「和 GC 的約定」、[spec.md](../spec.md) 的 X1）。
 - `n` 是負數或不是 FIXNUM 時，`allocv` 照規格檔觸發 TYPE_ERROR 或 BOUNDS，迴圈還沒開始。
+- 這段是手寫的，不經過最佳化，所以不會有 pass 把會配置記憶體的運算式搬進 `allocv` 和迴圈之間。
 
-pass 的位置（提案）：放在最佳化的 pass 之後、產生指令之前。這樣後面不會有 pass 把會配置記憶體的運算式搬進 `allocv` 和迴圈之間。
+- 好處：compiler 不用知道 vector 怎麼配，沒有 `make-vector` 節點、沒有只有 compiler 能產生的 `allocv` 節點，也沒有改寫的 pass。呼叫的地方就是一般的 `extern` 呼叫，最佳化把它當成一般的函式呼叫，本來就當作可能會配置記憶體。程式碼只有一份。GC 的安全理由只要在這一個函式裡守住。
+- 代價：
+  - 每次多一組 `call`、`ret`。程式通常只在開頭配幾個 buffer，影響很小。
+  - 每支要配 vector 的程式都要自己寫一行 `extern`。
+  - `n` 不對時，trap 的 PC 在 `rt.make_vector` 裡面，不在呼叫它的 Lisp 程式裡。IDE 和 OS 顯示的錯誤位置是這個函式，要看 stack 上的 return PC 才知道是誰呼叫的。
+  - 迴圈裡每一圈都 `ldarg 1`；v0.2.4 的 `ldarg` 要多讀一次 argc，比 `ldlocal` 多一次記憶體存取。要省可以先把 `x` 放進第二格 local。
+- 沒選的做法：
+  - `make-vector` 當內建運算，用一個 pass 改寫成填值的迴圈（12/16 選的做法，12/21 換掉）：compiler 自己處理，每個用到的地方多十幾條指令；要一個原始碼寫不出來的 `allocv` 節點，pass 還要放在最佳化之後，免得會配置記憶體的運算式被搬進 `allocv` 和迴圈之間。
+  - `make-vector` 當內建運算，compiler 把它編成 `call rt.make_vector, 2`，只有一個參數時補 `#nil`：寫法和 Scheme 一樣，但 compiler 要多一種「呼叫固定 label 的內建運算」，`make-vector` 也要繼續佔一個內建運算的名字。
+  - 用 Lisp 寫一個共用的函式：要給 Lisp 一個「配好但還沒填」的寫法，GC 的規則變成寫的人自己守，最佳化也可能動到它。
 
-- 好處：完全是 compiler 自己的事，不用另外寫一個每支程式都要一起組譯的函式；產生指令的那一步不用知道 `make-vector`，只看到 `let`、`while`、`vector-set!` 這些已經有的節點，加上一個 `allocv`。
-- 代價：每個用到 `make-vector` 的地方多十幾條指令。程式通常只在開頭配幾個 buffer，影響很小。
-- 沒選的做法：另外寫一個共用的函式，compiler 產生呼叫它的指令。程式碼只有一份，但用 Lisp 寫的話要給 Lisp 一個「配好但還沒填」的寫法，GC 的規則變成寫的人自己守；用組合語言寫的話，它算不算 compiler、能不能用 AI 寫都要先定。
+放在哪裡（負責人決定，12/21）：`tools/lispc/rt/make_vector.asm`。compiler 不會自動把它加進輸出；要用的程式自己把這個檔案和其他檔案一起交給 assembler。所有檔案共用一份 label 表（見[interop.md](interop.md)「需要 assembler 配合的事」），所以一次組譯只能放一份。沒有放進去時，assembler 會報 `rt.make_vector` 沒有定義。寫法的約定（label、給 IDE 讀的 `;!` 那一行，`;!` 的格式是提案，還要負責人確認）見 [tools/lispc/rt/README.md](../../tools/lispc/rt/README.md)。
+
+IDE 的積木是例外（提案，12/21，負責人只要求積木能自動找到 runtime 的函式，「只有積木、文字的 `.lisp` 不自動加」還要負責人確認）：積木用到 runtime 的函式時，IDE 自動在 Lisp 最前面加那一行 `extern`，並把檔案加進這次的組譯；文字的 `.lisp` 檔照舊自己寫 `extern`、自己把檔案加進來。為什麼只有積木：寫積木的人看不到、也改不了產生的 Lisp，沒辦法自己加 `extern`。
+
+`rt` 這個前綴保留給 runtime（負責人決定，12/21），但只是約定，compiler 和 assembler 都不檢查：程式不要取名 `rt`，手寫的組合語言 label 也不要用 `rt.` 開頭。
+
+- 為什麼只是約定：真的撞名時，所有檔案共用一份 label 表，assembler 會報 label 重複，不會靜靜地出錯。lispc 自己產生的 label（`rt.start`、`rt.fn0`、`rt.init` 這些）也不會和 `rt.make_vector` 撞到。
+- 代價：`rt.lisp` 這種檔名還是編得過，要等到和 runtime 的 label 撞名時才在組譯時報錯。
+- 沒選的做法：lispc 遇到程式名是 `rt` 時報錯。多一條檢查，但手寫的組合語言還是擋不到。
 
 ### 直接讀寫記憶體
 
