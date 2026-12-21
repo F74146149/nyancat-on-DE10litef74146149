@@ -372,7 +372,6 @@ impl<'a> Emitter<'a> {
                 self.inst("store_32");
                 self.inst("pushnil");
             }
-            K::MakeVector => unreachable!(),
         }
     }
 }

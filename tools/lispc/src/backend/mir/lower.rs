@@ -281,7 +281,6 @@ impl FnBuilder<'_> {
                 self.value(body)
             }
             ExprKind::PrimOp(op, args) => {
-                // make-vector 先照原樣留著，之後的 pass 會改寫
                 let args = args.iter().map(|a| self.value(a)).collect();
                 self.prim(*op, args)
             }
