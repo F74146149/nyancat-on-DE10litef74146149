@@ -409,9 +409,12 @@ ret
   - `make-vector` 當內建運算，compiler 把它編成 `call rt.make_vector, 2`，只有一個參數時補 `#nil`：寫法和 Scheme 一樣，但 compiler 要多一種「呼叫固定 label 的內建運算」，`make-vector` 也要繼續佔一個內建運算的名字。
   - 用 Lisp 寫一個共用的函式：要給 Lisp 一個「配好但還沒填」的寫法，GC 的規則變成寫的人自己守，最佳化也可能動到它。
 
-放在哪裡（負責人決定，12/21）：`tools/lispc/rt/make_vector.asm`。compiler 不會自動把它加進輸出；要用的程式自己把這個檔案和其他檔案一起交給 assembler。所有檔案共用一份 label 表（見[interop.md](interop.md)「需要 assembler 配合的事」），所以一次組譯只能放一份。沒有放進去時，assembler 會報 `rt.make_vector` 沒有定義。寫法的約定（label、給 IDE 讀的 `;!` 那一行，`;!` 的格式是提案，還要負責人確認）見 [tools/lispc/rt/README.md](../../tools/lispc/rt/README.md)。
+放在哪裡（負責人決定，12/21）：`tools/lispc/rt/make_vector.asm`。compiler 不會自動把它加進輸出；要用的程式自己把這個檔案和其他檔案一起交給 assembler。所有檔案共用一份 label 表（見[interop.md](interop.md)「需要 assembler 配合的事」），所以一次組譯只能放一份。沒有放進去時，assembler 會報 `rt.make_vector` 沒有定義。寫法的約定（label、給 IDE 讀的 `;!` 那一行，格式負責人 12/21 確認）見 [tools/lispc/rt/README.md](../../tools/lispc/rt/README.md)。
 
-IDE 的積木是例外（提案，12/21，負責人只要求積木能自動找到 runtime 的函式，「只有積木、文字的 `.lisp` 不自動加」還要負責人確認）：積木用到 runtime 的函式時，IDE 自動在 Lisp 最前面加那一行 `extern`，並把檔案加進這次的組譯；文字的 `.lisp` 檔照舊自己寫 `extern`、自己把檔案加進來。為什麼只有積木：寫積木的人看不到、也改不了產生的 Lisp，沒辦法自己加 `extern`。
+SLM32 IDE 是例外（負責人決定，12/21）：Lisp 程式呼叫了 runtime 的函式時，IDE 自動把那個檔案加進這次的組譯，文字的 `.lisp` 和積木都一樣；如果已經自己加了定義那個 label 的檔案，就不再加。`extern` 那一行：文字的 `.lisp` 照舊自己寫；積木由 IDE 自動加在產生的 Lisp 最前面，因為寫積木的人看不到、也改不了產生的 Lisp。命令列的 `lispc`、`asm` 沒有這個例外，照上面自己加檔案。
+
+- 為什麼文字檔不自動加 `extern`：IDE 不改使用者打的原始碼，compiler 編的和畫面上看到的一樣，錯誤的行號也不會偏掉。
+- 代價：同一支 `.lisp` 在 IDE 裡編得過，換到命令列要記得自己加 runtime 的檔案。
 
 `rt` 這個前綴保留給 runtime（負責人決定，12/21），但只是約定，compiler 和 assembler 都不檢查：程式不要取名 `rt`，手寫的組合語言 label 也不要用 `rt.` 開頭。
 

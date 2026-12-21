@@ -19,7 +19,7 @@ asm -o out.hex build/asm/foo.s tools/lispc/rt/make_vector.asm
 
 所有檔案共用一份 label 表，所以一次組譯只能放一份；沒有放進去時，assembler 會報 `rt.make_vector` 沒有定義。
 
-SLM32 IDE 的積木是例外（提案，還要負責人確認）：積木用到 runtime 的函式時，IDE 自動加 `extern` 和這個檔案，見 [tools/ide/README.md](../../ide/README.md)。
+SLM32 IDE 是例外：程式呼叫了 runtime 的函式時，IDE 自動把這個檔案加進組譯，文字的 `.lisp` 和積木都一樣；積木另外自動加 `extern`，文字的 `.lisp` 照舊自己寫。見 [tools/ide/README.md](../../ide/README.md)。
 
 ## 寫法的約定
 
@@ -33,7 +33,7 @@ SLM32 IDE 的積木是例外（提案，還要負責人確認）：積木用到 
   rt.make_vector:
   ```
 
-  這個格式是提案（12/21），還要負責人確認。IDE 讀這一行，知道函式在 Lisp 裡叫什麼、有幾個參數。它的格式只有這一種，和 Lisp 的 `extern` 一字不差，所以 IDE 直接把它抄進積木產生的 Lisp。label 要在同一個檔案裡定義，而且是 `rt.` 加一段，不然 IDE 不列出它（`tools/ide/src/rt.rs`）。
+  格式由負責人 12/21 確認。IDE 讀這一行，知道函式在 Lisp 裡叫什麼、有幾個參數。它的格式只有這一種，和 Lisp 的 `extern` 一字不差，所以 IDE 直接把它抄進積木產生的 Lisp。label 要在同一個檔案裡定義，而且是 `rt.` 加一段，不然 IDE 不列出它（`tools/ide/src/rt.rs`）。
 
 ## 檔案
 
@@ -43,4 +43,4 @@ SLM32 IDE 的積木是例外（提案，還要負責人確認）：積木用到 
 
 ---
 
-本檔由 Claude 依 2026-12-21 與 Brian Duan 的討論寫成。`rt` 前綴、放在這裡、要用的程式自己組譯是負責人的決定；`;!` 那一行的格式和「IDE 只對積木自動加」是 Claude 的提案。
+本檔由 Claude 依 2026-12-21 與 Brian Duan 的討論寫成。`rt` 前綴、放在這裡、要用的程式自己組譯是負責人的決定；`;!` 那一行的格式是 Claude 提的，負責人同日確認；IDE 對文字的 `.lisp` 也自動加檔案是負責人的決定。
