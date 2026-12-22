@@ -218,7 +218,7 @@ FSM 用 `trap_src` 記住從哪裡進 `TRAP`。下一拍要進 `TRAP` 時，依�
 
 ### `n` 實際上多大
 
-compiler 和 Lisp 程式都還沒寫，下面是照 [lisp-compiler.md](../lisp-compiler.md) 的編譯規則推的：
+compiler 和 Lisp 程式都還沒寫，下面是照 [lispc/codegen.md](../lispc/codegen.md) 的編譯規則推的：
 
 - **`enter n`**：n 是一個函式裡同時存在的 `let` 變數最多幾個（`let` 結束後格子會重用），加上 `let-word` 的 `hi`、`lo`。named let 的迴圈本體有自己的 frame，所以變數會分散到好幾個 `enter`。估計一般 0–4，大函式 6–10。
 - **`makeenv n`**：n 是 `lambda` 或 named let 用到的外層變數個數。巢狀越深越多，最可能變大的是 TinyLM 的巢狀迴圈（例如矩陣乘法），約 6–8。

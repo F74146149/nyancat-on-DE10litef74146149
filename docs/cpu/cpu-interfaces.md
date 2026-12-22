@@ -192,7 +192,7 @@ alu 的 out, alu 的 overflow = alu(opcode, in1, in2)
 | K3 | 要用幾個 | 2 | `decode` | stack unit | 0–2。執行前要在 cache 裡的值有幾個。stack unit 拿它和計數器算「要補幾次」。不接 control unit：control unit 只需要算好的次數（2026-12-14 定） |
 | K4 | 指令自己每圈讀幾次、寫幾次 | 各 3 | `decode` | control unit | 各 0–4。不含補和寫回 |
 | K5 | stack 動作 | 4 | `decode` | stack unit | 10 種，見 cpu-internals.md 的「stack 動作」。剩 6 個空號（2026-12-14 定寬度） |
-| K6 | 位址的選擇碼 | 5 | `decode` | 位址選擇 | 這一次讀或寫的位址是哪一種算式，一種算式一個號碼。29 種，見 cpu-internals.md「位址」的「位址的號碼」，剩 3 個空號。`decode` 不算位移：`byte2`、`imm16`（K13）、`loop_n`（F3）原樣接給位址選擇，由它照號碼算。`makeenv` 定了之後大概多 1 到 2 種，超過 32 種要加到 6 bit。2026-12-14 定 |
+| K6 | 位址的選擇碼 | 5 | `decode` | 位址選擇 | 這一次讀或寫的位址是哪一種算式，一種算式一個號碼。31 種（2026-12-16 `makeenv` 加了 2 種），見 cpu-internals.md「位址」的「位址的號碼」，剩 1 個空號。`decode` 不算位移：`byte2`、`imm16`（K13）、`loop_n`（F3）原樣接給位址選擇，由它照號碼算。超過 32 種要加到 6 bit。2026-12-14 定 |
 | K7 | 寫入資料的選擇碼 | 4 | `decode` | 寫入資料選擇 | 這一次寫的資料從哪來。10 種：`T`、`N`、`FP`、`ENV`、`PC + 4`、`byte2`、NIL、`alloc` 的 header、`allocv` 的 header、`imm16`。剩 6 個空號（2026-12-14 定寬度） |
 | K8 | 結果的選擇碼、常數 | 5 + 32 | `decode` | 結果選擇 | 上格的新值從哪來。常數是 `pushi` 這類指令要放上去的值。`rdreg` 讀哪個暫存器也在選擇碼裡：每個暫存器一個碼，`rdreg tvec` 讀到 0 也是其中一個（2026-12-14 定）。選擇碼 22 種，5 bit（2026-12-14 定寬度）：`HP` 加 tag 的三種 tag 各一個號碼（2026-12-14，組員 1 定；沒選的做法是一個號碼、tag 放在常數裡給，20 種）。號碼見 [cpu-codes.md](cpu-codes.md) |
 | K9 | 下一個 `PC` 的來源 | 3 | `decode` | 下一個 PC 選擇 | 8 種：`PC + 4`、`imm16`、`brnil`、`brtrue`、`T`、`R2`、`R0`、`EPC`，剛好用滿 3 bit。進 trap、進中斷不算在內，那是 C9（2026-12-14 定寬度） |
@@ -429,7 +429,7 @@ control unit 是純組合邏輯。它的輸入是 F1、F2、F5、F6、K4、V7、
 
 - 這是給組員 1 核對用的，也是照使用規則 10 抄成模組宣告的依據。14 個模組的宣告已經照這一節寫在 `rtl/cpu/<名稱>.v`（2026-12-14，Claude 照表抄的，只有宣告、裡面沒有內容；組員 1 原本說先不要寫，同日稍晚要 Claude 開始寫）。組員 1 開始寫內容之後，那個檔案由組員 1 自己改。
 - 有暫存器的模組另外有 `clock`；`reset` 只接有規定 reset 值的（E2）。`ir_and_reg` 有 `clock`、沒有 `reset`。
-- `makeenv` 的做法定了之後，`write_data_selector` 和 `new_sp_selector` 會多輸入，這裡還沒有。
+- `makeenv` 的做法定了（2026-12-16）：`write_data_selector` 要多一個輸入 `r0`（V4），這裡的埠表還沒有加；`new_sp_selector` 的新算式只用到已經接的 `sp`、`byte2`，不用多接線。
 - stack unit 的計數器沒有接出來。testbench 要看它的話怎麼看，由組員 1 定；要多一個輸出的話這張表要加。
 - 已經寫好的 `fsm`、`pc`、`alu` 和只有宣告的 `decode` 不在這裡，見「已經寫好的模組的埠」。
 
@@ -724,7 +724,7 @@ cpu-internals.md 沒有明寫，整理時選了一種接法。組員 1 確認或
 
 同一次檢查（2026-12-14）找到、還沒定的：
 
-- [ ] **`makeenv` 會改到的模組不只 K4 和 F8**。它要把從 stack 讀出來的值寫進 heap，但寫入資料選擇現在沒有接 `R0`–`R3`。做完之後 `SP` 少 4 × (n − 1)，新的 `SP` 選擇的五種來源裡沒有這一種。`makeenv` 的做法定了之後，這兩個模組的輸入要跟著補。
+- [x] **`makeenv` 會改到的模組**（2026-12-16 定）：寫入資料選擇多接 `R0`；新的 `SP` 選擇多一種算式，不用多接線。K4、F8 都不用改，見 cpu-internals.md 的「`makeenv` 的迴圈」。
 - [x] **`alu` 的 `cause` 接不接到檢查模組**：不接（2026-12-14）。檢查模組只收 `trap`，OVERFLOW 的 2 自己給，所有 cause 的數字都在檢查模組查得到，也少一個 8 bit 的輸入。代價：2 在 `alu.v` 和檢查模組各寫一次；`alu.v` 的 `cause` 沒有人接，lint 會多一個 warning。沒選的做法是接過去直接傳出去：2 只寫在一個地方，但檢查模組的 cause 有兩種來源。原本 H3 寫兩個都接、偽代碼只寫 `trap`，現在兩處一致。
 - [ ] **檢查模組什麼時候看 `alu` 的 `overflow`**。`alu.v` 只看 opcode 的高 3 bit 和低 5 bit，所以檢查模組只在 K11 說這條指令要檢查 OVERFLOW 時才看它，H3 的備註已經照這樣寫。這是檢查模組裡面的事，不用加線；留著這一項是提醒寫檢查模組時要做到，寫好之後打勾。（原本這裡還寫「低 5 bit 是 01100–01110 時不管高 3 bit 是什麼都會是 1」；組員 1 在 2026-12-14 把 `alu.v` 那三行拿掉了，現在只有溢位會讓它是 1。）
 - [x] **同一條線的名字**：指令的 bit 23–16 叫 `byte2`，不認得的 opcode 叫 `inst_undefined`（2026-12-14）。原本 `decode.v` 用 `byte2`、`trap`，文件用 `b2`、`inst_undefined`。`byte2` 比 `b2` 好懂，文件裡的 `b2` 已經全部換掉。`inst_undefined` 和 `fsm.v` 那一頭同名；`trap` 會和 `fsm` 的 `inst_trap`（這條是 `trap` 指令）、`alu` 的 `trap`（溢位）混在一起。`decode.v` 的埠由組員 1 自己改名。
@@ -736,7 +736,7 @@ cpu-internals.md 沒有明寫，整理時選了一種接法。組員 1 確認或
 - [x] **`byte2` 和 `b2` 又對不上**：統一用 `byte2`（2026-12-14，組員 1 定）。上午定名 `byte2` 之後，13:23 的 `decode.v` 這個埠一度叫 `b2`；組員 1 選了留 `byte2`，並把 `decode.v` 改回來（14:13 的版本是 `byte2`）。
 - [x] **V8 改成 1 bit 的「哪一格」**（2026-12-14，組員 1 定）。原本 stack unit 算好補和寫回的位址、資料給兩個選擇器（32 + 32 bit）。兩格的位址是固定的（上格 `SP − 4`、下格 `SP − 8`），兩個選擇器本來就收 `SP`、`T`、`N`，所以改成 stack unit 只說是哪一格，位址和資料由選擇器自己出。少 63 條線，stack unit 少兩個 32 bit 的輸出。代價：「上格在 `SP − 4`、下格在 `SP − 8`」變成 stack unit、位址選擇、寫入資料選擇三個模組都知道，改 cache 的擺法要改三個地方；位址選擇的測試表多兩列。
 - [ ] 各模組的名稱和埠的名字。取法定為一條線一個名字（2026-12-14，組員 1 定）：線兩頭的新模組都用線的名字當埠名。要取的名字最少，`cpu.v` 接線時線和埠同名，宣告可以直接從接線表抄。沒選的做法是各模組照自己的角度取埠名（像 `pc.v` 的 `write_data`、`out`）：單獨讀一個檔案比較自然，但同一條線兩頭名字不同，要取的名字多一倍。已經寫好的模組不改。暫存器的值照文件的寫法用小寫（2026-12-14，組員 1 定）：和 `fsm.v`、`cpu.v` 現有的埠一致，大寫留給 `localparam`；上格和下格例外，叫 `tos`、`nos`，因為 `t`、`n` 只有一個字母；代價是線名 `pc` 和模組名一樣，`cause` 和 `alu`、`decode` 沒接的埠同名。沒選的做法是照文件大寫。訊號和 14 個模組的名字組員 1 都取了（2026-12-14），列在「名字表」；打過問號的 `write_to_stack_tos`、`swapped_readback_data` 同日改成 `new_tos`、`forwarded_readback`。同日 Claude 檢查名字表，組員 1 同意改 9 個名字：32 bit 的值不叫 `_select`（V18 的三個改成 `fp_write_data`、`env_write_data`、`hp_write_data`），1 bit 的載入線不叫 `readback`（C4、C5 改成 `stack_cache_load`、`reg_load`），K12 改成 `alu_two_args`，C7 改成 `commit`，加上前面兩個。檢查時另外提的 7 項一致性的改名組員 1 同日也同意了：選擇碼都叫 `_select`（K7、K8 的 `write_from`、`result_from` 改成 `write_data_select`、`result_select`），K8 的常數 `imm` 改成 `result_const`，K15 的 `hp_size_select` 改成 `alloc_size_select`，V8 的 `stack_cache_select` 改成 `stack_cache_slot`，C8 的 `pc_write` 改成 `pc_write_enable`，V7 的 `stack_cache_readback_count` 改成 `stack_cache_refill_count`，模組 `trap` 改成 `trap_unit`。每個模組的埠列在「各模組的埠」，給組員 1 核對。模組宣告原本組員 1 說先不要寫；同日稍晚組員 1 要 Claude 開始寫，14 個模組的宣告已經照「各模組的埠」寫在 `rtl/cpu/`。
-- [ ] `makeenv` 的做法。定了之後 K4 可能要分第一圈和之後每圈，F8 的 `iter_commit` 可能要接到 control unit，[cpu-fsm.md](cpu-fsm.md) 的 `rd_cnt_loop`、`wr_cnt_loop` 才用得到。
+- [x] `makeenv` 的做法（2026-12-16，組員 1 定）：stack 動作照 n 分三種、header 每圈都寫，所以 K4 不用分第一圈和之後每圈，F8 的 `iter_commit` 也不用接到 control unit。見 cpu-internals.md 的「`makeenv` 的 stack 動作」和「`makeenv` 的迴圈」。
 
 ---
 
