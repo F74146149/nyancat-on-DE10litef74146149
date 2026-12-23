@@ -1,21 +1,25 @@
-module main_ram (
+module main_ram #(
+    parameter MEM_FILE = "build/hex/main.hex"//設定記憶體初始化檔案路徑，可在實例化模組時覆寫，以適應不同工具的工作目錄
+)(
     input  wire        clock,
     input  wire [31:0] address,
     input  wire [31:0] write_data,
     input  wire        write_enable,
-    output reg [31:0] readback
+    output reg  [31:0] readback
 );
 
-    reg [31:0] mem [0:24575];//32位元，24KB*4=96kb
-    initial begin
-        $readmemh("build/hex/main.hex", mem);
-    end//初始化
+    reg [31:0] mem [0:24575]; // 32位元，24KB*4=96KB
 
-    always @(posedge clock)begin
-        if (write_enable)begin
-            mem[address[16:2]] <= write_data;//寫
+    initial begin
+        $readmemh(MEM_FILE, mem);
+    end // 初始化，用 $readmemh 載入開機程式
+
+    always @(posedge clock) begin
+        if (write_enable) begin
+            mem[address[16:2]] <= write_data; // 寫
         end
-        readback <= mem[address[16:2]];//讀
+
+        readback <= mem[address[16:2]]; // 讀
     end
 
 endmodule
