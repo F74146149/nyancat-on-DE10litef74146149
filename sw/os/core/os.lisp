@@ -41,6 +41,7 @@
 (define (vblank_handler cause epc)
     (use-os-globals)
     (set! ticks (+ ticks 1))
+    (switch_display_task)
     (switch-task)
     0
 )
@@ -59,9 +60,18 @@
                 )
                 (if (= v 0)
                     (begin (poke! addr #nil) (switch-task) 0)
-                    (end-task)
+                    (if (= v 1)
+                        (begin (poke! addr ticks) 0)
+                        (end-task)
+                    )
                 ))
             (end-task)
         )
     ))
+)
+
+(define (switch_display_task)
+    (mem-set! #xff44
+        (logand 3 (mem-ref #xff00))
+    )
 )
