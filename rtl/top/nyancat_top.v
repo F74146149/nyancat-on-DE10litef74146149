@@ -38,11 +38,11 @@ module nyancat_top (
     wire vblank_pending;
     wire irq_accepted;
     wire halted;
+    wire vblank;
 
     // ===== 先接固定值的 =====
     // 之後接上 sdram_bridge、frame_buffer、VGA 時，把這些固定值換掉
     wire [31:0] sdram_readback = 32'd0;
-    wire        vblank         = 1'b0;
     wire [3:0]  swap_pending   = 4'd0;
 
     assign VGA_R  = 4'd0;
@@ -141,6 +141,17 @@ module nyancat_top (
         .current_task   (),
         .display_task   (),
         .swap_req       ()
+    );
+
+    vga_timing u_vga_timing (
+        .clock   (clk),
+        .reset   (reset),
+        .x       (),
+        .y       (),
+        .active  (),
+        .hsync   (),
+        .vsync   (),
+        .vblank  (vblank)
     );
 
 endmodule
