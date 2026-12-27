@@ -24,8 +24,8 @@ OS v1 是功能清單 X1 的第一步（spec v28 從核心的 N5 移過來），
 | 開機前的暫存器（3b、3d） | `sw/os/core/bootstrap.asm` | 做好 |
 | OS 用的小函式（8f、9e） | `sw/os/core/sys.asm` | 做好 |
 | 系統呼叫的包裝（8g、8h） | `tools/lispc/rt/syscall.asm` | 只有 `syscall0`；`syscall1`–`syscall3` 用到再加 |
-| 開始第一個 task、`yield`、不認得的編號（3、3g、8b–8d） | `sw/os/core/os.lisp` | 做好 |
-| vblank 的 handler | `sw/os/core/os.lisp` | `ticks` 加 1、切換 task；按鈕和七段等第 5、6 題 |
+| 開始第一個 task、`yield`、`ticks`、不認得的編號（3、3g、8b–8d） | `sw/os/core/os.lisp` | 做好 |
+| vblank 的 handler | `sw/os/core/os.lisp` | `ticks` 加 1、照 `SW1`、`SW0` 選顯示的 task（12/27，用哪兩個開關還要和組員 4 確認）、切換 task；按鈕和七段等第 5、6 題 |
 | task 的 stack 和 heap（3c、3e） | `sw/os/core/os.lisp`、`task.lisp` | 做好，每個 task 照 3e 的表 |
 | 程式的入口表（9e） | `sw/os/core/programs.asm` | 做好；現在只有彩虹貓，其他三格是 0 |
 | X1：task 表、切換（9f） | `sw/os/core/task.lisp` | 做好：vblank 和 `yield` 都會切換到下一個可以跑的 task |
@@ -564,11 +564,14 @@ OS 的 stack 不緊貼 `0xFF00`，它的頂端和 `0xFF00` 之間留一段空隙
 | 編號 | 名字 | stack | v1 做什麼 | X1 做什麼 |
 | --- | --- | --- | --- | --- |
 | 0 | `yield` | `... 0 -- ... #nil`（12/21 改，原本沒有回傳值，見 8h） | 拿掉編號、放上 `#nil`，回去 | 切換到下一個 task |
+| 1 | `ticks`（12/27 加） | `... 1 -- ... n` | （沒有） | `n` 是開機到現在 OS 處理過幾次 vblank，一秒約 60 次，是 FIXNUM。不切換 task |
 | −1 | 開始第一個 task | `... -1 --`，不會回來 | OS 內部用，程式不能用；只在開機時有效（3g） | 同左 |
 
 彩虹貓在「等畫面交換」的空轉迴圈裡呼叫 `yield`。到 X1，OS 讓它真的切換 task，彩虹貓的程式不用改。[interfaces.md](interfaces.md) 的 P6 寫的「X1 多工時 OS 可以加一個讓出 CPU 的呼叫」就是它。
 
 為什麼：系統呼叫這條路在 v1 就有真的使用者，上板時會跑到、會被測到。X1 唯一一定需要的呼叫就是 `yield`。
+
+`ticks`（12/27 加）給程式準時換張、計時用。vblank 待處理只有 1 bit，handler 太久沒執行時會少算，所以不能當成精確的時鐘。
 
 代價：彩虹貓要配合呼叫它，要讓組員 2 知道（寫彩虹貓前先講）。空轉迴圈每圈多走一次 trap；v1 只有一個 task，空轉本來就在浪費時間，慢一點沒有影響。
 

@@ -27,6 +27,7 @@ python3 sw/tests/os/check.py yield      # 只跑名稱含有 yield 的
 | `yield` | `yield` 回傳 `#nil`，不動呼叫者的 stack 和 `GB` |
 | `yield_many` | 連續 2,000 次，`SP` 沒有慢慢移動；中間會碰到 vblank |
 | `vblank_ticks` | 每次 vblank `ticks` 加 1 |
+| `ticks` | 系統呼叫 1 回傳 `ticks`，不切換 task，不動 `SP` 和 `GB` |
 | `vblank_state` | 被中斷兩次的程式，參數、local、`FP`、`GB`、全域變數、`SP` 都不變 |
 | `task_table` | `main` 建的 task 表：每個 task 的起始值、入口和狀態（os.md 3e、9f）。用自己的入口表，裡面有兩支程式 |
 | `task_move` | `save-task`、`load-task` 搬的是對的格子，兩個 task 不會互相影響 |
