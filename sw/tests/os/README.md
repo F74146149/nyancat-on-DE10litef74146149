@@ -34,6 +34,7 @@ python3 sw/tests/os/check.py yield      # 只跑名稱含有 yield 的
 | `switch_yield` | 三支程式輪流 `yield`，順序是 0、2、3（沒有 task 1），各自從自己的 `SP` 開始 |
 | `switch_vblank` | 兩支都不 `yield`，只靠 vblank 切換；stack、暫存器、全域變數、heap 都還是自己的 |
 | `switch_mixed` | 兩支各 `yield` 1,000 次，中間也有 vblank |
+| `board_vblank` | 上板用：兩支都不 `yield` 的程式在七段上數數字，見下面「上板」。模擬器上 `SW` 全部是 0，數到 `0x20` 就停 |
 | `start_twice` | 編號 −1 只能用一次 |
 | `bad_number`、`bad_negative`、`bad_type` | 不認得的編號、−2、不是 FIXNUM 的編號；只有一支程式，所以都停機，cause 是 128 |
 | `fault` | 只有一支程式，它出錯時停機，cause 是那個錯誤 |
@@ -47,8 +48,22 @@ python3 sw/tests/os/check.py yield      # 只跑名稱含有 yield 的
 
 `.asm` 測試要讀 OS 的全域變數時，用 `os.globals` 加 `t.os.<名字>`。這個位移由 `check.py` 照 `os.lisp`、`task.lisp` 裡 `(define 名字 ...)` 的順序算，所以加變數、換順序都不用改測試。變數改名才要改。
 
+## 上板
+
+`board_vblank` 測板子上的 vblank 中斷和切換 task。先跑一次 `python3 sw/tests/os/check.py board`，再把 `build/hex/tests/os/board_vblank.hex` 複製成 `build/hex/main.hex`，然後 `just build`、`just program`。
+
+| 位置 | 內容（十六進位） |
+| --- | --- |
+| `HEX1`、`HEX0` | task 0 的計數 |
+| `HEX3`、`HEX2` | task 1 的計數。沒有 vblank 中斷時不會亮 |
+| `HEX5`、`HEX4` | `ticks` ÷ 64，約 1.08 秒加 1 |
+
+- `SW0` 往上：慢慢數，不會停。往下：很快數完，停機並顯示 `PASS`。按 `KEY0` 重來。
+- 每一圈都檢查自己的 stack、`SP`、`FP`、`GB`、`ENV`、heap、`HP`、`HL`。不對就顯示 `FAIL` 和 task 的編號。
+- 2026-12-27 在 DE10-Lite 上通過：`SW0` 往上時兩組都在數，往下時顯示 `PASS`。
+
 ## 沒有測到的
 
-- 板子。模擬器不管拍數，也看不到 TOS cache。
+- 板子。模擬器不管拍數，也看不到 TOS cache。上板只測過 `board_vblank`：兩個 task、只靠 vblank 切換；`yield` 和結束 task 還沒在板子上測。
 - 按鈕、七段的平常顯示、真的彩虹貓：還沒寫。
 - 停機時七段顯示的內容：`tools/lispc/tests/rt_handlers.rs` 有測。
