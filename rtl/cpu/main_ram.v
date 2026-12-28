@@ -15,11 +15,15 @@ module main_ram #(
     end // 初始化，用 $readmemh 載入開機程式
 
     always @(posedge clock) begin
-        if (write_enable) begin
-            mem[address[16:2]] <= write_data; // 寫
+        if (address[16:2] <= 15'd24575) begin
+            if (write_enable) begin
+                mem[address[16:2]] <= write_data;
+            end
+            readback <= mem[address[16:2]];
         end
-
-        readback <= mem[address[16:2]]; // 讀
+        else begin
+            readback <= 32'b0;
+        end
     end
 
 endmodule
