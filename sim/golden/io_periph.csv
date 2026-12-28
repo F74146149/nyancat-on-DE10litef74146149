@@ -59,5 +59,12 @@ address,reset,sw,key1,write_data,io_we,swap_pending,irq_accepted,io_re,vblank,ha
 0000ff00,0,3aa,1,00000000,0,0,1,0,0,1,1,xxxxxxxx,355,3f,06,5b,4f,66,6d,3,3,0,irq_ack_clears_pending
 0000ff00,0,3aa,1,00000000,0,0,1,0,1,1,0,xxxxxxxx,355,3f,06,5b,4f,66,6d,3,3,0,vblank_and_ack_pending_was_zero
 0000ff00,0,3aa,1,00000000,0,0,0,0,0,0,1,xxxxxxxx,155,3f,06,5b,4f,66,6d,3,3,0,halted_deasserted_pending_still_one
-0000ff08,1,3aa,1,ffffffff,1,0,1,0,1,0,1,xxxxxxxx,155,3f,06,5b,4f,66,6d,3,3,x,reset_has_priority_over_write_and_vblank
+0000ff10,0,3aa,1,000000bf,1,0,0,0,0,0,1,xxxxxxxx,155,3f,06,5b,4f,66,6d,3,3,0,write_hex0_dp_high
+0000ff14,0,3aa,1,00000086,1,0,0,0,0,0,1,xxxxxxxx,155,bf,06,5b,4f,66,6d,3,3,0,write_hex1_dp_high
+0000ff18,0,3aa,1,000000db,1,0,0,0,0,0,1,xxxxxxxx,155,bf,86,5b,4f,66,6d,3,3,0,write_hex2_dp_high
+0000ff1c,0,3aa,1,000000cf,1,0,0,0,0,0,1,xxxxxxxx,155,bf,86,db,4f,66,6d,3,3,0,write_hex3_dp_high
+0000ff20,0,3aa,1,000000e6,1,0,0,0,0,0,1,xxxxxxxx,155,bf,86,db,cf,66,6d,3,3,0,write_hex4_dp_high
+0000ff24,0,3aa,1,000000ed,1,0,0,0,0,0,1,xxxxxxxx,155,bf,86,db,cf,e6,6d,3,3,0,write_hex5_dp_high
+0000ff00,0,3aa,1,00000000,0,0,0,0,0,0,1,xxxxxxxx,155,bf,86,db,cf,e6,ed,3,3,0,verify_all_hex_dp_high
+0000ff08,1,3aa,1,ffffffff,1,0,1,0,1,0,1,xxxxxxxx,155,bf,86,db,cf,e6,ed,3,3,x,reset_has_priority_over_write_and_vblank
 0000ff00,0,000,1,00000000,0,0,0,0,0,0,0,00000000,000,ff,ff,ff,ff,ff,ff,0,0,0,verify_reset_outputs

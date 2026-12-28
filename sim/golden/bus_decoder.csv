@@ -1,6 +1,6 @@
 address,reset,ram_readback,io_readback,sdram_readback,read_enable,write_enable,e_sel_ram,e_sel_io,e_sel_fb,e_sel_sdram,e_ram_we,e_io_re,e_io_we,e_fb_we,e_sdram_re,e_readback,e_wait_request,name
 00000000,1,a0000000,b0000000,c0000000,0,0,x,x,x,x,x,x,x,x,x,xxxxxxxx,x,initial_reset
-00000000,0,a0000001,b0000001,c0000001,1,0,1,0,0,0,0,0,0,0,0,xxxxxxxx,0,ram_first_word_read
+00000000,0,a0000001,b0000001,c0000001,1,0,1,0,0,0,0,0,0,0,0,00000000,0,ram_first_word_read
 0000ff00,0,a0000002,b0000002,c0000002,1,0,0,1,0,0,0,1,0,0,0,a0000002,0,io_first_word_read_returns_ram
 00100000,0,a0000003,b0000003,c0000003,0,1,0,0,1,0,0,0,0,1,0,b0000003,0,fb_first_word_write_returns_io
 04000000,0,a0000004,b0000004,c0000004,1,0,0,0,0,1,0,0,0,0,1,xxxxxxxx,0,sdram_first_word_read
@@ -27,5 +27,5 @@ address,reset,ram_readback,io_readback,sdram_readback,read_enable,write_enable,e
 0000ff00,0,a0000019,b0000019,c0000019,0,1,0,1,0,0,0,0,1,0,0,xxxxxxxx,0,io_first_word_write
 00010000,0,a000001a,b000001a,c000001a,1,0,1,0,0,0,0,0,0,0,0,xxxxxxxx,0,read_before_reset
 0000ff04,1,a000001b,b000001b,c000001b,0,0,x,x,x,x,x,x,x,x,x,xxxxxxxx,x,reset_during_prior_response
-0000ff04,0,a000001c,b000001c,c000001c,1,0,0,1,0,0,0,1,0,0,0,xxxxxxxx,0,io_read_after_reset
+0000ff04,0,a000001c,b000001c,c000001c,1,0,0,1,0,0,0,1,0,0,0,00000000,0,io_read_after_reset
 00000000,0,a000001d,b000001d,c000001d,0,0,1,0,0,0,0,0,0,0,0,b000001d,0,return_io_after_reset
