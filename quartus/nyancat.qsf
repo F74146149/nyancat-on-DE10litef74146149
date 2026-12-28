@@ -64,6 +64,9 @@ set_global_assignment -name VERILOG_FILE ../rtl/display/vga_timing.v
 set_global_assignment -name VERILOG_FILE ../rtl/io/bus_decoder.v
 set_global_assignment -name VERILOG_FILE ../rtl/io/io_periph.v
 
+# ---- sdram ----
+set_global_assignment -name VERILOG_FILE ../rtl/sdram/sdram_bridge.v
+
 # ==== Pins (DE10-Lite) ====
 # From the Terasic System Builder pin table. Port names follow docs/spec.md.
 
