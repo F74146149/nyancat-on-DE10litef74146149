@@ -65,6 +65,7 @@ set_global_assignment -name VERILOG_FILE ../rtl/io/io_periph.v
 
 # ---- display ----
 set_global_assignment -name VERILOG_FILE ../rtl/display/buffer_ram.v
+set_global_assignment -name VERILOG_FILE ../rtl/display/frame_buffer.v
 set_global_assignment -name VERILOG_FILE ../rtl/display/vga_timing.v
 
 # ==== Pins (DE10-Lite) ====
