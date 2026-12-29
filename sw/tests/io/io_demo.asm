@@ -1,6 +1,6 @@
 
-.equ KEY, 0xFF00
-.equ SW, 0xFF04
+.equ KEY, 0xFF04
+.equ SW, 0xFF00
 .equ LEDR, 0xFF08
 .equ HEX0, 0xFF10
 .equ HEX1, 0xFF14
@@ -19,9 +19,13 @@ loop:
         jmp loop
 io_init:
         
-        pushraw 1              
+        load_abs KEY
+        pushraw 2
+        rand
+        pushraw 1
+    	rshr
+        dup
         store_abs previous
-        pushraw 1            
         store_abs current
         pushraw 0              
         store_abs count
