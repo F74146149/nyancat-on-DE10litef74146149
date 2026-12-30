@@ -1,0 +1,12 @@
+reset,active_in,hsync_in,vsync_in,active,hsync,vsync,name
+0,0,0,0,x,x,x,start
+0,0,0,1,0,0,0,set_vsync
+0,0,1,1,0,0,1,set_hsync
+0,0,1,0,0,1,1,clear_vsync
+0,1,1,0,0,1,0,set_active
+0,1,1,1,1,1,0,set_vsync
+0,1,0,1,1,1,1,clear_hsync
+0,1,0,0,1,0,1,clear_vsync
+1,1,0,0,1,0,0,reset
+0,0,0,0,0,1,1,reset_done
+0,1,1,1,0,0,0,clk_after_reset
