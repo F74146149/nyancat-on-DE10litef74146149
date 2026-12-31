@@ -191,12 +191,13 @@ stdout 要是空的，原因印到 stderr，judge 不比對 stderr。
 
 ### `[opt]` 開關（`--min`，寫在 `args`）
 
-規則見 emulator.md 的「`[opt]` 的指令」：`--min` 打開時，`[opt]` 指令和規格檔沒定義的 opcode 一樣觸發 UNIMPL（`EPC` 是那條指令自己的位址，指令沒有效果）；`in` 不管開關一律觸發 UNIMPL。這幾個測試都用 trap 進入點表，停在第 9 號進入點 `0x24` 就是觸發了 UNIMPL。
+規則見 emulator.md 的「`[opt]` 的指令」：`--min` 打開時，`fxmul` 以外的 `[opt]` 指令和規格檔沒定義的 opcode 一樣觸發 UNIMPL（`EPC` 是那條指令自己的位址，指令沒有效果）；`in` 不管開關一律觸發 UNIMPL。這幾個測試都用 trap 進入點表，停在第 9 號進入點 `0x24` 就是觸發了 UNIMPL。
 
 | 測試 | 測什麼 | 答案的重點 |
 | --- | --- | --- |
 | `min_out_unimpl` | `--min` 時 `out` 觸發 UNIMPL，不印 `out` 那一行 | `CAUSE` = 9、`EPC` = `0x48`；沒有 pop，`0x28` 還在 stack 上。`expected.trace`：觸發 UNIMPL 的 `out` 也寫一行，下一行是 `0x24` 的 `halt` |
-| `min_fxmul_unimpl` | `--min` 時 `fxmul` 也觸發 UNIMPL | `EPC` = `0x4c`；兩個運算元 `0x10 0x18` 都還在 stack 上 |
+| `min_fxdiv_unimpl` | `--min` 時 `fxdiv` 也觸發 UNIMPL | `EPC` = `0x4c`；兩個運算元 `0x10 0x18` 都還在 stack 上 |
+| `min_fxmul_runs` | `--min` 時 `fxmul` 照常執行（2026-12-26 改，CPU 用硬體做它） | 2 × 3 = 6 → `0x30`，停在 `0x50` 的 `halt`，沒有進 trap |
 | `min_non_opt_runs` | `--min` 只擋 `[opt]`，`fxadd` 照常執行 | 2 + 3 = 5 → `0x28`，停在 `0x50` 的 `halt`，沒有進 trap |
 | `in_unimpl` | 沒有 `--min` 時 `in` 也觸發 UNIMPL | `EPC` = `0x44`，沒有 push，stack 是空的 |
 | `min_in_unimpl` | `--min` 時 `in` 一樣觸發 UNIMPL | 同 `in_unimpl` |

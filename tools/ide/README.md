@@ -98,7 +98,7 @@ nix shell nixpkgs#lld -c tools/ide/build.sh --single
 ### 其他
 
 - **Speed**：執行時每畫一次畫面跑幾條指令。「real time」是每次 84,000 條，也就是模擬器的一次 vblank。
-- **--min**：和 `emu --min` 一樣，`[opt]` 的指令和 `out` 觸發 UNIMPL，和最小版的 CPU 一樣。切換時會重新載入。Lisp 的 `*`、`/`、`mod` 和 tail call 用到 `[opt]` 指令。
+- **--min**：和 `emu --min` 一樣，`fxmul` 以外的 `[opt]` 指令（包括 `out`）觸發 UNIMPL，和板子上的 CPU 一樣。切換時會重新載入。Lisp 的 `/`、`mod` 和 tail call 用到這些指令。
 - **Problems**：編譯和組譯錯誤，點一下跳到那一行（積木是跳到那個積木）；行號欄也會標紅。
 - **Output**：`out` 印出的值（同時顯示 tagged value 的意思）、Lisp 程式的回傳值，和停機、錯誤的訊息。
 - **History**：最近 64 步執行過的指令，vblank 中斷的進入也列在裡面。

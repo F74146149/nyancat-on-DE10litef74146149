@@ -87,6 +87,8 @@ sw/nyan/        彩虹貓（組員 2）
 sw/tinylm/      TinyLM（組員 2）
 sw/badapple/    Bad Apple 播放程式（組員 3）
 sw/tests/cpu/   CPU 指令測試程式
+sw/tests/os/    OS 的測試
+sw/tests/bench/ 效能提升 bonus 的量測程式
 scripts/        轉檔工具：GIF 轉組合語言、Bad Apple 壓縮
 build/          產生的 .hex 和組合語言，不進版控
 quartus/        Quartus 專案檔、腳位、時序約束

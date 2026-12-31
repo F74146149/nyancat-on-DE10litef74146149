@@ -2,7 +2,7 @@
 
 這個資料夾放 CPU 的指令測試程式，用組合語言寫，一支程式一個檔案。載入這些程式、檢查結果的 testbench 不在這裡。
 
-範圍是 spec「CPU 的指令分兩批做」的第一批：規格檔裡不是 alias、不是 `[opt]`、也不在第二批 18 條裡的 64 條指令，加上第一批會碰到的 trap 和 vblank 中斷。第二批的指令（`cons`、`callc` 這類）12/22 前在 CPU 上會觸發 UNIMPL，模擬器卻會執行，所以這裡的程式一條都不用。例外是開頭寫了 `; batch: 2` 的程式（2026-12-22 加，目前是 `irq_makeenv` 和 `board_selftest2`）：只有第一批的 CPU 不要跑它。
+範圍是 spec「CPU 的指令分兩批做」的第一批：規格檔裡不是 alias、不是 `[opt]`、也不在第二批 18 條裡的 64 條指令，加上第一批會碰到的 trap 和 vblank 中斷。第二批的指令（`cons`、`callc` 這類）12/22 前在 CPU 上會觸發 UNIMPL，模擬器卻會執行，所以這裡的程式一條都不用。`[opt]` 裡的 `fxmul` 也有測試，因為 CPU 用硬體乘法器做它（2026-12-26 加；`v1` tag 的 CPU 沒有，跑起來會觸發 UNIMPL）。第二批的例外是開頭寫了 `; batch: 2` 的程式（2026-12-22 加，目前是 `irq_makeenv` 和 `board_selftest2`）：只有第一批的 CPU 不要跑它。
 
 ## 怎麼跑
 
@@ -14,16 +14,16 @@ python3 sw/tests/cpu/check.py trap_        # 只跑名稱含有 trap_ 的
 `check.py` 對每支 `.asm`：
 
 1. 用 `tools/asm` 組譯成 `build/hex/tests/cpu/<名稱>.hex`（[project-structure.md](../../../docs/project-structure.md) 定的位置）。
-2. 用 `emu --min` 執行，因為 CPU 是 min 版，`[opt]` 的指令要觸發 UNIMPL。
+2. 用 `emu --min` 執行，因為 CPU 是 min 版，`fxmul` 以外的 `[opt]` 指令要觸發 UNIMPL。CPU 有做的 `[opt]` 指令寫在 `check.py` 的 `HW_OPT`。
 3. 拿模擬器的 stdout 和檔案開頭寫的答案比。
 
 另外它會擋三件事：
 
 - 開頭沒有 `; batch: 2` 的程式用到第二批的指令。
-- 名稱不是 `unimpl_` 開頭的程式用到 `[opt]` 的指令。
-- 有第一批的指令沒有任何一支程式在 `; tests:` 裡列它。第一批的清單從 `docs/slm32-v0.2.4.toml` 算出來，不是手抄的；第二批的 18 條寫在 `check.py` 的 `BATCH2`，照抄 spec。
+- 名稱不是 `unimpl_` 開頭的程式用到 `HW_OPT` 以外的 `[opt]` 指令，或 `unimpl_` 開頭的程式用到 `HW_OPT` 的指令。
+- 有第一批或 `HW_OPT` 的指令沒有任何一支程式在 `; tests:` 裡列它。第一批的清單從 `docs/slm32-v0.2.4.toml` 算出來，不是手抄的；第二批的 18 條寫在 `check.py` 的 `BATCH2`，照抄 spec。
 
-全部通過時最後一行是 `all 64 batch-1 instructions have a test`，狀態碼 0。
+全部通過時最後一行是 `all 64 batch-1 instructions and fxmul have a test`，狀態碼 0。
 
 `check.py` 會先在 `tools/` 跑 `cargo build`。工作區的 `tools/` 改到一半、編不過的時候，可以用環境變數 `CPU_TEST_TOOLS` 指向另一份 `tools/`（例如從某個 commit 解出來的），改用那一份的 assembler 和模擬器。
 
@@ -215,6 +215,7 @@ K 大的時候整支程式變慢，上面「在第幾拍拉起 vblank」那張�
 | 測試 | 測什麼 |
 | --- | --- |
 | `fxadd`、`fxsub` | 正數、負數的結果；tag 保持 000 |
+| `fxmul` | 正正、負正、負負；答案剛好是最小的 FIXNUM（−2²⁸）時不能 OVERFLOW；底下原本的值沒有被動到 |
 | `fxneg` | −(5)；−(−32768) = 32768，比 `pushi` 放得到的還大 |
 | `fxeq` | 相等、不相等 |
 | `fxlt`、`fxle`、`fxgt`、`fxge` | 小於、大於、相等、負數各一次，四條的相等情況結果不同 |
@@ -294,6 +295,8 @@ K 大的時候整支程式變慢，上面「在第幾拍拉起 vblank」那張�
 | `trap_type_error_codeaddr` | FIXNUM 不是 CODE |
 | `trap_type_error_ptraddr` | CODE 不是指標 |
 | `trap_overflow_fxadd` | 最大的 FIXNUM 加 1 |
+| `trap_type_error_fxmul` | 深的那格不是 FIXNUM |
+| `trap_overflow_fxmul` | 2¹⁵ × 2¹⁵：乘積的低 32 位元剛好是 0，只看低位元的 CPU 會漏掉 |
 | `trap_overflow_rawfix` | raw `0x10000000` 放不進 29 位元 |
 | `trap_overflow_fxneg` | 最小的 FIXNUM 取負號 |
 | `trap_bounds_ldarg` | argc = 2 時 `ldarg 2` |
@@ -309,7 +312,7 @@ K 大的時候整支程式變慢，上面「在第幾拍拉起 vblank」那張�
 | `trap_bad_frame` | 最外層函式 `ret` 之後 `FP` = 0，再 `ret` 一次 |
 | `double_fault` | trap 裡又出錯（`ret` 時沒有 frame）：停機，`CAUSE` 是第二次的、`EPC` 是第一次的 |
 | `double_fault_trap` | trap 裡執行 `trap`：一樣停機 |
-| `unimpl_opt` | 11 條 `[opt]` 指令都觸發 UNIMPL；handler 數次數、把 `EPC` 加 4 再 `iret` 跳過；最後數到 11，stack 上只剩一開始放的記號 |
+| `unimpl_opt` | `fxmul` 以外的 10 條 `[opt]` 指令都觸發 UNIMPL；handler 數次數、把 `EPC` 加 4 再 `iret` 跳過；最後數到 10，stack 上只剩一開始放的記號 |
 | `unimpl_reserved` | 規格檔沒定義的 8 個 opcode（每個保留的區段一個）也都是 UNIMPL |
 
 ### 12. 中斷（只比最後的狀態）

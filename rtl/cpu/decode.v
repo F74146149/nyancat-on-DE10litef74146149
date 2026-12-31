@@ -54,7 +54,7 @@ module decode (
 
         // [opt]
         if (opcode == 8'b00000110 || opcode == 8'b00000111 
-           || opcode == 8'b10001100 || opcode == 8'b10001101 || opcode == 8'b10001110
+           || opcode == 8'b10001101 || opcode == 8'b10001110
            || opcode == 8'b01000111 || opcode == 8'b01001000 
            || opcode == 8'b01010000 || opcode == 8'b01010001 || opcode == 8'b01010011 || opcode == 8'b01010100
            )  inst_undefined = 1; 
@@ -559,8 +559,8 @@ module decode (
                 if(inst_nth_rd==0)address_select=10;
                 else if(inst_nth_rd==1)address_select=14;
             end
-            // fxadd, fxsub
-            8'h80, 8'h81: begin
+            // fxadd, fxsub, fxmul
+            8'h80, 8'h81, 8'h8c: begin
                 stack_op = 5;
                 required_stack_cache_count = 2;
                 alu_two_args = 1;

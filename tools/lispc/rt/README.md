@@ -55,7 +55,37 @@ SLM32 IDE 是例外：每個 Lisp 程式都自動把 `handlers.asm` 放在最前
 | `handlers.asm` | `(set-trap-handler cause handler)` | trap 向量表和 `rt.dispatch`，每個 Lisp 程式都要，放在組譯輸入的第一個。`set-trap-handler` 替 cause 1–128 掛上 handler（closure 或 `#nil`），回傳原本的 handler |
 | `hex7seg.asm` | （沒有，給 `handlers.asm` 用） | `rt.hex7seg`：十六進位數字 0–F 的七段碼表，`rt.trap.halt` 停機時用它把 cause 和 EPC 寫到七段。每個 Lisp 程式都要，放在組譯輸入的最後面 |
 | `make_vector.asm` | `(make-vector n x)` | 配一個長度 `n` 的 vector，每一格填 `x`。`allocv` 的 payload 沒有初始化，所以要在下一次可能觸發 GC 之前填完 |
+| `math.asm` | `abs`、`min`、`max`、`clamp`、`signum`、`zero?`、`even?`、`odd?`、`isqrt`、`xorshift` | 整數的小函式，不用 `[opt]` 指令。乘法直接寫 `(* a b)`，CPU 有 `fxmul` |
+| `io.asm` | `read-sw`、`key1-down?`、`swap-request!`、`swap-pending?`、`swap-wait!`、`debug-out` | 開關、KEY1、交換畫面。`(swap-wait!)` 請求交換並等到真的換了 |
+| `fb.asm` | `fb-addr`、`fb-fill`、`color16`、`fb-rect!`、`fb-blit!`、`fb-mono!` | 畫圖，見下面「畫圖和文字」 |
+| `text.asm` | `(draw-char col row ch fg bg)` | 畫一個 8 × 8 的字元，畫面是 20 欄 × 15 列。字型 font8x8_basic（public domain）放在同一個檔案 |
+| `mem.asm` | `byte-ref`、`sbyte-ref`、`s16` | 讀一個 byte（無號、有號），把 16 位元變成有號數 |
+| `vector.asm` | `vector-fill!`、`vector-argmax` | 整個填成同一個值；找最大的那一格的編號 |
+| `syscall.asm` | `(syscall0 i)` | 沒有參數的系統呼叫 |
+
+### 畫圖和文字
+
+位置都用「第 `y` 行、第 `w` 個字」，一個字是橫向 8 個像素，所以圖的左右一定對齊 8 個像素。都不檢查範圍。
+
+| 函式 | 做什麼 | 整張畫面要幾條指令 |
+| --- | --- | --- |
+| `(fb-fill hi lo)` | 整張填同一個字 | 31,213 |
+| `(fb-rect! y w h n hi lo)` | 高 `h` 行、寬 `n` 個字的長方形。單色時 `hi`、`lo` 都寫 `(color16 c)` | 24,281 |
+| `(fb-blit! src y w h n)` | 從位址 `src` 複製 `h × n` 個字的 16 色圖 | 32,557 |
+| `(fb-mono! src y w h n fg bg)` | 從位址 `src` 畫 1 bit 一個像素的圖；`n` 是來源一行幾個字，一個字 32 個像素 | 95,697 |
+
+指令數是 2026-12-26 在模擬器上量的（`--min`）。一張畫面最多 60,000 條指令（[interfaces.md](../../../docs/interfaces.md)「提案」最後），所以 `fb-mono!` 畫整張要超過一次 vblank 的時間。`draw-char` 一個字元約 410 條。
+
+`src` 是位址。圖放在組合語言檔的 `.word` 時，自己寫一個小函式把 label 的位址給 Lisp：
+
+```text
+;! (extern (cat-image) nyan.cat_image)
+nyan.cat_image:
+        pushraw nyan.cat_data
+        rawfix
+        ret
+```
 
 ---
 
-本檔由 Claude 依 2026-12-21 與 Brian Duan 的討論寫成。`rt` 前綴、放在這裡、要用的程式自己組譯是負責人的決定；`;!` 那一行的格式是 Claude 提的，負責人同日確認；IDE 對文字的 `.lisp` 也自動加檔案是負責人的決定。2026-12-22 依負責人的決定把七段碼表拆到 `hex7seg.asm`。
+本檔由 Claude 依 2026-12-21 與 Brian Duan 的討論寫成。`rt` 前綴、放在這裡、要用的程式自己組譯是負責人的決定；`;!` 那一行的格式是 Claude 提的，負責人同日確認；IDE 對文字的 `.lisp` 也自動加檔案是負責人的決定。2026-12-22 依負責人的決定把七段碼表拆到 `hex7seg.asm`。 2026-12-26 加上 `text.asm`、`mem.asm`、`vector.asm`、畫長方形和圖的函式、`swap-wait!`，並補上原本沒列的檔案。

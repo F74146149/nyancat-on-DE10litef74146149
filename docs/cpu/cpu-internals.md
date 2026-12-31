@@ -264,7 +264,7 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | 檢查，照順序 | 用在哪 |
 | --- | --- |
 | 不檢查 | 其他指令 |
-| `T`、`N` 是 FIXNUM；溢位 | `fxadd`、`fxsub` |
+| `T`、`N` 是 FIXNUM；溢位 | `fxadd`、`fxsub`、`fxmul` |
 | `T`、`N` 是 FIXNUM | `fxeq`、`fxlt`、`fxle`、`fxgt`、`fxge` |
 | `T` 是 FIXNUM；溢位 | `fxneg` |
 | 溢位 | `rawfix` |
@@ -300,17 +300,24 @@ cause 的數字在 `TRAP`、`IRQ` 那一拍選：
 | cause | 條件 |
 | --- | --- |
 | TYPE_ERROR（1） | 運算元的 tag 不是指令要的。各指令要的 tag 見「每條指令的表」 |
-| OVERFLOW（2） | `alu` 的 `overflow` 輸出：`fxadd`、`fxsub`、`fxneg`、`rawfix` |
+| OVERFLOW（2） | `alu` 的 `overflow` 輸出：`fxadd`、`fxsub`、`fxmul`、`fxneg`、`rawfix` |
 | BOUNDS（4） | `ldarg`／`starg`：`%a` ≥ `argc`。`argref`：index ≥ `argc`（當成無號數比，負的也算超出）。`objref`／`objset`：index 不在 0 到 length − 1。`allocv`：length 不在 0 到 65535 |
 | HEAP_FULL（5） | `HP + 大小 > HL`。大小見 [cpu-fsm.md](cpu-fsm.md) 的「出錯和 trap 從哪裡進 `TRAP`」。`HP + 大小` 由「新的 `HP`」算，檢查模組只拿它和 `HL` 比 |
 | INVALID（6） | `rdreg`／`wrreg` 的 `%a` 是 1010–1111；`wrreg tvec` |
 | ALIGNMENT（7） | 位址的低 2 bit 不是 0 |
 | BAD_FRAME（8） | `ret` 時 `FP` 是 0 |
-| UNIMPL（9） | 不認得的 opcode、`[opt]` 指令 |
+| UNIMPL（9） | 不認得的 opcode、`fxmul` 以外的 `[opt]` 指令 |
 
 一條指令同時有兩種錯時，照表裡寫的順序報第一個。順序是照模擬器排的。
 
-[`alu.v`](../../rtl/cpu/alu.v) 只報溢位（2026-12-14 下午組員 1 改的）：輸出原本叫 `trap`，現在叫 `overflow`；8 bit 的 `cause` 輸出拿掉了。`fxmul`、`fxdiv`、`fxmod` 原本在 `alu` 裡輸出 cause 9，那三行也拿掉了：這三條是 `[opt]`，在 `DECODE` 就被 `decode` 擋成 UNIMPL，走不到 `alu`。
+[`alu.v`](../../rtl/cpu/alu.v) 只報溢位（2026-12-14 下午組員 1 改的）：輸出原本叫 `trap`，現在叫 `overflow`；8 bit 的 `cause` 輸出拿掉了。`fxmul`、`fxdiv`、`fxmod` 原本在 `alu` 裡輸出 cause 9，那三行也拿掉了：這三條是 `[opt]`，在 `DECODE` 就被 `decode` 擋成 UNIMPL，走不到 `alu`。2026-12-26 起 `fxmul` 例外，見下一段。
+
+**`fxmul`（2026-12-26，組員 1 加的）**：用 MAX 10 內建的乘法器在 `alu` 裡一拍算完，控制訊號和 `fxadd` 一樣，FSM 不變。`v1` tag 的 CPU 沒有它，觸發 UNIMPL。
+
+- 怎麼算：FIXNUM 的字是「值 × 8」，直接相乘會變成 × 64，所以先把 `b` 帶符號右移 3 位再乘。`b` 的低 3 bit 一定是 0（不是的話檢查模組報 TYPE_ERROR），右移不會丟資料。
+- 溢位：留 64 bit 的乘積，bit 63–31 這 33 個 bit 不全相同就是溢位。bit 31 是答案的符號位，所以要一起看；只看 bit 63–32 會漏掉 2²⁸ 這種剛好超過的答案。
+- 為什麼一拍：同一天用 Quartus 編譯，並在 DE10-Lite 上跑過（見 [sw/tests/bench/](../../sw/tests/bench/README.md)），85°C 的 setup slack 是 9.1 ns（週期 40 ns），最高 32.3 MHz，高於需要的 25 MHz。經過乘法器的最慢路徑和全機最慢的差不多。用掉 8 個 9-bit 乘法器（全部 288 個）。
+- 沒選的做法：先存進暫存器、多一拍。時序比較鬆，但 FSM 要多一個 state 或等待；CPU 要跑到 50 MHz 時才需要。
 
 檢查模組只收 `alu` 的 `overflow`，而且只在這條指令要檢查 OVERFLOW 時才看它，cause 的 2 由檢查模組自己給（2026-12-14 定；當時 `alu` 還有 `cause` 輸出，定為不接，後來組員 1 把它拿掉了）。
 
@@ -552,7 +559,7 @@ stack 動作分不出這五種（`call` 和 `enter` 都是 `FLUSH_SET`，`callc`
 - **stack**：stack 動作，括號裡是上格的新值。
 - **還要改**：最後一拍其他暫存器的改動。沒寫 `PC` 的都是 `PC + 4`。
 
-符號：`T` 上格、`N` 下格、`imm16` 指令低 16 bit、`byte2` 指令 bit 23–16、`ptr(x)` 清掉低 3 bit、`alu(a, b)` 是 `alu` 的輸出。`[opt]` 指令和保留的 opcode 都是 UNIMPL，不列。
+符號：`T` 上格、`N` 下格、`imm16` 指令低 16 bit、`byte2` 指令 bit 23–16、`ptr(x)` 清掉低 3 bit、`alu(a, b)` 是 `alu` 的輸出。`fxmul` 以外的 `[opt]` 指令和保留的 opcode 都是 UNIMPL，不列。
 
 這張表是 Claude 照規格檔和模擬器整理的，負責人要逐條檢查。
 
@@ -599,7 +606,7 @@ stack 操作：
 | `radd` `rsub` `rand` `ror` `rxor` `rshl` `rshr` `rsar` `req` `rult` `rslt` `eq` | 2 | — | — | — | `BIN`（`alu(N, T)`） | — |
 | `rnot` `tagof` | 1 | — | — | — | `REPL`（`alu(T)`） | — |
 | `settag %a` `tagp %a` | 1 | — | — | — | `REPL`（`alu(T, 指令裡的 tag)`） | — |
-| `fxadd` `fxsub` | 2 | — | `E:` `T` 或 `N` 不是 FIXNUM → TYPE_ERROR；`alu` 溢位 → OVERFLOW | — | `BIN`（`alu(N, T)`） | — |
+| `fxadd` `fxsub` `fxmul` | 2 | — | `E:` `T` 或 `N` 不是 FIXNUM → TYPE_ERROR；`alu` 溢位 → OVERFLOW | — | `BIN`（`alu(N, T)`） | — |
 | `fxeq` `fxlt` `fxle` `fxgt` `fxge` | 2 | — | `E:` `T` 或 `N` 不是 FIXNUM → TYPE_ERROR | — | `BIN`（`alu(N, T)`） | — |
 | `fxneg` | 1 | — | `E:` `T` 不是 FIXNUM → TYPE_ERROR；溢位 → OVERFLOW | — | `REPL`（`alu(T)`） | — |
 | `rawfix` | 1 | — | `E:` 溢位 → OVERFLOW | — | `REPL`（`alu(T)`） | — |
@@ -837,4 +844,4 @@ stack 操作：
 
 ---
 
-本檔由 Claude 依 2026-12-14 與 Brian Duan 的討論起草。「為什麼這樣設計」裡的選擇是 Brian 逐題選的；control unit 是 Brian 加的。「每條指令的表」、stack 動作的整理、選擇器的來源清單、拍數是 Claude 照規格檔、`fsm.v`、`alu.v` 和模擬器整理和計算的，標「Claude 整理」的地方（stack 動作的名字、每條指令的表）還沒經過確認。內容是設計，沒有包含 Verilog。同日由 Claude 加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結，和整理接線表時發現的兩項待定事項；Brian 逐題選了做法之後，再加上「新的 `SP`」「新的 `HP`」兩個模組（來源表是 Claude 照「每條指令的表」整理的）。同日 Brian 要 Claude 再檢查一次有沒有沒討論到的介面：Claude 指出寫回兩個值時 stack unit 分不出第幾次，Brian 選了由 control unit 給；Claude 把這個決定寫進「補和寫回」「control unit」「為什麼這樣設計」，更正位址位移的說明，並把檢查時找到的其他幾點加進「還沒定的事」；其中 `alu` 的 `cause` 不接到檢查模組、指令的 bit 23–16 叫 `byte2`（Claude 把本檔的 `b2` 全部換掉）、不認得的 opcode 叫 `inst_undefined`、control unit 不接計數器和「要用幾個」、`ir_load` 直接接到 IR、stack unit 直接看 `mem_wr`、`rdreg` 讀哪個暫存器併進結果選擇碼、`byte2` 和 `imm16` 原樣送給各模組、`FP`／`ENV`／`HP` 的新值另外用一個選擇器選（來源表是 Claude 照「每條指令的表」整理的）、IR 和 `R0`–`R3` 不接 reset、選擇碼用二進位編號、`Rk` 的載入用一條線加「第幾次讀」的編號、cause 給 8 bit、系統暫存器的寫入和來源合成一個暫存器動作碼（動作表是 Claude 整理的）、檢查用早的和晚的兩個號碼（兩張檢查表是 Claude 整理的）、位址用一個號碼（算式表是 Claude 整理的）、埠的名字一條線一個、暫存器的值當線名用小寫（上格、下格叫 `tos`、`nos`）、補和寫回時 stack unit 只給「哪一格」，也是 Brian 同日選的。 2026-12-16 Brian 逐題定了第二批之前要定的事：`makeenv` 的 stack 動作照 n 分三種、header 每圈都寫、`makeclosure` 的 HEAP_FULL 移到 `EXECUTE`；Claude 照這些決定寫了「`makeenv` 的 stack 動作」「`makeenv` 的迴圈」兩節，補了各張來源表和檢查表，多接的線和號碼是 Claude 照這些決定推的，負責人寫 `decode` 時可以改。
+本檔由 Claude 依 2026-12-14 與 Brian Duan 的討論起草。「為什麼這樣設計」裡的選擇是 Brian 逐題選的；control unit 是 Brian 加的。「每條指令的表」、stack 動作的整理、選擇器的來源清單、拍數是 Claude 照規格檔、`fsm.v`、`alu.v` 和模擬器整理和計算的，標「Claude 整理」的地方（stack 動作的名字、每條指令的表）還沒經過確認。內容是設計，沒有包含 Verilog。同日由 Claude 加上指向 [cpu-interfaces.md](cpu-interfaces.md) 的連結，和整理接線表時發現的兩項待定事項；Brian 逐題選了做法之後，再加上「新的 `SP`」「新的 `HP`」兩個模組（來源表是 Claude 照「每條指令的表」整理的）。同日 Brian 要 Claude 再檢查一次有沒有沒討論到的介面：Claude 指出寫回兩個值時 stack unit 分不出第幾次，Brian 選了由 control unit 給；Claude 把這個決定寫進「補和寫回」「control unit」「為什麼這樣設計」，更正位址位移的說明，並把檢查時找到的其他幾點加進「還沒定的事」；其中 `alu` 的 `cause` 不接到檢查模組、指令的 bit 23–16 叫 `byte2`（Claude 把本檔的 `b2` 全部換掉）、不認得的 opcode 叫 `inst_undefined`、control unit 不接計數器和「要用幾個」、`ir_load` 直接接到 IR、stack unit 直接看 `mem_wr`、`rdreg` 讀哪個暫存器併進結果選擇碼、`byte2` 和 `imm16` 原樣送給各模組、`FP`／`ENV`／`HP` 的新值另外用一個選擇器選（來源表是 Claude 照「每條指令的表」整理的）、IR 和 `R0`–`R3` 不接 reset、選擇碼用二進位編號、`Rk` 的載入用一條線加「第幾次讀」的編號、cause 給 8 bit、系統暫存器的寫入和來源合成一個暫存器動作碼（動作表是 Claude 整理的）、檢查用早的和晚的兩個號碼（兩張檢查表是 Claude 整理的）、位址用一個號碼（算式表是 Claude 整理的）、埠的名字一條線一個、暫存器的值當線名用小寫（上格、下格叫 `tos`、`nos`）、補和寫回時 stack unit 只給「哪一格」，也是 Brian 同日選的。 2026-12-16 Brian 逐題定了第二批之前要定的事：`makeenv` 的 stack 動作照 n 分三種、header 每圈都寫、`makeclosure` 的 HEAP_FULL 移到 `EXECUTE`；Claude 照這些決定寫了「`makeenv` 的 stack 動作」「`makeenv` 的迴圈」兩節，補了各張來源表和檢查表，多接的線和號碼是 Claude 照這些決定推的，負責人寫 `decode` 時可以改。 2026-12-26 由 Claude 依組員 1 寫好的 RTL 更新 `fxmul` 的說明。

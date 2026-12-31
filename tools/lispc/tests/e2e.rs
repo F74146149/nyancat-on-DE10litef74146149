@@ -21,13 +21,19 @@ const MAX_STEPS: u32 = 100_000;
 /// 沒有掛 handler 時 trap 停下來的地方：handlers.asm 的 `rt.trap.halt` 那一段。
 /// 它先寫七段才 `halt`，所以 PC 落在 `rt.trap.halt` 和下一段 `rt.set_trap_handler` 之間。
 /// handlers.asm 永遠在位址 0 開始，後面接什麼都不影響它，所以只組譯它和 hex7seg.asm 來找。
+/// 每個檢查都會問，所以整個測試只組譯一次。
 fn is_trap_halt(pc: u32) -> bool {
-    let a = asm::assemble(&[
-        ("handlers.asm".to_string(), RT_HANDLERS.to_string()),
-        ("hex7seg.asm".to_string(), RT_HEX7SEG.to_string()),
-    ])
-    .unwrap_or_else(|_| panic!("handlers.asm does not assemble"));
-    (a.labels["rt.trap.halt"][0].1..a.labels["rt.set_trap_handler"][0].1).contains(&pc)
+    static RANGE: std::sync::OnceLock<std::ops::Range<u32>> = std::sync::OnceLock::new();
+    RANGE
+        .get_or_init(|| {
+            let a = asm::assemble(&[
+                ("handlers.asm".to_string(), RT_HANDLERS.to_string()),
+                ("hex7seg.asm".to_string(), RT_HEX7SEG.to_string()),
+            ])
+            .unwrap_or_else(|_| panic!("handlers.asm does not assemble"));
+            a.labels["rt.trap.halt"][0].1..a.labels["rt.set_trap_handler"][0].1
+        })
+        .contains(&pc)
 }
 
 /// Lisp 原始碼 → 組合語言。任何一步報錯都讓測試失敗。
@@ -504,7 +510,7 @@ fn rt_make_vector_not_fixnum_traps() {
     assert_eq!(m.reg.read(Sysreg::Cause).expect("CAUSE unset"), 1);
 }
 
-// ---- rt 的 math.asm、io.asm、fb.asm（tools/lispc/rt/README.md）----
+// ---- rt 的 math.asm、io.asm、fb.asm、text.asm、mem.asm、vector.asm（tools/lispc/rt/README.md）----
 // 每個測試照文件的用法：用 `extern` 宣告，把 rt 檔接在 lispc 輸出的後面一起組譯。
 // 呼叫的結果先放進 `let` 的變數再回傳，因為 LIR 還沒有最後一步的呼叫（見上面「呼叫不在最後一步」）。
 // harness 檢查跑完時 stack 上剛好只剩 main 的回傳值，所以 rt 的函式多留或少留一個值都會失敗。
@@ -513,6 +519,9 @@ fn rt_make_vector_not_fixnum_traps() {
 const RT_MATH: &str = include_str!("../rt/math.asm");
 const RT_IO: &str = include_str!("../rt/io.asm");
 const RT_FB: &str = include_str!("../rt/fb.asm");
+const RT_TEXT: &str = include_str!("../rt/text.asm");
+const RT_MEM: &str = include_str!("../rt/mem.asm");
+const RT_VECTOR: &str = include_str!("../rt/vector.asm");
 
 /// `rt` 檔裡每一行 `;!` 的 `extern`，讓測試的程式不用自己抄。
 fn rt_externs(rt: &str) -> String {
@@ -543,8 +552,11 @@ fn rt_trap(rt: &str, expr: &str) -> u32 {
 #[test]
 fn rt_decl_lines() {
     assert_eq!(rt_externs(RT_MATH).lines().count(), 10);
-    assert_eq!(rt_externs(RT_IO).lines().count(), 5);
-    assert_eq!(rt_externs(RT_FB).lines().count(), 2);
+    assert_eq!(rt_externs(RT_IO).lines().count(), 6);
+    assert_eq!(rt_externs(RT_FB).lines().count(), 6);
+    assert_eq!(rt_externs(RT_TEXT).lines().count(), 1);
+    assert_eq!(rt_externs(RT_MEM).lines().count(), 3);
+    assert_eq!(rt_externs(RT_VECTOR).lines().count(), 2);
 }
 
 /// `abs`：正數不變、負數變號、0 不變。
@@ -725,6 +737,312 @@ fn rt_fb_addr_with_mem_set2() {
     assert_eq!(words[3 * 20 + 4], 0xABCD_0001);
     assert_eq!(words[3 * 20 + 3], 0);
     assert_eq!(words[3 * 20 + 5], 0);
+}
+
+/// 目前 task（0）背面的 2,400 個字。
+fn back_buffer(m: &Machine) -> Vec<u32> {
+    let (_, back) = m.mem.framebuffer.calculate_side_index(0);
+    let start = back as usize * 2400;
+    m.mem.framebuffer.buffer[start..start + 2400].to_vec()
+}
+
+/// 測試的圖放在這裡：主記憶體裡 stack 和程式都碰不到的地方。
+const IMAGE: u32 = 0x0001_4000;
+
+/// 先把 `image` 寫到 `IMAGE`，背面每個字先填成 `OLD`，跑 `expr`，回傳背面。
+/// 沒畫到的地方要還是 `OLD`，所以整張 2,400 個字都比，畫到外面也會發現。
+fn rt_draw(rt: &str, expr: &str, image: &[u32]) -> Vec<u32> {
+    let (r, m) = rt_run(rt, expr, |m| {
+        m.mem.framebuffer.buffer.fill(OLD);
+        m.mem
+            .write_words(IMAGE, image)
+            .expect("cannot preload image");
+    });
+    assert_eq!(r, NIL, "{expr}");
+    back_buffer(&m)
+}
+const OLD: u32 = 0x7654_3210;
+
+/// 一整張 `OLD`，再把第 `y` 行第 `w` 個字起、高 `h` 寬 `n` 的地方換成 `word(行, 字)`。
+fn picture(y: usize, w: usize, h: usize, n: usize, word: impl Fn(usize, usize) -> u32) -> Vec<u32> {
+    let mut p = vec![OLD; 2400];
+    for r in 0..h {
+        for c in 0..n {
+            p[(y + r) * 20 + w + c] = word(r, c);
+        }
+    }
+    p
+}
+
+/// `color16`：16 種顏色都是 c × 0x1111；只看低 4 bit（16 和 0 一樣）。
+#[test]
+fn rt_color16() {
+    for c in 0..16 {
+        assert_eq!(rt_eval(RT_FB, &format!("(color16 {c})")), fix(c * 0x1111));
+    }
+    assert_eq!(rt_eval(RT_FB, "(color16 16)"), fix(0));
+}
+
+/// `fb-rect!`：中間一塊、右下角、整張、一個字。旁邊的字不能動。
+#[test]
+fn rt_fb_rect() {
+    for (y, w, h, n) in [
+        (3, 4, 5, 6),
+        (118, 18, 2, 2),
+        (0, 0, 120, 20),
+        (119, 0, 1, 1),
+    ] {
+        let got = rt_draw(
+            RT_FB,
+            &format!("(fb-rect! {y} {w} {h} {n} #xABCD #x8001)"),
+            &[],
+        );
+        assert_eq!(
+            got,
+            picture(y, w, h, n, |_, _| 0xABCD_8001),
+            "{y} {w} {h} {n}"
+        );
+    }
+}
+
+/// 高或寬是 0、負數時什麼都不畫，也要停下來。三個畫長方形的函式都一樣。
+#[test]
+fn rt_fb_empty_size() {
+    for (h, n) in [(0, 3), (3, 0), (-1, 3), (3, -1)] {
+        for expr in [
+            format!("(fb-rect! 1 1 {h} {n} 0 0)"),
+            format!("(fb-blit! {IMAGE} 1 1 {h} {n})"),
+            format!("(fb-mono! {IMAGE} 1 1 {h} {n} 1 2)"),
+        ] {
+            assert_eq!(rt_draw(RT_FB, &expr, &[0; 16]), vec![OLD; 2400], "{expr}");
+        }
+    }
+}
+
+/// `fb-blit!`：每個字都不同的圖，換行、錯位都看得出來。包括右下角和一整張。
+#[test]
+fn rt_fb_blit() {
+    let image: Vec<u32> = (0..2400).map(|i| 0x8000_0000 | (i * 0x0001_0003)).collect();
+    for (y, w, h, n) in [
+        (7, 2, 4, 3),
+        (117, 15, 3, 5),
+        (0, 0, 120, 20),
+        (50, 19, 6, 1),
+    ] {
+        let got = rt_draw(
+            RT_FB,
+            &format!("(fb-blit! {IMAGE} {y} {w} {h} {n})"),
+            &image[..h * n],
+        );
+        assert_eq!(
+            got,
+            picture(y, w, h, n, |r, c| image[r * n + c]),
+            "{y} {w} {h} {n}"
+        );
+    }
+}
+
+/// 8 個 bit 畫成 8 個像素：bit 7 是最左邊（最高 4 bit）。一個像素一個像素算，沒有用 rt 的查表。
+fn mono_word(bits: u32, fg: u32, bg: u32) -> u32 {
+    (0..8).fold(0, |w, i| {
+        (w << 4) | if bits >> (7 - i) & 1 == 1 { fg } else { bg }
+    })
+}
+
+/// `fb-mono!`：一個來源字變成 4 個字，bit 31 在最左邊。圖用乘法打散，每種 4 bit 的樣子都會出現。
+/// 最後一組是一整張 160 × 120，也確認它在 harness 的 100,000 步以內。
+#[test]
+fn rt_fb_mono() {
+    let image: Vec<u32> = (1..=600u32).map(|i| i.wrapping_mul(0x9E37_79B1)).collect();
+    for (y, w, h, n, fg, bg) in [
+        (2, 3, 5, 2, 15, 0),
+        (119, 16, 1, 1, 4, 9),
+        (0, 0, 120, 5, 0, 15),
+    ] {
+        let expr = format!("(fb-mono! {IMAGE} {y} {w} {h} {n} {fg} {bg})");
+        let got = rt_draw(RT_FB, &expr, &image[..h * n]);
+        let want = picture(y, w, h, n * 4, |r, c| {
+            mono_word(image[r * n + c / 4] >> (24 - 8 * (c % 4)) & 0xFF, fg, bg)
+        });
+        assert_eq!(got, want, "{expr}");
+    }
+}
+
+/// 把畫出來的字元印成 8 行文字，`#` 是 fg、`.` 是 bg，其他顏色是 `x`。
+fn char_shape(fb: &[u32], col: usize, row: usize, fg: u32, bg: u32) -> Vec<String> {
+    (0..8)
+        .map(|r| {
+            let w = fb[(row * 8 + r) * 20 + col];
+            (0..8)
+                .map(|i| match w >> (28 - 4 * i) & 15 {
+                    c if c == fg => '#',
+                    c if c == bg => '.',
+                    _ => 'x',
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// `draw-char`：左右不對稱的 F 畫出來沒有鏡像、上下沒有顛倒；只動到自己那 8 個字。
+/// 圖樣照字型原檔（font8x8_basic 的 U+0046）手寫。
+#[test]
+fn rt_draw_char_shape() {
+    let f = [
+        "#######.", ".##...#.", ".##.#...", ".####...", ".##.#...", ".##.....", "####....",
+        "........",
+    ];
+    for (col, row) in [(0, 0), (5, 3), (19, 14)] {
+        let fb = rt_draw(RT_TEXT, &format!("(draw-char {col} {row} #\\F 14 1)"), &[]);
+        assert_eq!(char_shape(&fb, col, row, 14, 1), f);
+        assert_eq!(fb.iter().filter(|&&w| w != OLD).count(), 8);
+    }
+}
+
+/// 字型表的兩端（空白和 ~）查得到自己；表外的 31、127、10、很大的碼都畫成 `?`。
+#[test]
+fn rt_draw_char_range() {
+    let draw = |code: i32| {
+        rt_draw(
+            RT_TEXT,
+            &format!("(draw-char 1 1 (integer->char {code}) 15 0)"),
+            &[],
+        )
+    };
+    let question = draw(63);
+    assert!(
+        char_shape(&draw(32), 1, 1, 15, 0)
+            .iter()
+            .all(|l| l == "........")
+    );
+    let tilde = char_shape(&draw(126), 1, 1, 15, 0);
+    assert_eq!(tilde[..2], [".###.##.", "##.###.."]);
+    for code in [31, 127, 10, 0, 100_000] {
+        assert_eq!(draw(code), question, "code {code}");
+    }
+}
+
+/// `draw-char` 只收字元，整數觸發 TYPE_ERROR（cause 1）。
+#[test]
+fn rt_draw_char_not_char_traps() {
+    assert_eq!(rt_trap(RT_TEXT, "(draw-char 0 0 65 15 0)"), 1);
+}
+
+/// `byte-ref`、`sbyte-ref`：小端，位址 4k 是最低的 byte；最高位元是 1 的 byte 有號時是負的。
+#[test]
+fn rt_byte_ref() {
+    let word = 0x80FF_7F01u32;
+    for (i, (u, s)) in [(1, 1), (127, 127), (255, -1), (128, -128)]
+        .into_iter()
+        .enumerate()
+    {
+        let addr = IMAGE + 4 + i as u32;
+        let load = |m: &mut Machine| m.mem.write_u32(IMAGE + 4, word).expect("preload");
+        assert_eq!(
+            rt_run(RT_MEM, &format!("(byte-ref {addr})"), load).0,
+            fix(u)
+        );
+        assert_eq!(
+            rt_run(RT_MEM, &format!("(sbyte-ref {addr})"), load).0,
+            fix(s)
+        );
+    }
+}
+
+/// `s16`：0 到 65535 變成 -32768 到 32767。
+#[test]
+fn rt_s16() {
+    for (x, want) in [(0, 0), (1, 1), (32767, 32767), (32768, -32768), (65535, -1)] {
+        assert_eq!(rt_eval(RT_MEM, &format!("(s16 {x})")), fix(want));
+    }
+}
+
+/// `swap-wait!` 回傳時已經換過了：剛才畫的在正面，記號也不在了。
+#[test]
+fn rt_swap_wait() {
+    let rt = format!("{RT_FB}\n{RT_IO}");
+    let (r, m) = rt_run(&rt, "(begin (fb-fill 1 2) (swap-wait!))", |_| {});
+    assert_eq!(r, NIL);
+    let front = m.mem.framebuffer.readback_buffer(0);
+    assert!(front.iter().all(|&w| w == 0x0001_0002));
+    assert_eq!(back_buffer(&m), vec![0; 2400]);
+}
+
+/// `make-vector` 加上 `vector.asm`，在有 heap 的機器上跑 `body`。
+fn eval_vector(body: &str) -> u32 {
+    let src = format!("{EXTERN_MAKE_VECTOR}{}{body}", rt_externs(RT_VECTOR));
+    run_with(
+        &format!("{}\n{RT_MAKE_VECTOR}\n{RT_VECTOR}", compile(&src)),
+        Some(HEAP),
+    )
+}
+
+/// `vector-fill!`：頭尾都換掉，回傳同一個 vector；空的也可以。
+#[test]
+fn rt_vector_fill() {
+    let sum = "(let ((v (make-vector 3 1)))
+        (if (eq? v (vector-fill! v 5))
+            (+ (vector-ref v 0) (vector-ref v 1) (vector-ref v 2)) 0))";
+    assert_eq!(eval_vector(&format!("(define (main) {sum})")), fix(15));
+    let empty = "(let ((n (vector-length (vector-fill! (make-vector 0 0) 5)))) n)";
+    assert_eq!(eval_vector(&format!("(define (main) {empty})")), fix(0));
+}
+
+/// `vector-argmax`：最大的在頭、中間、尾；全部是負數；一樣大時取最前面；空的回傳 `#nil`。
+#[test]
+fn rt_vector_argmax() {
+    for (xs, want) in [
+        (vec![9, 1, 2], fix(0)),
+        (vec![1, 9, 2], fix(1)),
+        (vec![1, 2, 9], fix(2)),
+        (vec![-5, -3, -4], fix(1)),
+        (vec![4, 7, 7], fix(1)),
+        (vec![3], fix(0)),
+        (vec![], NIL),
+    ] {
+        let sets: String = xs
+            .iter()
+            .enumerate()
+            .map(|(i, x)| format!("(vector-set! v {i} {x})"))
+            .collect();
+        let n = xs.len();
+        let src = format!(
+            "(define (main) (let ((v (make-vector {n} 0))) {sets} (let ((r (vector-argmax v))) r)))"
+        );
+        assert_eq!(eval_vector(&src), want, "{xs:?}");
+    }
+}
+
+/// rt 的檔案不用 `[opt]` 指令，min 版 CPU 上才不會 UNIMPL。只有 `debug-out` 的 `out` 例外。
+/// 清單照 docs/slm32-v0.2.4.toml 裡 `opt = true` 的指令。
+#[test]
+fn rt_uses_no_opt_instruction() {
+    let opt = [
+        "in",
+        "fxmul",
+        "fxdiv",
+        "fxmod",
+        "tailcall",
+        "tailcallc",
+        "load_8",
+        "load_16",
+        "store_8",
+        "store_16",
+    ];
+    for rt in [
+        RT_MATH,
+        RT_IO,
+        RT_FB,
+        RT_TEXT,
+        RT_MEM,
+        RT_VECTOR,
+        RT_MAKE_VECTOR,
+    ] {
+        for line in rt.lines() {
+            let word = line.split(';').next().unwrap().split_whitespace().next();
+            assert!(!word.is_some_and(|w| opt.contains(&w)), "{line}");
+        }
+    }
 }
 
 // ---- 寫變數（MIR 的 WriteVar、WriteGlobal）----
