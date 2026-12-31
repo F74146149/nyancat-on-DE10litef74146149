@@ -201,6 +201,18 @@ module tb_main_ram;
         if (readback !== 32'hAAAAAAAA)
             $fatal(1, "Test 10 failed: return to valid address");
 
+
+                @(negedge clock);
+
+        address = 32'h00020000;
+        write_enable = 0;
+
+        @(posedge clock);
+        #1;
+
+        if (readback !== 32'h00000000)
+            $fatal(1, "Test 11 failed: out of range read 20000");
+            
         $display("ALL TESTS PASSED!");
 
         $finish;
