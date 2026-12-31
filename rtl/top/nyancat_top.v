@@ -33,6 +33,18 @@ module nyancat_top (
     wire [31:0] io_readback;
     wire [31:0] cpu_readback;
     wire        wait_request;
+    wire        fb_we;
+    wire [1:0]  current_task;
+    wire [1:0]  display_task;
+    wire        swap_req;
+    wire [9:0]  vga_x;
+    wire [9:0]  vga_y;
+    wire        vga_hsync;
+    wire        vga_vsync;
+    wire        vga_active;
+    wire [3:0]  swap_pending;
+    wire [3:0]  palette_idx;
+    wire        palette_active;
 
     // ===== 中斷、停機、板上 I/O =====
     wire vblank_pending;
@@ -41,22 +53,14 @@ module nyancat_top (
     wire vblank;
 
     // ===== 先接固定值的 =====
-    // 之後接上 sdram_bridge、frame_buffer、VGA 時，把這些固定值換掉
+    // 之後接上 sdram_bridge時，把這些固定值換掉
     wire [31:0] sdram_readback = 32'd0;
-    wire [3:0]  swap_pending   = 4'd0;
 
-    assign VGA_R  = 4'd0;
-    assign VGA_G  = 4'd0;
-    assign VGA_B  = 4'd0;
-    assign VGA_HS = 1'b1;
-    assign VGA_VS = 1'b1;
 
     // ===== 先留空的輸出 =====
     // 在下面的例化裡以 .port() 留空：
     //   bus_decoder: sel_ram, sel_io, sel_fb, sel_sdram（不用接）
-    //   bus_decoder: fb_we    -> 之後接 frame_buffer
     //   bus_decoder: sdram_re -> 之後接 sdram_bridge
-    //   io_periph:   current_task, display_task, swap_req -> 之後接 frame_buffer
 
     // ===== 接線 =====
     clk_gen u_clk_gen (
@@ -104,7 +108,7 @@ module nyancat_top (
         .sel_io         (),
         .sel_fb         (),
         .sel_sdram      (),
-        .fb_we          (),
+        .fb_we          (fb_we),
         .sdram_re       ()
     );
 
@@ -138,20 +142,55 @@ module nyancat_top (
         .hex3           (HEX3),
         .hex4           (HEX4),
         .hex5           (HEX5),
-        .current_task   (),
-        .display_task   (),
-        .swap_req       ()
+        .current_task   (current_task),
+        .display_task   (display_task),
+        .swap_req       (swap_req)
     );
 
     vga_timing u_vga_timing (
         .clock   (clk),
         .reset   (reset),
-        .x       (),
-        .y       (),
-        .active  (),
-        .hsync   (),
-        .vsync   (),
+        .x       (vga_x),
+        .y       (vga_y),
+        .active  (vga_active),
+        .hsync   (vga_hsync),
+        .vsync   (vga_vsync),
         .vblank  (vblank)
+    );
+
+    frame_buffer u_frame_buffer (
+        .clock (clk),
+        .reset (reset),
+        .write_addr (address[13:2]),
+        .write_data (write_data),
+        .write_request (fb_we),
+        .current_task (current_task),
+        .display_task (display_task),
+        .swap_req (swap_req),
+        .vblank (vblank),
+        .x (vga_x),
+        .y (vga_y),
+        .idx (palette_idx),
+        .swap_pending (swap_pending)
+    );
+
+    vga_sync_delay u_vga_sync_delay (
+        .clock(clk),
+        .reset(reset),
+        .active_in(vga_active),
+        .hsync_in(vga_hsync),
+        .vsync_in(vga_vsync),
+        .active(palette_active),
+        .hsync(VGA_HS),
+        .vsync(VGA_VS)
+    );
+
+    palette u_palette (
+        .idx (palette_idx),
+        .active (palette_active),
+        .r (VGA_R),
+        .g (VGA_G),
+        .b (VGA_B)
     );
 
 endmodule
