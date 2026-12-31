@@ -195,3 +195,8 @@ outputs = [
   "vblank_pending:1", "io_readback:32", "ledr:10", "hex0:8", "hex1:8", "hex2:8",
   "hex3:8", "hex4:8", "hex5:8", "current_task:2", "display_task:2", "swap_req:1",
 ]
+
+[tb.palette]
+mode = "comb"
+inputs = ["idx:4", "active:1"]
+outputs = ["r:4", "g:4", "b:4"]
