@@ -200,3 +200,8 @@ outputs = [
 mode = "comb"
 inputs = ["idx:4", "active:1"]
 outputs = ["r:4", "g:4", "b:4"]
+
+[tb.vga_sync_delay]
+mode = "seq_pre"
+inputs = ["reset:1", "active_in:1", "hsync_in:1", "vsync_in:1"]
+outputs = ["active:1", "hsync:1", "vsync:1"]
