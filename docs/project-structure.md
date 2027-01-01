@@ -34,7 +34,9 @@ nyancat-on-DE10lite/
 │   ├── tinylm/          組員 2：TinyLM，Lisp
 │   ├── badapple/        組員 3：Bad Apple 播放程式，Lisp
 │   └── tests/           測試用的程式
-│       └── cpu/         CPU 指令測試程式：每條指令、每種 trap 各一支，各自組譯成一份 .hex
+│       ├── cpu/         CPU 指令測試程式：每條指令、每種 trap 各一支，各自組譯成一份 .hex
+│       ├── os/          OS 的測試：假的彩虹貓加上真的 OS，在模擬器上跑
+│       └── bench/       效能提升 bonus 的量測程式：矩陣乘法，軟體乘法和 `fxmul` 各一版
 ├── scripts/             轉檔工具：GIF 轉組合語言、Bad Apple 壓縮
 ├── build/               assembler、compiler、轉檔工具產生的檔案，不進版控
 │   ├── asm/             中間產物：GIF 工具和 Lisp compiler 輸出的組合語言

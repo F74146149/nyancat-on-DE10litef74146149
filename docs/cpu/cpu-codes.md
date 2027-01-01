@@ -203,7 +203,7 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 | 號碼 | 二進位 | 檢查，照順序 | 用在哪 |
 | --- | --- | --- | --- |
 | 0 | 00000 | 不檢查 | 其他指令 |
-| 1 | 00001 | `T`、`N` 是 FIXNUM；溢位 | `fxadd`、`fxsub` |
+| 1 | 00001 | `T`、`N` 是 FIXNUM；溢位 | `fxadd`、`fxsub`、`fxmul` |
 | 2 | 00010 | `T`、`N` 是 FIXNUM | `fxeq`、`fxlt`、`fxle`、`fxgt`、`fxge` |
 | 3 | 00011 | `T` 是 FIXNUM；溢位 | `fxneg` |
 | 4 | 00100 | 溢位 | `rawfix` |
@@ -281,4 +281,4 @@ Dec 14, 2026 · [Brian Duan](https://github.com/iceice666)
 
 ---
 
-本檔由 Claude 在 2026-12-14 依 Brian Duan 的要求起草。選項照 cpu-internals.md 和 cpu-interfaces.md 現有的表抄，選項數逐一和 cpu-interfaces.md 寫的數目對過（K5 10、K6 29、K7 10、K8 22、K9 8、K10 14、K11 7 和 20、K14 5、K15 4、C3 3）。`HP` 加 tag 用三個碼、`rdreg`／`wrreg` 照 sysreg 的編號排、原則 1 和 2 是組員 1 在同日選的，其他號碼照草稿的順序也是組員 1 同日確認的。號碼的排法、「0 是什麼都不做」「用不到的線給 0」兩條原則、`rdreg`／`wrreg` 照 sysreg 編號排、`HP` 加 tag 的低 3 bit 對到 tag，最初都是 Claude 提的。沒有寫 Verilog，也沒有列每條指令給哪些號碼（那是 `decode` 的內容）。
+本檔由 Claude 在 2026-12-14 依 Brian Duan 的要求起草。選項照 cpu-internals.md 和 cpu-interfaces.md 現有的表抄，選項數逐一和 cpu-interfaces.md 寫的數目對過（K5 10、K6 29、K7 10、K8 22、K9 8、K10 14、K11 7 和 20、K14 5、K15 4、C3 3）。`HP` 加 tag 用三個碼、`rdreg`／`wrreg` 照 sysreg 的編號排、原則 1 和 2 是組員 1 在同日選的，其他號碼照草稿的順序也是組員 1 同日確認的。號碼的排法、「0 是什麼都不做」「用不到的線給 0」兩條原則、`rdreg`／`wrreg` 照 sysreg 編號排、`HP` 加 tag 的低 3 bit 對到 tag，最初都是 Claude 提的。沒有寫 Verilog，也沒有列每條指令給哪些號碼（那是 `decode` 的內容）。 2026-12-26 由 Claude 依組員 1 的 RTL，在執行檢查碼 1 加上 `fxmul`。

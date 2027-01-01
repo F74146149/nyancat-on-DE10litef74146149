@@ -50,7 +50,7 @@ st... n        ; 依 x 的種類用 starg / stlocal / stglobal
 | --- | --- | --- |
 | `(+ a b)`、`(- a b)` | `fxadd`、`fxsub` | 溢位會觸發 OVERFLOW trap |
 | `(- a)` | `fxneg` | |
-| `(* a b)`、`(/ a b)`、`(mod a b)` | `fxmul`、`fxdiv`、`fxmod` | 這三條是 `[opt]`。硬體沒做的話由 OS 的 UNIMPL handler 模擬，會慢很多 |
+| `(* a b)`、`(/ a b)`、`(mod a b)` | `fxmul`、`fxdiv`、`fxmod` | 這三條是 `[opt]`。`fxmul` 2026-12-26 起由硬體做，和 `fxadd` 一樣快；`fxdiv`、`fxmod` 由 OS 的 UNIMPL handler 模擬，會慢很多 |
 | `(= a b)`、`(< a b)`、`(<= a b)`、`(> a b)`、`(>= a b)` | `fxeq`、`fxlt`、`fxle`、`fxgt`、`fxge` | 結果是 `#t` 或 `#nil` |
 | `(eq? a b)` | `eq` | 比整個 32 位元 |
 | `(not a)`、`(null? a)` | `pushnil`、`eq` | |

@@ -1,6 +1,6 @@
-// min_fxmul_unimpl: --min 打開時，fxmul 也是 [opt]，觸發 UNIMPL。
+// min_fxdiv_unimpl: --min 打開時，fxdiv 是 [opt]，觸發 UNIMPL。
 // 停在第 9 號進入點 0x24：CAUSE = 9、EPC = 那條指令自己的位址（硬體 fault）、in_trap = 1。 EPC = 0x4c。
-// fxmul 沒有效果：兩個運算元 0x10、0x18 都還在 stack 上。
+// fxdiv 沒有效果：兩個運算元 0x10、0x18 都還在 stack 上。
 // 每行：機器碼  // 位址  指令  說明
 40000044  // 00000000  jmp 0x0044           ; reset 的進入點，跳到程式開頭
 01000000  // 00000004  halt                 ; 第 1 號進入點（type_error）
@@ -21,5 +21,5 @@
 01000000  // 00000040  halt                 ; 第 16 號進入點（vblank）
 10000002  // 00000044  pushi 2              ; 0x10
 10000003  // 00000048  pushi 3              ; 0x18
-8c000000  // 0000004c  fxmul                ; [opt] -> UNIMPL
+8d000000  // 0000004c  fxdiv                ; [opt] -> UNIMPL
 01000000  // 00000050  halt                 ; 不會執行到

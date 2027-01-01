@@ -148,7 +148,7 @@ fn run_decoded(machine: &mut Machine, raw: u32, is_min: bool) -> Result<Control,
             },
         },
         Ok(inst) => {
-            if inst.is_opt() && is_min {
+            if inst.is_opt() && is_min && !matches!(inst, I::Fxmul) {
                 machine.trap(Cause::Unimpl, false)?
             } else {
                 machine.execute(inst)?

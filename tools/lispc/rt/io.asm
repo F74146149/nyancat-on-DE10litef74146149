@@ -2,7 +2,7 @@
 ;
 ; 位址照 docs/interfaces.md 的「程式看到的東西」。這些暫存器都在前 64 KB，
 ; load_abs、store_abs 一條指令就讀寫得到。
-; 這裡只放程式自己用的：開關、KEY1 目前的電位、交換畫面的請求。
+; 這裡只放程式自己用的：開關、KEY1 目前的電位、交換畫面的請求和等待。
 ; 按鈕的邊緣偵測、七段顯示十進位是 OS 的 I/O 程式，AI 不寫，這個檔案裡沒有；
 ; 七段和 LEDR 哪些給程式用還沒定（interfaces.md 還沒定的第 8、10 項），也先不放。
 ;
@@ -46,6 +46,23 @@ rt.swap_pending:
         rand                        ; raw bit 0
         pushraw 1
         req
+        ret
+
+; rt.swap_wait()：請求交換，等到 vblank 真的換了才回傳 #nil。畫完一張就呼叫一次。
+; 自己一直讀記號，不靠中斷（interfaces.md 的 P6），有沒有 OS 都能用。
+; 等的時候一直佔著 CPU；要讓給別的 task，就自己用 swap-request!、swap-pending? 加 yield 寫迴圈。
+;! (extern (swap-wait!) rt.swap_wait)
+rt.swap_wait:
+        pushi 0
+        store_abs 0xFF48
+rt.swap_wait.loop:
+        load_abs 0xFF48
+        pushraw 1
+        rand                        ; raw bit 0：記號還在時是 1
+        pushraw 0
+        req
+        brnil rt.swap_wait.loop
+        pushnil
         ret
 
 ; rt.debug_out(x)：用 out 把 x 整個 32 位元的字（含 tag）送出去，回傳 x。

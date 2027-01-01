@@ -113,11 +113,11 @@ fact_L2:
 | 位元運算為什麼可以用 raw 指令 | FIXNUM 的 tag 是 `000`，AND、OR、XOR、左移都不會弄髒低 3 位元 |
 | raw value 規則怎麼保證 | 靠樣式的寫法：子運算式全部算完才產生 raw value，用掉之前不放會觸發 GC 的指令 |
 | 有 tail call 為什麼還要 `while` | `while` 只用一定有的指令，不依賴 OS 的 handler；寫畫圖迴圈的人不用懂 tail call |
-| tail call 為什麼分兩種 | 自己呼叫自己可以只用 `starg` 和 `jmp`，比 `call` 還快；其他的要搬 frame，用 `tailcall`，min 版 CPU 上靠軟體，換成硬體就是效能 bonus 的候選 |
+| tail call 為什麼分兩種 | 自己呼叫自己可以只用 `starg` 和 `jmp`，比 `call` 還快；其他的要搬 frame，用 `tailcall`，min 版 CPU 上靠軟體 |
 | 為什麼先建 AST 再做 pass | 每個最佳化各自是一個 pass，可以單獨開關、單獨測；一趟做完的話，最佳化都擠在產生指令的函式裡 |
 | 最佳化為什麼只讓一部分 trap 消失 | 只拿掉結果沒人用的檢查，所以程式不會拿錯的值繼續算；有人用的值照樣由硬體檢查型別。OVERFLOW 放得比較寬，因為溢位消失時值一定是數學上的正確值。完全不能變的話，連沒用到的 `(car x)` 都不能刪 |
 | 為什麼報的錯可以換成另一個 | 會 trap 的純運算才能調順序（例如結合律）。只在第 4 類之間換，而且不跨過副作用，trap 沒消失時，停機前看到的東西和不開最佳化時一樣 |
-| 最佳化主要省在哪 | 避開 `fxmul`、`fxdiv`、`fxmod`：min 版 CPU 要進 UNIMPL handler，比普通指令慢很多 |
+| 最佳化主要省在哪 | 避開 `fxdiv`、`fxmod`：CPU 要進 UNIMPL handler，比普通指令慢很多。`fxmul` 由硬體做，不用避開 |
 
 ## 要決定的事
 
@@ -164,7 +164,8 @@ fact_L2:
 - [x] `lambda` 可以呼叫自己：呼叫的位置用直接 `call`，當成值時用 `rdreg env`、`makeclosure`；不支援區域 `lambda` 互相呼叫（12/8，提案）
 - [x] `lambda` 呼叫自己的寫法用 named let；`(fn 名字 (參數) ...)` 之後需要再加（12/8，提案）
 - [x] compiler 用 Rust 寫：egg 是 Rust 的函式庫，也可以和 assembler 共用讀規格檔的程式（12/8，提案）
-- [ ] `fxmul`、`fxdiv`、`fxmod` 的成本設多少（等模擬器能量）
+- [x] `fxmul`、`fxdiv`、`fxmod` 的成本：1、900、900（2026-12-26，`fxmul` 是量的，另外兩條是估的，見 [optimization.md](optimization.md)「成本怎麼算」）
+- [ ] UNIMPL handler 寫好後，重新量 `fxdiv`、`fxmod` 的成本
 - [x] 放不進 `pushi` 的整數用常數池加 `load_abs`，不用五條指令組出來：手寫的位元樣式太容易出錯，見[codegen.md](codegen.md)「常數」（12/20）
 - [x] 原始碼放 `tools/` 的 Cargo workspace，和 assembler 共用讀規格檔的 crate；測試放 `tests/`，不寫在 `src/` 裡；輸出的組合語言放 `build/asm/`，不進版控（2026-12-09，提案，見 [project-structure.md](../project-structure.md)）
 - [x] `make-vector` 不是內建運算：程式用 `extern` 宣告組合語言的函式 `rt.make_vector`，參數固定兩個，見[codegen.md](codegen.md)「cons 和 vector」（12/21）。12/16 原本選的是「內建運算，用一個 pass 改寫成填值的迴圈」

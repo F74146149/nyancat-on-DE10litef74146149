@@ -178,3 +178,39 @@ inputs = [
   "avm_readdata:16", "avm_readdatavalid:1", "avm_waitrequest:1",
 ]
 outputs = ["sdram_readback:32", "sdram_wait_request:1", "avm_address:25", "avm_read:1"]
+
+# Current request and previous read response are visible before the rising edge.
+[tb.bus_decoder]
+mode = "seq_pre"
+clock = "clk"
+inputs = [
+  "address:32", "reset:1", "ram_readback:32", "io_readback:32", "sdram_readback:32",
+  "read_enable:1", "write_enable:1",
+]
+outputs = [
+  "sel_ram:1", "sel_io:1", "sel_fb:1", "sel_sdram:1", "ram_we:1", "io_re:1",
+  "io_we:1", "fb_we:1", "sdram_re:1", "readback:32", "wait_request:1",
+]
+
+# swap_req and halted are combinational. Registered results appear on the next row.
+[tb.io_periph]
+mode = "seq_pre"
+clock = "clk"
+inputs = [
+  "address:32", "reset:1", "sw:10", "key1:1", "write_data:32", "io_we:1",
+  "swap_pending:4", "irq_accepted:1", "io_re:1", "vblank:1", "halted:1",
+]
+outputs = [
+  "vblank_pending:1", "io_readback:32", "ledr:10", "hex0:8", "hex1:8", "hex2:8",
+  "hex3:8", "hex4:8", "hex5:8", "current_task:2", "display_task:2", "swap_req:1",
+]
+
+[tb.palette]
+mode = "comb"
+inputs = ["idx:4", "active:1"]
+outputs = ["r:4", "g:4", "b:4"]
+
+[tb.vga_sync_delay]
+mode = "seq_pre"
+inputs = ["reset:1", "active_in:1", "hsync_in:1", "vsync_in:1"]
+outputs = ["active:1", "hsync:1", "vsync:1"]

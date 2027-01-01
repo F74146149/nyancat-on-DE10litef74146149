@@ -20,12 +20,14 @@ module alu(
                      : in2;
 
     reg [31:0] r;
+    reg signed [63:0] fxmul_temp;
 
 
     always @(*) begin
         overflow = 0;
         out = 114514;
         r = 0;
+        fxmul_temp = 0;
         overflow = 0;
 
         case(code)
@@ -64,7 +66,11 @@ module alu(
             5'b01010: out = a < b ? `T : `NIL;
             5'b01011: out = $signed(a) < $signed(b) ? `T : `NIL;
             // [opt] fxmul, fxdiv, fxmod
-            // 5'b01100: begin  end 
+            5'b01100: begin 
+                fxmul_temp = $signed(a) * ($signed(b) >>> 3);
+                overflow = fxmul_temp[63:31] != {33{1'b0}} && fxmul_temp[63:31] != {33{1'b1}};
+                out = fxmul_temp;
+            end 
             // 5'b01101: begin  end 
             // 5'b01110: begin  end 
             5'b01111: begin

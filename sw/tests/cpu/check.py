@@ -5,7 +5,8 @@ Run from anywhere:  python3 sw/tests/cpu/check.py [name-filter]
 
 For each sw/tests/cpu/*.asm:
   1. Assemble it to build/hex/tests/cpu/<name>.hex with tools/asm.
-  2. Run `emu --min` on it (the CPU is the min profile).
+  2. Run `emu --min` on it (the CPU is the min profile, plus the
+     instructions in HW_OPT).
   3. Compare with the answers written in the file's header:
        ; end: halt            the run must end with `halt at ...` (exit 0)
        ; end: double fault    the run must end with `double fault at ...` (exit 1)
@@ -20,8 +21,9 @@ The checker also makes sure the tests stay inside batch 1 (spec.md,
 "CPU 的指令分兩批做"):
   - only tests with `; batch: 2` use batch-2 instructions: a CPU with
     only batch 1 raises UNIMPL on them, but the emulator runs them;
-  - only tests named unimpl_* use [opt] instructions;
-  - every batch-1 instruction is named in some test's `; tests:` line.
+  - only tests named unimpl_* use [opt] instructions, except HW_OPT;
+    unimpl_* tests do not use HW_OPT;
+  - every batch-1 and HW_OPT instruction is named in some test's `; tests:` line.
 
 The batch-1 list comes from docs/slm32-v0.2.4.toml: every instruction
 that is not an alias, not [opt], and not in BATCH2 below.
@@ -50,6 +52,10 @@ BATCH2 = {
     "makeenv", "makeclosure", "closureenv", "closurecode",
     "ldenv", "stenv", "callc",
 }
+
+# The [opt] instructions that the CPU implements in hardware (after tag v1).
+# `emu --min` runs the same ones.
+HW_OPT = {"fxmul"}
 
 
 def load_spec():
@@ -126,8 +132,10 @@ def check_one(path, asm, emu, alias, opt):
     if used & BATCH2 and keys["batch"] != ["2"]:
         problems.append("uses batch-2 instructions without `; batch: 2`: "
                         f"{sorted(used & BATCH2)}")
-    if used & opt and not path.stem.startswith("unimpl"):
-        problems.append(f"uses [opt] instructions: {sorted(used & opt)}")
+    if used & (opt - HW_OPT) and not path.stem.startswith("unimpl"):
+        problems.append(f"uses [opt] instructions: {sorted(used & (opt - HW_OPT))}")
+    if used & HW_OPT and path.stem.startswith("unimpl"):
+        problems.append(f"the CPU implements {sorted(used & HW_OPT)}, not UNIMPL")
 
     if len(keys["end"]) != 1 or keys["end"][0] not in ("halt", "double fault"):
         problems.append("needs exactly one `; end: halt` or `; end: double fault`")
@@ -186,12 +194,12 @@ def main():
 
     print(f"\n{len(files) - failed} passed, {failed} failed")
     if not pattern:
-        left = sorted(batch1 - covered)
+        left = sorted((batch1 | HW_OPT) - covered)
         if left:
             failed += 1
-            print(f"batch-1 instructions with no test: {', '.join(left)}")
+            print(f"instructions with no test: {', '.join(left)}")
         else:
-            print(f"all {len(batch1)} batch-1 instructions have a test")
+            print(f"all {len(batch1)} batch-1 instructions and {', '.join(sorted(HW_OPT))} have a test")
     sys.exit(1 if failed else 0)
 
 
